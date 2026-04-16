@@ -1,0 +1,21 @@
+{
+  "name": "reporter",
+  "version": "1.0.0",
+  "description": "Initial PureScript game API prototype for a local in-memory server.",
+  "main": "index.js",
+  "directories": {
+    "test": "test"
+  },
+  "scripts": {
+    "build": "spago build",
+    "test": "spago test"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "purescript": "^0.15.16",
+    "spago": "^1.0.4"
+  }
+}

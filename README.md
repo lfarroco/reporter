@@ -1,0 +1,36 @@
+# reporter
+
+PureScript game API prototype for a local in-memory server.
+
+Implemented scenario:
+
+- Start location: house
+- In house: `drink water`, `exit`
+- In main street: `enter home`, `talk to dog`
+- Dog response: `woof!`
+
+## Files
+
+- `src/Game/API.purs`: state machine + command parser + text-mode handler
+- `src/Main.purs`: small text-mode demo run
+- `test/Main.purs`: simple scenario test
+- `spago.yaml`: PureScript package/workspace config
+
+## Run
+
+- Install tool dependencies: `npm install`
+- Build: `npm run build`
+- Test: `npm test`
+
+## Model notes
+
+- Locations now use a dedicated `Location` type with:
+	- `name`
+	- `connectsTo`
+- Movement commands are validated via location connections.
+
+## Next steps
+
+- Add a real interactive terminal loop
+- Add unit tests for state transitions and invalid command handling
+- Grow map and NPC interaction model

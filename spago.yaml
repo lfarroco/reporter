@@ -1,0 +1,16 @@
+package:
+  name: reporter
+  dependencies:
+    - console
+    - effect
+    - foldable-traversable
+    - maybe
+    - prelude
+    - strings
+  test:
+    main: Test.Main
+    dependencies:
+      - spec
+workspace:
+  packageSet:
+    registry: 64.7.0
