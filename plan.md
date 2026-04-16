@@ -31,7 +31,7 @@ This means every feature below is implemented in the API layer first, then surfa
 
 Replace placeholder content with the real game world. Establish the time system.
 
-**1.1 Define the 4 locations**
+**1.1 Define the 4 locations** `[completed]`
 - Replace House/Main Street with: `PlayerOffice`, `Marina`, `TownSquare`, `MayorOffice`
 - Set up `connectsTo` links matching the world map:
   ```
@@ -41,13 +41,13 @@ Replace placeholder content with the real game world. Establish the time system.
 - Each location gets a short description for text mode
 - Update `findLocation` and `locationOptions` in `Game.Data`
 
-**1.2 Add Day/Night time system**
+**1.2 Add Day/Night time system** `[completed]`
 - Add `timeOfDay :: TimeOfDay` (either `Day` or `Night`) to `GameState`
 - Add a `SleepAction` that toggles Day ↔ Night (only available in Player's Office bed)
 - Location descriptions change based on time (e.g., Marina at night mentions the fence and shadows)
 - Update `describeLocation` to incorporate time
 
-**1.3 Update tests**
+**1.3 Update tests** `[completed]`
 - Rewrite existing tests against the new locations
 - Add tests for time toggle
 - Add tests for location connectivity
@@ -56,29 +56,29 @@ Replace placeholder content with the real game world. Establish the time system.
 
 ### Phase 2 — NPCs & Schedules
 
-**2.1 Define NPCs**
+**2.1 Define NPCs** `[completed]`
 - Create an `NPC` type: `{ id, name, description, trust :: Number }`
 - Define 3 NPCs: Dock Worker, Mayor, Receptionist (optional stretch)
 - Each NPC has a schedule: `Array { timeOfDay :: TimeOfDay, locationId :: LocationId }`
 
-**2.2 Schedule-based NPC availability**
+**2.2 Schedule-based NPC availability** `[completed]`
 - `locationOptions` now checks current `timeOfDay` to determine which NPCs are present
 - "talk to Dock Worker" only appears at Marina during Day
 - Mayor appears at: Office (Day morning equivalent) / Marina (Day afternoon equivalent → simplify to Day) / inaccessible (Night)
 - Dock Worker: Marina (Day) / TownSquare or unavailable (Night)
 
-**2.3 NPC dialogue trees**
+**2.3 NPC dialogue trees** `[completed]`
 - Replace dog/resident dialogues with Dock Worker and Mayor dialogues
 - Dock Worker dialogue: topics about the marina, noise, crates, can eventually give Rusty Key
 - Mayor dialogue: topics about town business, the marina inspection, defensive about ledger
 - Dialogues should reveal facts (see Phase 3)
 
-**2.4 NPC Trust**
+**2.4 NPC Trust** `[completed]`
 - Add `trust :: Number` per NPC to `GameState` (start at 0.5)
 - Trust determines which dialogue options are available (e.g., Dock Worker only gives key at trust ≥ 0.7)
 - Trust changes on publish (Phase 5)
 
-**2.5 Tests**
+**2.5 Tests** `[completed]`
 - NPC appears at correct location/time
 - NPC dialogue options match trust level
 - Schedule changes with Day/Night

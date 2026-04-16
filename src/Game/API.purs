@@ -11,10 +11,18 @@ newtype LocationId = LocationId String
 
 derive instance eqLocationId :: Eq LocationId
 
+data TimeOfDay
+  = Day
+  | Night
+
+derive instance eqTimeOfDay :: Eq TimeOfDay
+
 type Location =
   { id :: LocationId
   , name :: String
   , connectsTo :: Array LocationId
+  , dayDescription :: String
+  , nightDescription :: String
   }
 
 newtype DialogueId = DialogueId String
@@ -22,10 +30,11 @@ newtype DialogueId = DialogueId String
 derive instance eqDialogueId :: Eq DialogueId
 
 data OptionAction
-  = DrinkWaterAction
-  | MoveToAction LocationId
+  = MoveToAction LocationId
+  | SleepAction
   | StartDialogueAction DialogueId
   | SpeakAction String
+  | SpeakAndAdjustTrustAction DialogueId Number String
   | EndDialogueAction
   | ViewNotebookAction
   | ShowPeopleNotebookAction
@@ -39,18 +48,25 @@ type PlayerOption =
 
 type GameData =
   { findLocation :: LocationId -> Maybe Location
-  , locationOptions :: LocationId -> Array PlayerOption
-  , dialogueOptions :: DialogueId -> Array PlayerOption
+  , locationOptions :: GameState -> Array PlayerOption
+  , dialogueOptions :: GameState -> DialogueId -> Array PlayerOption
   , describeDialogue :: DialogueId -> String
   , dialogueGreeting :: DialogueId -> String
   , notebookEntryForDialogue :: DialogueId -> String
   }
 
+type NPCTrust =
+  { dialogueId :: DialogueId
+  , trust :: Number
+  }
+
 type GameState =
   { location :: Location
+  , timeOfDay :: TimeOfDay
   , activeDialogue :: Maybe DialogueId
   , notebookOpen :: Boolean
   , metDialogues :: Array DialogueId
+  , npcTrust :: Array NPCTrust
   }
 
 type StepResult =
@@ -61,9 +77,11 @@ type StepResult =
 createInitialState :: GameData -> LocationId -> GameState
 createInitialState gameData startLocationId =
   { location: resolveLocation gameData startLocationId
+  , timeOfDay: Day
   , activeDialogue: Nothing
   , notebookOpen: false
   , metDialogues: []
+  , npcTrust: []
   }
 
 resolveLocation :: GameData -> LocationId -> Location
@@ -74,10 +92,24 @@ resolveLocation gameData locationId =
       { id: locationId
       , name: "Unknown"
       , connectsTo: []
+      , dayDescription: "Nothing useful stands out here."
+      , nightDescription: "Nothing useful stands out here in the dark."
       }
 
+describeTimeOfDay :: TimeOfDay -> String
+describeTimeOfDay timeOfDay =
+  case timeOfDay of
+    Day -> "Day"
+    Night -> "Night"
+
+locationDescription :: Location -> TimeOfDay -> String
+locationDescription location timeOfDay =
+  case timeOfDay of
+    Day -> location.dayDescription
+    Night -> location.nightDescription
+
 describeLocation :: GameData -> GameState -> String
-describeLocation gameData { location, activeDialogue, notebookOpen } =
+describeLocation gameData { location, timeOfDay, activeDialogue, notebookOpen } =
   case activeDialogue, notebookOpen of
     Just dialogueId, _ ->
       "You are talking to the " <> gameData.describeDialogue dialogueId <> " in the " <> String.toLower location.name <> "."
@@ -86,16 +118,18 @@ describeLocation gameData { location, activeDialogue, notebookOpen } =
       "You are reading your notebook in the " <> String.toLower location.name <> "."
 
     Nothing, false ->
-      "You are in the " <> String.toLower location.name <> "."
+      "Time: " <> describeTimeOfDay timeOfDay <> "\n"
+        <> "Location: " <> location.name <> "\n"
+        <> locationDescription location timeOfDay
 
 canMoveTo :: LocationId -> GameState -> Boolean
 canMoveTo destination { location } = elem destination location.connectsTo
 
 currentOptions :: GameData -> GameState -> Array PlayerOption
-currentOptions gameData { location, activeDialogue, notebookOpen } =
+currentOptions gameData state@{ activeDialogue, notebookOpen } =
   case activeDialogue, notebookOpen of
     Just dialogueId, _ ->
-      gameData.dialogueOptions dialogueId
+      gameData.dialogueOptions state dialogueId
 
     Nothing, true ->
       [ { label: "people", action: ShowPeopleNotebookAction }
@@ -104,7 +138,8 @@ currentOptions gameData { location, activeDialogue, notebookOpen } =
       ]
 
     Nothing, false ->
-      gameData.locationOptions location.id <> [ { label: "view notebook", action: ViewNotebookAction } ]
+      gameData.locationOptions state
+        <> [ { label: "view notebook", action: ViewNotebookAction } ]
 
 optionsText :: GameData -> GameState -> String
 optionsText gameData state =
@@ -117,6 +152,33 @@ optionsText gameData state =
 addMetDialogue :: DialogueId -> Array DialogueId -> Array DialogueId
 addMetDialogue dialogueId metDialogues =
   if elem dialogueId metDialogues then metDialogues else metDialogues <> [ dialogueId ]
+
+clampTrust :: Number -> Number
+clampTrust trust = max 0.0 (min 1.0 trust)
+
+trustFor :: DialogueId -> GameState -> Number
+trustFor dialogueId { npcTrust } =
+  case Array.find (\entry -> entry.dialogueId == dialogueId) npcTrust of
+    Just entry -> entry.trust
+    Nothing -> 0.5
+
+setTrust :: DialogueId -> Number -> Array NPCTrust -> Array NPCTrust
+setTrust dialogueId trust npcTrust =
+  let
+    nextEntry = { dialogueId, trust: clampTrust trust }
+  in
+    case Array.findIndex (\entry -> entry.dialogueId == dialogueId) npcTrust of
+      Just index -> Array.updateAt index nextEntry npcTrust # case _ of
+        Just updated -> updated
+        Nothing -> npcTrust
+      Nothing -> npcTrust <> [ nextEntry ]
+
+adjustTrust :: DialogueId -> Number -> GameState -> GameState
+adjustTrust dialogueId delta state =
+  let
+    nextTrust = trustFor dialogueId state + delta
+  in
+    state { npcTrust = setTrust dialogueId nextTrust state.npcTrust }
 
 renderPeopleNotebook :: GameData -> GameState -> String
 renderPeopleNotebook gameData { metDialogues } =
@@ -134,11 +196,6 @@ renderNotebook gameData state =
 applyAction :: GameData -> OptionAction -> GameState -> StepResult
 applyAction gameData action state =
   case action of
-    DrinkWaterAction ->
-      { state
-      , reply: "You drink water."
-      }
-
     MoveToAction destination ->
       if canMoveTo destination state then
         let
@@ -146,15 +203,29 @@ applyAction gameData action state =
         in
           { state:
               { location: destinationLocation
+              , timeOfDay: state.timeOfDay
               , activeDialogue: Nothing
               , notebookOpen: false
               , metDialogues: state.metDialogues
+                , npcTrust: state.npcTrust
               }
           , reply: "You move to " <> destinationLocation.name <> "."
           }
       else
         { state
         , reply: "You cannot move there right now."
+        }
+
+    SleepAction ->
+      let
+        nextTimeOfDay = case state.timeOfDay of
+          Day -> Night
+          Night -> Day
+
+        nextLabel = String.toLower (describeTimeOfDay nextTimeOfDay)
+      in
+        { state: state { timeOfDay = nextTimeOfDay }
+        , reply: "You sleep for a while. It is now " <> nextLabel <> "."
         }
 
     StartDialogueAction dialogueId ->
@@ -169,6 +240,11 @@ applyAction gameData action state =
 
     SpeakAction line ->
       { state
+      , reply: line
+      }
+
+    SpeakAndAdjustTrustAction dialogueId delta line ->
+      { state: adjustTrust dialogueId delta state
       , reply: line
       }
 
