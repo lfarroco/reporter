@@ -4,17 +4,19 @@ import Prelude
 
 import Effect (Effect)
 import Effect.Console (log)
-import Game.API (GameState, availableCommandsText, describeLocation, handleTextInput, initialState)
+import Game.API (GameState, currentOptions, describeLocation, initialState, optionsText, selectOption)
 
 printState :: GameState -> Effect Unit
 printState state = do
   log (describeLocation state)
-  log ("Available commands: " <> availableCommandsText state)
+  log ("Available options: " <> optionsText state)
 
-runCommand :: String -> GameState -> Effect GameState
-runCommand input state = do
-  log ("> " <> input)
-  let result = handleTextInput input state
+runChoice :: Int -> GameState -> Effect GameState
+runChoice picked state = do
+  let labels = map _.label (currentOptions state)
+  log ("> pick option " <> show picked)
+  log ("Option labels: " <> show labels)
+  let result = selectOption picked state
   log result.reply
   printState result.state
   pure result.state
@@ -25,8 +27,8 @@ main = do
   let state0 = initialState
   printState state0
 
-  state1 <- runCommand "drink water" state0
-  state2 <- runCommand "exit" state1
-  _ <- runCommand "talk to dog" state2
+  state1 <- runChoice 1 state0
+  state2 <- runChoice 2 state1
+  _ <- runChoice 2 state2
 
   pure unit

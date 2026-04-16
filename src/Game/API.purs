@@ -2,7 +2,7 @@ module Game.API where
 
 import Prelude
 
-import Data.Either (Either(..))
+import Data.Array as Array
 import Data.Foldable (elem, intercalate)
 import Data.Maybe (Maybe(..))
 import Data.String.Common as String
@@ -37,25 +37,45 @@ findLocation :: LocationId -> Location
 findLocation HouseId = houseLocation
 findLocation MainStreetId = mainStreetLocation
 
-data Command
-  = DrinkWater
-  | ExitHome
-  | EnterHome
-  | TalkToDog
+data DialogueId
+  = DogDialogueId
 
-derive instance eqCommand :: Eq Command
+derive instance eqDialogueId :: Eq DialogueId
 
-instance showCommand :: Show Command where
-  show = commandLabel
+data OptionAction
+  = DrinkWaterAction
+  | MoveToAction LocationId
+  | StartDialogueAction DialogueId
+  | DialogueWoofAction
+  | EndDialogueAction
 
-commandLabel :: Command -> String
-commandLabel DrinkWater = "drink water"
-commandLabel ExitHome = "exit"
-commandLabel EnterHome = "enter home"
-commandLabel TalkToDog = "talk to dog"
+type PlayerOption =
+  { label :: String
+  , action :: OptionAction
+  }
+
+locationOptions :: Location -> Array PlayerOption
+locationOptions location =
+  case location.id of
+    HouseId ->
+      [ { label: "drink water", action: DrinkWaterAction }
+      , { label: "exit to Main Street", action: MoveToAction MainStreetId }
+      ]
+
+    MainStreetId ->
+      [ { label: "enter home", action: MoveToAction HouseId }
+      , { label: "talk to dog", action: StartDialogueAction DogDialogueId }
+      ]
+
+dialogueOptions :: DialogueId -> Array PlayerOption
+dialogueOptions DogDialogueId =
+  [ { label: "pet the dog", action: DialogueWoofAction }
+  , { label: "leave conversation", action: EndDialogueAction }
+  ]
 
 type GameState =
   { location :: Location
+  , activeDialogue :: Maybe DialogueId
   }
 
 type StepResult =
@@ -66,97 +86,87 @@ type StepResult =
 initialState :: GameState
 initialState =
   { location: houseLocation
+  , activeDialogue: Nothing
   }
 
 describeLocation :: GameState -> String
-describeLocation { location } =
-  "You are in the " <> String.toLower location.name <> "."
+describeLocation { location, activeDialogue } =
+  case activeDialogue of
+    Nothing -> "You are in the " <> String.toLower location.name <> "."
+    Just DogDialogueId -> "You are talking to the dog in the " <> String.toLower location.name <> "."
 
 canMoveTo :: LocationId -> GameState -> Boolean
 canMoveTo destination { location } = elem destination location.connectsTo
 
-availableCommands :: GameState -> Array Command
-availableCommands state =
-  let
-    drinkCommand =
-      if state.location.id == HouseId then [ DrinkWater ] else []
+currentOptions :: GameState -> Array PlayerOption
+currentOptions { location, activeDialogue } =
+  case activeDialogue of
+    Nothing -> locationOptions location
+    Just dialogueId -> dialogueOptions dialogueId
 
-    exitCommand =
-      if canMoveTo MainStreetId state then [ ExitHome ] else []
+optionsText :: GameState -> String
+optionsText state =
+  intercalate ", "
+    (Array.mapWithIndex
+      (\index option -> show (index + 1) <> ". " <> option.label)
+      (currentOptions state)
+    )
 
-    enterCommand =
-      if canMoveTo HouseId state then [ EnterHome ] else []
-
-    dogCommand =
-      if state.location.id == MainStreetId then [ TalkToDog ] else []
-  in
-    drinkCommand <> exitCommand <> enterCommand <> dogCommand
-
-availableCommandsText :: GameState -> String
-availableCommandsText state =
-  intercalate ", " (map commandLabel (availableCommands state))
-
-isCommandAvailable :: Command -> GameState -> Boolean
-isCommandAvailable command state =
-  elem command (availableCommands state)
-
-step :: Command -> GameState -> Either String StepResult
-step command state =
-  if not (isCommandAvailable command state) then
-    Left "You cannot do that here."
-  else
-    case command of
-      DrinkWater ->
-        Right
-          { state
-          , reply: "You drink water."
-          }
-
-      ExitHome ->
-        Right
-          { state: { location: findLocation MainStreetId }
-          , reply: "You exit your home and walk into the main street."
-          }
-
-      EnterHome ->
-        Right
-          { state: { location: findLocation HouseId }
-          , reply: "You enter your home."
-          }
-
-      TalkToDog ->
-        Right
-          { state
-          , reply: "woof!"
-          }
-
-parseCommand :: String -> Maybe Command
-parseCommand input =
-  case String.toLower (String.trim input) of
-    "drink water" -> Just DrinkWater
-    "drink" -> Just DrinkWater
-    "exit" -> Just ExitHome
-    "enter home" -> Just EnterHome
-    "enter" -> Just EnterHome
-    "talk to dog" -> Just TalkToDog
-    "talk dog" -> Just TalkToDog
-    "dog" -> Just TalkToDog
-    _ -> Nothing
-
-handleTextInput :: String -> GameState -> StepResult
-handleTextInput input state =
-  case parseCommand input of
-    Nothing ->
+applyAction :: OptionAction -> GameState -> StepResult
+applyAction action state =
+  case action of
+    DrinkWaterAction ->
       { state
-      , reply: "Unknown command. Available commands: " <> availableCommandsText state
+      , reply: "You drink water."
       }
 
-    Just command ->
-      case step command state of
-        Left reason ->
-          { state
-          , reply: reason <> " Available commands: " <> availableCommandsText state
+    MoveToAction destination ->
+      if canMoveTo destination state then
+        let
+          destinationLocation = findLocation destination
+        in
+          { state:
+              { location: destinationLocation
+              , activeDialogue: Nothing
+              }
+          , reply: "You move to " <> destinationLocation.name <> "."
           }
+      else
+        { state
+        , reply: "You cannot move there right now."
+        }
 
-        Right result ->
-          result
+    StartDialogueAction DogDialogueId ->
+      { state: state { activeDialogue = Just DogDialogueId }
+      , reply: "woof!"
+      }
+
+    DialogueWoofAction ->
+      { state
+      , reply: "woof!"
+      }
+
+    EndDialogueAction ->
+      { state: state { activeDialogue = Nothing }
+      , reply: "You step away from the dog."
+      }
+
+selectOption :: Int -> GameState -> StepResult
+selectOption pickedIndex state =
+  case Array.index (currentOptions state) (pickedIndex - 1) of
+    Nothing ->
+      { state
+      , reply: "Invalid option. Available options: " <> optionsText state
+      }
+
+    Just selected ->
+      applyAction selected.action state
+
+handleChoiceInput :: Int -> GameState -> StepResult
+handleChoiceInput = selectOption
+
+handleTextInput :: String -> GameState -> StepResult
+handleTextInput _ state =
+  { state
+  , reply: "Text parsing is disabled. Pick one of the available options instead: " <> optionsText state
+  }

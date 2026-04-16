@@ -5,10 +5,10 @@ import Prelude
 import Effect (Effect)
 import Effect.Aff (launchAff_)
 import Game.API
-  ( Command(..)
-  , availableCommands
+  ( currentOptions
   , handleTextInput
   , initialState
+  , selectOption
   )
 import Test.Spec (describe, it)
 import Test.Spec.Assertions (shouldEqual)
@@ -18,16 +18,26 @@ import Test.Spec.Runner (runSpec)
 main :: Effect Unit
 main = launchAff_ $ runSpec [ consoleReporter ] do
   describe "Game.API" do
-    it "starts in house and can exit to main street" do
+    it "starts with location options and can move by picking an option" do
       let start = initialState
-      availableCommands start `shouldEqual` [ DrinkWater, ExitHome ]
+      map _.label (currentOptions start) `shouldEqual` [ "drink water", "exit to Main Street" ]
 
-      let afterExit = handleTextInput "exit" start
-      afterExit.reply `shouldEqual` "You exit your home and walk into the main street."
+      let afterExit = selectOption 2 start
+      afterExit.reply `shouldEqual` "You move to Main Street."
       afterExit.state.location.name `shouldEqual` "Main Street"
 
-    it "dog replies woof in main street" do
+    it "dog dialogue has options and woofs" do
       let start = initialState
-      let afterExit = handleTextInput "exit" start
-      let dog = handleTextInput "talk to dog" afterExit.state
-      dog.reply `shouldEqual` "woof!"
+      let afterExit = selectOption 2 start
+      let talkDog = selectOption 2 afterExit.state
+
+      talkDog.reply `shouldEqual` "woof!"
+      map _.label (currentOptions talkDog.state) `shouldEqual` [ "pet the dog", "leave conversation" ]
+
+      let petDog = selectOption 1 talkDog.state
+      petDog.reply `shouldEqual` "woof!"
+
+    it "text command parsing is disabled" do
+      let start = initialState
+      let result = handleTextInput "exit" start
+      result.reply `shouldEqual` "Text parsing is disabled. Pick one of the available options instead: 1. drink water, 2. exit to Main Street"
