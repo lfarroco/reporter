@@ -3,6 +3,7 @@ module Main where
 import Prelude
 
 import Data.Array as Array
+import Data.Maybe (Maybe(..))
 import Effect (Effect)
 import Effect.Console (log)
 import Game.API (GameState, currentOptions, describeLocation, optionsText, selectOption)
