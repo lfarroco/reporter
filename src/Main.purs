@@ -4,19 +4,20 @@ import Prelude
 
 import Effect (Effect)
 import Effect.Console (log)
-import Game.API (GameState, currentOptions, describeLocation, initialState, optionsText, selectOption)
+import Game.API (GameState, currentOptions, describeLocation, optionsText, selectOption)
+import Game.Data (gameData, initialState)
 
 printState :: GameState -> Effect Unit
 printState state = do
-  log (describeLocation state)
-  log ("Available options: " <> optionsText state)
+  log (describeLocation gameData state)
+  log ("Available options: " <> optionsText gameData state)
 
 runChoice :: Int -> GameState -> Effect GameState
 runChoice picked state = do
-  let labels = map _.label (currentOptions state)
+  let labels = map _.label (currentOptions gameData state)
   log ("> pick option " <> show picked)
   log ("Option labels: " <> show labels)
-  let result = selectOption picked state
+  let result = selectOption gameData picked state
   log result.reply
   printState result.state
   pure result.state

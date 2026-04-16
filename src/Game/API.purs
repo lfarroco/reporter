@@ -7,9 +7,7 @@ import Data.Foldable (elem, intercalate)
 import Data.Maybe (Maybe(..))
 import Data.String.Common as String
 
-data LocationId
-  = HouseId
-  | MainStreetId
+newtype LocationId = LocationId String
 
 derive instance eqLocationId :: Eq LocationId
 
@@ -19,26 +17,7 @@ type Location =
   , connectsTo :: Array LocationId
   }
 
-houseLocation :: Location
-houseLocation =
-  { id: HouseId
-  , name: "House"
-  , connectsTo: [ MainStreetId ]
-  }
-
-mainStreetLocation :: Location
-mainStreetLocation =
-  { id: MainStreetId
-  , name: "Main Street"
-  , connectsTo: [ HouseId ]
-  }
-
-findLocation :: LocationId -> Location
-findLocation HouseId = houseLocation
-findLocation MainStreetId = mainStreetLocation
-
-data DialogueId
-  = DogDialogueId
+newtype DialogueId = DialogueId String
 
 derive instance eqDialogueId :: Eq DialogueId
 
@@ -46,7 +25,7 @@ data OptionAction
   = DrinkWaterAction
   | MoveToAction LocationId
   | StartDialogueAction DialogueId
-  | DialogueWoofAction
+  | SpeakAction String
   | EndDialogueAction
 
 type PlayerOption =
@@ -54,24 +33,13 @@ type PlayerOption =
   , action :: OptionAction
   }
 
-locationOptions :: Location -> Array PlayerOption
-locationOptions location =
-  case location.id of
-    HouseId ->
-      [ { label: "drink water", action: DrinkWaterAction }
-      , { label: "exit to Main Street", action: MoveToAction MainStreetId }
-      ]
-
-    MainStreetId ->
-      [ { label: "enter home", action: MoveToAction HouseId }
-      , { label: "talk to dog", action: StartDialogueAction DogDialogueId }
-      ]
-
-dialogueOptions :: DialogueId -> Array PlayerOption
-dialogueOptions DogDialogueId =
-  [ { label: "pet the dog", action: DialogueWoofAction }
-  , { label: "leave conversation", action: EndDialogueAction }
-  ]
+type GameData =
+  { findLocation :: LocationId -> Maybe Location
+  , locationOptions :: LocationId -> Array PlayerOption
+  , dialogueOptions :: DialogueId -> Array PlayerOption
+  , describeDialogue :: DialogueId -> String
+  , dialogueGreeting :: DialogueId -> String
+  }
 
 type GameState =
   { location :: Location
@@ -83,37 +51,48 @@ type StepResult =
   , reply :: String
   }
 
-initialState :: GameState
-initialState =
-  { location: houseLocation
+createInitialState :: GameData -> LocationId -> GameState
+createInitialState gameData startLocationId =
+  { location: resolveLocation gameData startLocationId
   , activeDialogue: Nothing
   }
 
-describeLocation :: GameState -> String
-describeLocation { location, activeDialogue } =
+resolveLocation :: GameData -> LocationId -> Location
+resolveLocation gameData locationId =
+  case gameData.findLocation locationId of
+    Just location -> location
+    Nothing ->
+      { id: locationId
+      , name: "Unknown"
+      , connectsTo: []
+      }
+
+describeLocation :: GameData -> GameState -> String
+describeLocation gameData { location, activeDialogue } =
   case activeDialogue of
     Nothing -> "You are in the " <> String.toLower location.name <> "."
-    Just DogDialogueId -> "You are talking to the dog in the " <> String.toLower location.name <> "."
+    Just dialogueId ->
+      "You are talking to the " <> gameData.describeDialogue dialogueId <> " in the " <> String.toLower location.name <> "."
 
 canMoveTo :: LocationId -> GameState -> Boolean
 canMoveTo destination { location } = elem destination location.connectsTo
 
-currentOptions :: GameState -> Array PlayerOption
-currentOptions { location, activeDialogue } =
+currentOptions :: GameData -> GameState -> Array PlayerOption
+currentOptions gameData { location, activeDialogue } =
   case activeDialogue of
-    Nothing -> locationOptions location
-    Just dialogueId -> dialogueOptions dialogueId
+    Nothing -> gameData.locationOptions location.id
+    Just dialogueId -> gameData.dialogueOptions dialogueId
 
-optionsText :: GameState -> String
-optionsText state =
+optionsText :: GameData -> GameState -> String
+optionsText gameData state =
   intercalate ", "
     (Array.mapWithIndex
       (\index option -> show (index + 1) <> ". " <> option.label)
-      (currentOptions state)
+      (currentOptions gameData state)
     )
 
-applyAction :: OptionAction -> GameState -> StepResult
-applyAction action state =
+applyAction :: GameData -> OptionAction -> GameState -> StepResult
+applyAction gameData action state =
   case action of
     DrinkWaterAction ->
       { state
@@ -123,7 +102,7 @@ applyAction action state =
     MoveToAction destination ->
       if canMoveTo destination state then
         let
-          destinationLocation = findLocation destination
+          destinationLocation = resolveLocation gameData destination
         in
           { state:
               { location: destinationLocation
@@ -136,37 +115,37 @@ applyAction action state =
         , reply: "You cannot move there right now."
         }
 
-    StartDialogueAction DogDialogueId ->
-      { state: state { activeDialogue = Just DogDialogueId }
-      , reply: "woof!"
+    StartDialogueAction dialogueId ->
+      { state: state { activeDialogue = Just dialogueId }
+      , reply: gameData.dialogueGreeting dialogueId
       }
 
-    DialogueWoofAction ->
+    SpeakAction line ->
       { state
-      , reply: "woof!"
+      , reply: line
       }
 
     EndDialogueAction ->
       { state: state { activeDialogue = Nothing }
-      , reply: "You step away from the dog."
+      , reply: "You end the conversation."
       }
 
-selectOption :: Int -> GameState -> StepResult
-selectOption pickedIndex state =
-  case Array.index (currentOptions state) (pickedIndex - 1) of
+selectOption :: GameData -> Int -> GameState -> StepResult
+selectOption gameData pickedIndex state =
+  case Array.index (currentOptions gameData state) (pickedIndex - 1) of
     Nothing ->
       { state
-      , reply: "Invalid option. Available options: " <> optionsText state
+      , reply: "Invalid option. Available options: " <> optionsText gameData state
       }
 
     Just selected ->
-      applyAction selected.action state
+      applyAction gameData selected.action state
 
-handleChoiceInput :: Int -> GameState -> StepResult
+handleChoiceInput :: GameData -> Int -> GameState -> StepResult
 handleChoiceInput = selectOption
 
-handleTextInput :: String -> GameState -> StepResult
-handleTextInput _ state =
+handleTextInput :: GameData -> String -> GameState -> StepResult
+handleTextInput gameData _ state =
   { state
-  , reply: "Text parsing is disabled. Pick one of the available options instead: " <> optionsText state
+  , reply: "Text parsing is disabled. Pick one of the available options instead: " <> optionsText gameData state
   }
