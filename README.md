@@ -20,6 +20,7 @@ Implemented scenario:
 
 - Install tool dependencies: `npm install`
 - Build: `npm run build`
+- Run interactive CLI: `npx spago run`
 - Test: `npm test`
 
 ## Model notes
