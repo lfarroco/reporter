@@ -27,6 +27,7 @@ data OptionAction
   | StartDialogueAction DialogueId
   | SpeakAction String
   | EndDialogueAction
+  | ViewNotebookAction
 
 type PlayerOption =
   { label :: String
@@ -39,11 +40,13 @@ type GameData =
   , dialogueOptions :: DialogueId -> Array PlayerOption
   , describeDialogue :: DialogueId -> String
   , dialogueGreeting :: DialogueId -> String
+  , notebookEntryForDialogue :: DialogueId -> String
   }
 
 type GameState =
   { location :: Location
   , activeDialogue :: Maybe DialogueId
+  , metDialogues :: Array DialogueId
   }
 
 type StepResult =
@@ -55,6 +58,7 @@ createInitialState :: GameData -> LocationId -> GameState
 createInitialState gameData startLocationId =
   { location: resolveLocation gameData startLocationId
   , activeDialogue: Nothing
+  , metDialogues: []
   }
 
 resolveLocation :: GameData -> LocationId -> Location
@@ -79,9 +83,13 @@ canMoveTo destination { location } = elem destination location.connectsTo
 
 currentOptions :: GameData -> GameState -> Array PlayerOption
 currentOptions gameData { location, activeDialogue } =
-  case activeDialogue of
-    Nothing -> gameData.locationOptions location.id
-    Just dialogueId -> gameData.dialogueOptions dialogueId
+  let
+    baseOptions =
+      case activeDialogue of
+        Nothing -> gameData.locationOptions location.id
+        Just dialogueId -> gameData.dialogueOptions dialogueId
+  in
+    baseOptions <> [ { label: "view notebook", action: ViewNotebookAction } ]
 
 optionsText :: GameData -> GameState -> String
 optionsText gameData state =
@@ -90,6 +98,18 @@ optionsText gameData state =
       (\index option -> show (index + 1) <> ". " <> option.label)
       (currentOptions gameData state)
     )
+
+addMetDialogue :: DialogueId -> Array DialogueId -> Array DialogueId
+addMetDialogue dialogueId metDialogues =
+  if elem dialogueId metDialogues then metDialogues else metDialogues <> [ dialogueId ]
+
+renderNotebook :: GameData -> GameState -> String
+renderNotebook gameData { metDialogues } =
+  if Array.null metDialogues then
+    "Notebook is empty. You have not met anyone yet."
+  else
+    "Notebook entries: "
+      <> intercalate " | " (map gameData.notebookEntryForDialogue metDialogues)
 
 applyAction :: GameData -> OptionAction -> GameState -> StepResult
 applyAction gameData action state =
@@ -107,6 +127,7 @@ applyAction gameData action state =
           { state:
               { location: destinationLocation
               , activeDialogue: Nothing
+              , metDialogues: state.metDialogues
               }
           , reply: "You move to " <> destinationLocation.name <> "."
           }
@@ -116,7 +137,11 @@ applyAction gameData action state =
         }
 
     StartDialogueAction dialogueId ->
-      { state: state { activeDialogue = Just dialogueId }
+      { state:
+          state
+            { activeDialogue = Just dialogueId
+            , metDialogues = addMetDialogue dialogueId state.metDialogues
+            }
       , reply: gameData.dialogueGreeting dialogueId
       }
 
@@ -128,6 +153,11 @@ applyAction gameData action state =
     EndDialogueAction ->
       { state: state { activeDialogue = Nothing }
       , reply: "You end the conversation."
+      }
+
+    ViewNotebookAction ->
+      { state
+      , reply: renderNotebook gameData state
       }
 
 selectOption :: GameData -> Int -> GameState -> StepResult

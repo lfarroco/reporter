@@ -18,6 +18,7 @@ type Dialogue =
   { id :: DialogueId
   , name :: String
   , greeting :: String
+  , notebookEntry :: String
   }
 
 houseId :: LocationId
@@ -54,6 +55,7 @@ dogDialogue =
   { id: dogDialogueId
   , name: "dog"
   , greeting: "woof!"
+  , notebookEntry: "Dog: lives on Main Street and replies 'woof!'"
   }
 
 findDialogue :: DialogueId -> Maybe Dialogue
@@ -93,6 +95,12 @@ dialogueGreeting dialogueId =
     Just dialogue -> dialogue.greeting
     Nothing -> "..."
 
+notebookEntryForDialogue :: DialogueId -> String
+notebookEntryForDialogue dialogueId =
+  case findDialogue dialogueId of
+    Just dialogue -> dialogue.notebookEntry
+    Nothing -> "Unknown person"
+
 gameData :: GameData
 gameData =
   { findLocation
@@ -100,6 +108,7 @@ gameData =
   , dialogueOptions
   , describeDialogue
   , dialogueGreeting
+  , notebookEntryForDialogue
   }
 
 initialState :: GameState

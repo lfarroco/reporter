@@ -20,7 +20,7 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
   describe "Game.API" do
     it "starts with location options and can move by picking an option" do
       let start = initialState
-      map _.label (currentOptions gameData start) `shouldEqual` [ "drink water", "exit to Main Street" ]
+      map _.label (currentOptions gameData start) `shouldEqual` [ "drink water", "exit to Main Street", "view notebook" ]
 
       let afterExit = selectOption gameData 2 start
       afterExit.reply `shouldEqual` "You move to Main Street."
@@ -32,12 +32,26 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       let talkDog = selectOption gameData 2 afterExit.state
 
       talkDog.reply `shouldEqual` "woof!"
-      map _.label (currentOptions gameData talkDog.state) `shouldEqual` [ "pet the dog", "leave conversation" ]
+      map _.label (currentOptions gameData talkDog.state) `shouldEqual` [ "pet the dog", "leave conversation", "view notebook" ]
 
       let petDog = selectOption gameData 1 talkDog.state
       petDog.reply `shouldEqual` "woof!"
 
+      map _.label (currentOptions gameData talkDog.state) `shouldEqual` [ "pet the dog", "leave conversation", "view notebook" ]
+
+    it "notebook can be viewed anywhere and lists people met" do
+      let start = initialState
+
+      let notebookAtStart = selectOption gameData 3 start
+      notebookAtStart.reply `shouldEqual` "Notebook is empty. You have not met anyone yet."
+
+      let afterExit = selectOption gameData 2 start
+      let afterTalk = selectOption gameData 2 afterExit.state
+      let notebookAfterMeeting = selectOption gameData 3 afterTalk.state
+
+      notebookAfterMeeting.reply `shouldEqual` "Notebook entries: Dog: lives on Main Street and replies 'woof!'"
+
     it "text command parsing is disabled" do
       let start = initialState
       let result = handleTextInput gameData "exit" start
-      result.reply `shouldEqual` "Text parsing is disabled. Pick one of the available options instead: 1. drink water, 2. exit to Main Street"
+      result.reply `shouldEqual` "Text parsing is disabled. Pick one of the available options instead: 1. drink water, 2. exit to Main Street, 3. view notebook"
