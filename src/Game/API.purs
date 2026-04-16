@@ -83,13 +83,12 @@ canMoveTo destination { location } = elem destination location.connectsTo
 
 currentOptions :: GameData -> GameState -> Array PlayerOption
 currentOptions gameData { location, activeDialogue } =
-  let
-    baseOptions =
-      case activeDialogue of
-        Nothing -> gameData.locationOptions location.id
-        Just dialogueId -> gameData.dialogueOptions dialogueId
-  in
-    baseOptions <> [ { label: "view notebook", action: ViewNotebookAction } ]
+  case activeDialogue of
+    Nothing ->
+      gameData.locationOptions location.id <> [ { label: "view notebook", action: ViewNotebookAction } ]
+
+    Just dialogueId ->
+      gameData.dialogueOptions dialogueId
 
 optionsText :: GameData -> GameState -> String
 optionsText gameData state =

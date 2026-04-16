@@ -33,12 +33,12 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       let talkDog = selectOption gameData 2 afterExit.state
 
       talkDog.reply `shouldEqual` "woof!"
-      map _.label (currentOptions gameData talkDog.state) `shouldEqual` [ "pet the dog", "leave conversation", "view notebook" ]
+      map _.label (currentOptions gameData talkDog.state) `shouldEqual` [ "pet the dog", "leave conversation" ]
 
       let petDog = selectOption gameData 1 talkDog.state
       petDog.reply `shouldEqual` "woof!"
 
-      map _.label (currentOptions gameData talkDog.state) `shouldEqual` [ "pet the dog", "leave conversation", "view notebook" ]
+      map _.label (currentOptions gameData talkDog.state) `shouldEqual` [ "pet the dog", "leave conversation" ]
 
     it "notebook can be viewed anywhere and lists people met" do
       let start = initialState
@@ -48,7 +48,11 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
 
       let afterExit = selectOption gameData 2 start
       let afterTalk = selectOption gameData 2 afterExit.state
-      let notebookAfterMeeting = selectOption gameData 3 afterTalk.state
+      let invalidNotebookInDialogue = selectOption gameData 3 afterTalk.state
+      invalidNotebookInDialogue.reply `shouldEqual` "Invalid option. Available options: 1. pet the dog, 2. leave conversation"
+
+      let afterLeavingDialogue = selectOption gameData 2 afterTalk.state
+      let notebookAfterMeeting = selectOption gameData 4 afterLeavingDialogue.state
 
       notebookAfterMeeting.reply `shouldEqual` "Notebook entries: Dog: lives on Main Street and replies 'woof!'"
 
@@ -58,7 +62,7 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       let interview = selectOption gameData 3 afterExit.state
 
       interview.reply `shouldEqual` "good morning"
-      map _.label (currentOptions gameData interview.state) `shouldEqual` [ "ask about this morning", "ask about the neighborhood", "ask for name", "leave conversation", "view notebook" ]
+      map _.label (currentOptions gameData interview.state) `shouldEqual` [ "ask about this morning", "ask about the neighborhood", "ask for name", "leave conversation" ]
 
       let question = selectOption gameData 1 interview.state
       question.reply `shouldEqual` "I heard a loud noise near the square this morning."
@@ -70,7 +74,7 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       goodbye.reply `shouldEqual` "Goodbye!"
       map _.label (currentOptions gameData goodbye.state) `shouldEqual` [ "enter home", "talk to dog", "interview resident", "view notebook" ]
 
-      let notebook = selectOption gameData 5 interview.state
+      let notebook = selectOption gameData 4 goodbye.state
       notebook.reply `shouldEqual` "Notebook entries: Resident: heard a loud noise near the square this morning."
 
     it "text command parsing is disabled" do

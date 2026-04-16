@@ -30,6 +30,10 @@ main = do
 
   state1 <- runChoice 1 state0
   state2 <- runChoice 2 state1
-  _ <- runChoice 2 state2
+  state3 <- runChoice 2 state2
+  state4 <- runChoice 2 state3
+  state5 <- runChoice 3 state4
+  state6 <- runChoice 1 state5
+  _ <- runChoice 4 state6
 
   pure unit
