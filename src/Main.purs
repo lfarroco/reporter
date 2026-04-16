@@ -2,6 +2,7 @@ module Main where
 
 import Prelude
 
+import Data.Array as Array
 import Effect (Effect)
 import Effect.Console (log)
 import Game.API (GameState, currentOptions, describeLocation, optionsText, selectOption)
@@ -22,18 +23,23 @@ runChoice picked state = do
   printState result.state
   pure result.state
 
+runChoices :: Array Int -> GameState -> Effect GameState
+runChoices picks initialState' = go 0 initialState'
+  where
+  go idx state =
+    case Array.index picks idx of
+      Nothing -> pure state
+      Just pick -> do
+        nextState <- runChoice pick state
+        go (idx + 1) nextState
+
 main :: Effect Unit
 main = do
   log "Game API text-mode demo"
   let state0 = initialState
   printState state0
 
-  state1 <- runChoice 1 state0
-  state2 <- runChoice 2 state1
-  state3 <- runChoice 2 state2
-  state4 <- runChoice 2 state3
-  state5 <- runChoice 3 state4
-  state6 <- runChoice 1 state5
-  _ <- runChoice 4 state6
+  let scriptedChoices = [ 1, 2, 2, 2, 3, 1, 4 ]
+  _ <- runChoices scriptedChoices state0
 
   pure unit
