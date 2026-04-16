@@ -8,6 +8,8 @@ Implemented scenario:
 - In house: `drink water`, `exit`
 - In main street: `enter home`, `talk to dog`
 - Dog response: `woof!`
+- Notebook opens as its own menu with `people` and `stories`
+- `stories` is currently empty
 
 ## Files
 

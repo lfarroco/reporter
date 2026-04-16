@@ -28,6 +28,9 @@ data OptionAction
   | SpeakAction String
   | EndDialogueAction
   | ViewNotebookAction
+  | ShowPeopleNotebookAction
+  | ShowStoriesNotebookAction
+  | CloseNotebookAction
 
 type PlayerOption =
   { label :: String
@@ -46,6 +49,7 @@ type GameData =
 type GameState =
   { location :: Location
   , activeDialogue :: Maybe DialogueId
+  , notebookOpen :: Boolean
   , metDialogues :: Array DialogueId
   }
 
@@ -58,6 +62,7 @@ createInitialState :: GameData -> LocationId -> GameState
 createInitialState gameData startLocationId =
   { location: resolveLocation gameData startLocationId
   , activeDialogue: Nothing
+  , notebookOpen: false
   , metDialogues: []
   }
 
@@ -72,23 +77,34 @@ resolveLocation gameData locationId =
       }
 
 describeLocation :: GameData -> GameState -> String
-describeLocation gameData { location, activeDialogue } =
-  case activeDialogue of
-    Nothing -> "You are in the " <> String.toLower location.name <> "."
-    Just dialogueId ->
+describeLocation gameData { location, activeDialogue, notebookOpen } =
+  case activeDialogue, notebookOpen of
+    Just dialogueId, _ ->
       "You are talking to the " <> gameData.describeDialogue dialogueId <> " in the " <> String.toLower location.name <> "."
+
+    Nothing, true ->
+      "You are reading your notebook in the " <> String.toLower location.name <> "."
+
+    Nothing, false ->
+      "You are in the " <> String.toLower location.name <> "."
 
 canMoveTo :: LocationId -> GameState -> Boolean
 canMoveTo destination { location } = elem destination location.connectsTo
 
 currentOptions :: GameData -> GameState -> Array PlayerOption
-currentOptions gameData { location, activeDialogue } =
-  case activeDialogue of
-    Nothing ->
-      gameData.locationOptions location.id <> [ { label: "view notebook", action: ViewNotebookAction } ]
-
-    Just dialogueId ->
+currentOptions gameData { location, activeDialogue, notebookOpen } =
+  case activeDialogue, notebookOpen of
+    Just dialogueId, _ ->
       gameData.dialogueOptions dialogueId
+
+    Nothing, true ->
+      [ { label: "people", action: ShowPeopleNotebookAction }
+      , { label: "stories", action: ShowStoriesNotebookAction }
+      , { label: "close notebook", action: CloseNotebookAction }
+      ]
+
+    Nothing, false ->
+      gameData.locationOptions location.id <> [ { label: "view notebook", action: ViewNotebookAction } ]
 
 optionsText :: GameData -> GameState -> String
 optionsText gameData state =
@@ -102,13 +118,18 @@ addMetDialogue :: DialogueId -> Array DialogueId -> Array DialogueId
 addMetDialogue dialogueId metDialogues =
   if elem dialogueId metDialogues then metDialogues else metDialogues <> [ dialogueId ]
 
-renderNotebook :: GameData -> GameState -> String
-renderNotebook gameData { metDialogues } =
+renderPeopleNotebook :: GameData -> GameState -> String
+renderPeopleNotebook gameData { metDialogues } =
   if Array.null metDialogues then
-    "Notebook is empty. You have not met anyone yet."
+    "none"
   else
-    "Notebook entries: "
-      <> intercalate " | " (map gameData.notebookEntryForDialogue metDialogues)
+    intercalate " | " (map gameData.notebookEntryForDialogue metDialogues)
+
+renderNotebook :: GameData -> GameState -> String
+renderNotebook gameData state =
+  "Notebook\n"
+    <> "people: " <> renderPeopleNotebook gameData state <> "\n"
+    <> "stories: empty"
 
 applyAction :: GameData -> OptionAction -> GameState -> StepResult
 applyAction gameData action state =
@@ -126,6 +147,7 @@ applyAction gameData action state =
           { state:
               { location: destinationLocation
               , activeDialogue: Nothing
+              , notebookOpen: false
               , metDialogues: state.metDialogues
               }
           , reply: "You move to " <> destinationLocation.name <> "."
@@ -139,6 +161,7 @@ applyAction gameData action state =
       { state:
           state
             { activeDialogue = Just dialogueId
+        , notebookOpen = false
             , metDialogues = addMetDialogue dialogueId state.metDialogues
             }
       , reply: gameData.dialogueGreeting dialogueId
@@ -155,8 +178,23 @@ applyAction gameData action state =
       }
 
     ViewNotebookAction ->
+      { state: state { notebookOpen = true }
+      , reply: "Notebook opened. Choose a section."
+      }
+
+    ShowPeopleNotebookAction ->
       { state
-      , reply: renderNotebook gameData state
+      , reply: "People\n" <> renderPeopleNotebook gameData state
+      }
+
+    ShowStoriesNotebookAction ->
+      { state
+      , reply: "Stories\nempty"
+      }
+
+    CloseNotebookAction ->
+      { state: state { notebookOpen = false }
+      , reply: "You close the notebook."
       }
 
 selectOption :: GameData -> Int -> GameState -> StepResult

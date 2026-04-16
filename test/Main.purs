@@ -40,11 +40,22 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
 
       map _.label (currentOptions gameData talkDog.state) `shouldEqual` [ "pet the dog", "leave conversation" ]
 
-    it "notebook can be viewed anywhere and lists people met" do
+    it "notebook opens as a submenu with people and stories" do
       let start = initialState
 
-      let notebookAtStart = selectOption gameData 3 start
-      notebookAtStart.reply `shouldEqual` "Notebook is empty. You have not met anyone yet."
+      let openedNotebook = selectOption gameData 3 start
+      openedNotebook.reply `shouldEqual` "Notebook opened. Choose a section."
+      map _.label (currentOptions gameData openedNotebook.state) `shouldEqual` [ "people", "stories", "close notebook" ]
+
+      let peopleAtStart = selectOption gameData 1 openedNotebook.state
+      peopleAtStart.reply `shouldEqual` "People\nnone"
+
+      let storiesAtStart = selectOption gameData 2 openedNotebook.state
+      storiesAtStart.reply `shouldEqual` "Stories\nempty"
+
+      let closedNotebook = selectOption gameData 3 openedNotebook.state
+      closedNotebook.reply `shouldEqual` "You close the notebook."
+      map _.label (currentOptions gameData closedNotebook.state) `shouldEqual` [ "drink water", "exit to Main Street", "view notebook" ]
 
       let afterExit = selectOption gameData 2 start
       let afterTalk = selectOption gameData 2 afterExit.state
@@ -53,8 +64,9 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
 
       let afterLeavingDialogue = selectOption gameData 2 afterTalk.state
       let notebookAfterMeeting = selectOption gameData 4 afterLeavingDialogue.state
+      let peopleAfterMeeting = selectOption gameData 1 notebookAfterMeeting.state
 
-      notebookAfterMeeting.reply `shouldEqual` "Notebook entries: Dog: lives on Main Street and replies 'woof!'"
+      peopleAfterMeeting.reply `shouldEqual` "People\nDog: lives on Main Street and replies 'woof!'"
 
     it "player can interview the main street resident" do
       let start = initialState
@@ -75,7 +87,8 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       map _.label (currentOptions gameData goodbye.state) `shouldEqual` [ "enter home", "talk to dog", "interview resident", "view notebook" ]
 
       let notebook = selectOption gameData 4 goodbye.state
-      notebook.reply `shouldEqual` "Notebook entries: Resident: heard a loud noise near the square this morning."
+      let people = selectOption gameData 1 notebook.state
+      people.reply `shouldEqual` "People\nResident: heard a loud noise near the square this morning."
 
     it "text command parsing is disabled" do
       let start = initialState
