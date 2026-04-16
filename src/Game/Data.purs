@@ -30,6 +30,9 @@ mainStreetId = LocationId "main-street"
 dogDialogueId :: DialogueId
 dogDialogueId = DialogueId "dog"
 
+residentDialogueId :: DialogueId
+residentDialogueId = DialogueId "resident"
+
 houseLocation :: Location
 houseLocation =
   { id: houseId
@@ -58,9 +61,18 @@ dogDialogue =
   , notebookEntry: "Dog: lives on Main Street and replies 'woof!'"
   }
 
+residentDialogue :: Dialogue
+residentDialogue =
+  { id: residentDialogueId
+  , name: "resident"
+  , greeting: "good morning"
+  , notebookEntry: "Resident: heard a loud noise near the square this morning."
+  }
+
 findDialogue :: DialogueId -> Maybe Dialogue
 findDialogue dialogueId
   | dialogueId == dogDialogueId = Just dogDialogue
+  | dialogueId == residentDialogueId = Just residentDialogue
   | otherwise = Nothing
 
 locationOptions :: LocationId -> Array PlayerOption
@@ -72,6 +84,7 @@ locationOptions locationId
   | locationId == mainStreetId =
       [ { label: "enter home", action: MoveToAction houseId }
       , { label: "talk to dog", action: StartDialogueAction dogDialogueId }
+      , { label: "interview resident", action: StartDialogueAction residentDialogueId }
       ]
   | otherwise = []
 
@@ -79,6 +92,12 @@ dialogueOptions :: DialogueId -> Array PlayerOption
 dialogueOptions dialogueId
   | dialogueId == dogDialogueId =
       [ { label: "pet the dog", action: SpeakAction "woof!" }
+      , { label: "leave conversation", action: EndDialogueAction }
+      ]
+  | dialogueId == residentDialogueId =
+      [ { label: "ask about this morning", action: SpeakAction "I heard a loud noise near the square this morning." }
+      , { label: "ask about the neighborhood", action: SpeakAction "People are friendly here, but everyone is a bit tense today." }
+      , { label: "ask for name", action: SpeakAction "My name is Paulo." }
       , { label: "leave conversation", action: EndDialogueAction }
       ]
   | otherwise = []

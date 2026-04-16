@@ -152,7 +152,7 @@ applyAction gameData action state =
 
     EndDialogueAction ->
       { state: state { activeDialogue = Nothing }
-      , reply: "You end the conversation."
+      , reply: "Goodbye!"
       }
 
     ViewNotebookAction ->

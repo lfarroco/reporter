@@ -25,6 +25,7 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       let afterExit = selectOption gameData 2 start
       afterExit.reply `shouldEqual` "You move to Main Street."
       afterExit.state.location.name `shouldEqual` "Main Street"
+      map _.label (currentOptions gameData afterExit.state) `shouldEqual` [ "enter home", "talk to dog", "interview resident", "view notebook" ]
 
     it "dog dialogue has options and woofs" do
       let start = initialState
@@ -50,6 +51,27 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       let notebookAfterMeeting = selectOption gameData 3 afterTalk.state
 
       notebookAfterMeeting.reply `shouldEqual` "Notebook entries: Dog: lives on Main Street and replies 'woof!'"
+
+    it "player can interview the main street resident" do
+      let start = initialState
+      let afterExit = selectOption gameData 2 start
+      let interview = selectOption gameData 3 afterExit.state
+
+      interview.reply `shouldEqual` "good morning"
+      map _.label (currentOptions gameData interview.state) `shouldEqual` [ "ask about this morning", "ask about the neighborhood", "ask for name", "leave conversation", "view notebook" ]
+
+      let question = selectOption gameData 1 interview.state
+      question.reply `shouldEqual` "I heard a loud noise near the square this morning."
+
+      let neighborhood = selectOption gameData 2 interview.state
+      neighborhood.reply `shouldEqual` "People are friendly here, but everyone is a bit tense today."
+
+      let goodbye = selectOption gameData 4 interview.state
+      goodbye.reply `shouldEqual` "Goodbye!"
+      map _.label (currentOptions gameData goodbye.state) `shouldEqual` [ "enter home", "talk to dog", "interview resident", "view notebook" ]
+
+      let notebook = selectOption gameData 5 interview.state
+      notebook.reply `shouldEqual` "Notebook entries: Resident: heard a loud noise near the square this morning."
 
     it "text command parsing is disabled" do
       let start = initialState
