@@ -1,6 +1,7 @@
 module Game.Data.Characters.Mayor where
 
 import Game.API (OptionAction(..), PlayerOption, TimeOfDay(..))
+import Game.Data.Facts (looseWinchFactId, publicRecordsClaimFactId)
 import Game.Data.Ids (mayorDialogueId, mayorOfficeId)
 import Game.Data.Types (Dialogue, NPC)
 
@@ -23,7 +24,7 @@ mayor =
 mayorOptions :: Array PlayerOption
 mayorOptions =
   [ { label: "ask about the marina", action: SpeakAction "Routine inspections keep this town solvent. That is the only story there." }
-  , { label: "ask about the noise complaint", action: SpeakAction "A loose winch, nothing more. I would hate to see gossip dressed up as reporting." }
-  , { label: "ask about public records", action: SpeakAction "My office keeps orderly books. If you need a statement, ask through the proper channel." }
+  , { label: "ask about the noise complaint", action: SpeakAndDiscoverFactAction "A loose winch, nothing more. I would hate to see gossip dressed up as reporting." looseWinchFactId }
+  , { label: "ask about public records", action: SpeakAndDiscoverFactAction "My office keeps orderly books. If you need a statement, ask through the proper channel." publicRecordsClaimFactId }
   , { label: "leave conversation", action: EndDialogueAction }
   ]

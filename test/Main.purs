@@ -73,7 +73,7 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
 
       let dockWorkerAnswer = selectOption gameData 2 buildTrust.state
       dockWorkerAnswer.reply `shouldEqual`
-        "After dark I heard chains drag and a truck leave with its lights off. That's not normal unloading."
+        "After dark I heard chains drag and a truck leave with its lights off. That's not normal unloading.\nNew fact discovered: The dock worker heard chains drag and a truck leave the marina after dark with its lights off."
 
       let leaveDockWorker = selectOption gameData 6 buildTrust.state
       map _.label (currentOptions gameData leaveDockWorker.state) `shouldEqual`
@@ -94,18 +94,41 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
 
       let openedNotebook = selectOption gameData 3 start
       openedNotebook.reply `shouldEqual` "Notebook opened. Choose a section."
-      map _.label (currentOptions gameData openedNotebook.state) `shouldEqual` [ "people", "stories", "close notebook" ]
+      map _.label (currentOptions gameData openedNotebook.state) `shouldEqual` [ "people", "evidence", "stories", "close notebook" ]
 
       let peopleAtStart = selectOption gameData 1 openedNotebook.state
       peopleAtStart.reply `shouldEqual` "People\nnone"
 
-      let storiesAtStart = selectOption gameData 2 openedNotebook.state
+      let evidenceAtStart = selectOption gameData 2 openedNotebook.state
+      evidenceAtStart.reply `shouldEqual` "Evidence\nnone"
+
+      let storiesAtStart = selectOption gameData 3 openedNotebook.state
       storiesAtStart.reply `shouldEqual` "Stories\nempty"
 
-      let closedNotebook = selectOption gameData 3 openedNotebook.state
+      let closedNotebook = selectOption gameData 4 openedNotebook.state
       closedNotebook.reply `shouldEqual` "You close the notebook."
       map _.label (currentOptions gameData closedNotebook.state) `shouldEqual`
         [ "review the bed and sleep until the next shift", "head to Town Square", "view notebook" ]
+
+    it "dialogue can discover a fact and the evidence notebook records it once" do
+      let start = initialState
+      let atSquare = selectOption gameData 2 start
+      let atMarina = selectOption gameData 2 atSquare.state
+      let talkDockWorker = selectOption gameData 2 atMarina.state
+      let firstFact = selectOption gameData 2 talkDockWorker.state
+
+      firstFact.reply `shouldEqual`
+        "After dark I heard chains drag and a truck leave with its lights off. That's not normal unloading.\nNew fact discovered: The dock worker heard chains drag and a truck leave the marina after dark with its lights off."
+
+      let duplicateFact = selectOption gameData 2 firstFact.state
+      duplicateFact.reply `shouldEqual`
+        "After dark I heard chains drag and a truck leave with its lights off. That's not normal unloading."
+
+      let leaveDockWorker = selectOption gameData 5 duplicateFact.state
+      let openNotebook = selectOption gameData 3 leaveDockWorker.state
+      let showEvidence = selectOption gameData 2 openNotebook.state
+      showEvidence.reply `shouldEqual`
+        "Evidence\ninterview: The dock worker heard chains drag and a truck leave the marina after dark with its lights off."
 
     it "rejects moves between locations that are not connected" do
       let start = initialState

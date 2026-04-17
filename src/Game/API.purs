@@ -29,15 +29,48 @@ newtype DialogueId = DialogueId String
 
 derive instance eqDialogueId :: Eq DialogueId
 
+newtype FactId = FactId String
+
+derive instance eqFactId :: Eq FactId
+
+newtype HypothesisId = HypothesisId String
+
+derive instance eqHypothesisId :: Eq HypothesisId
+
+data FactType
+  = InterviewFact
+  | ObservationFact
+  | PhotoFact
+  | DocumentFact
+
+data Support
+  = Supports
+  | Refutes
+  | Neutral
+
+type Fact =
+  { id :: FactId
+  , description :: String
+  , factType :: FactType
+  , reliability :: Number
+  , restricted :: Boolean
+  , source :: String
+  , relatedTo :: Array HypothesisId
+  , supportsOrRefutes :: Support
+  }
+
 data OptionAction
   = MoveToAction LocationId
   | SleepAction
   | StartDialogueAction DialogueId
   | SpeakAction String
+  | SpeakAndDiscoverFactAction String FactId
   | SpeakAndAdjustTrustAction DialogueId Number String
+  | SpeakAdjustTrustAndDiscoverFactAction DialogueId Number String FactId
   | EndDialogueAction
   | ViewNotebookAction
   | ShowPeopleNotebookAction
+  | ShowEvidenceNotebookAction
   | ShowStoriesNotebookAction
   | CloseNotebookAction
 
@@ -48,6 +81,7 @@ type PlayerOption =
 
 type GameData =
   { findLocation :: LocationId -> Maybe Location
+  , findFact :: FactId -> Maybe Fact
   , locationOptions :: GameState -> Array PlayerOption
   , dialogueOptions :: GameState -> DialogueId -> Array PlayerOption
   , describeDialogue :: DialogueId -> String
@@ -67,6 +101,7 @@ type GameState =
   , notebookOpen :: Boolean
   , metDialogues :: Array DialogueId
   , npcTrust :: Array NPCTrust
+  , discoveredFacts :: Array FactId
   }
 
 type StepResult =
@@ -82,6 +117,7 @@ createInitialState gameData startLocationId =
   , notebookOpen: false
   , metDialogues: []
   , npcTrust: []
+  , discoveredFacts: []
   }
 
 resolveLocation :: GameData -> LocationId -> Location
@@ -133,6 +169,7 @@ currentOptions gameData state@{ activeDialogue, notebookOpen } =
 
     Nothing, true ->
       [ { label: "people", action: ShowPeopleNotebookAction }
+      , { label: "evidence", action: ShowEvidenceNotebookAction }
       , { label: "stories", action: ShowStoriesNotebookAction }
       , { label: "close notebook", action: CloseNotebookAction }
       ]
@@ -152,6 +189,10 @@ optionsText gameData state =
 addMetDialogue :: DialogueId -> Array DialogueId -> Array DialogueId
 addMetDialogue dialogueId metDialogues =
   if elem dialogueId metDialogues then metDialogues else metDialogues <> [ dialogueId ]
+
+addDiscoveredFact :: FactId -> Array FactId -> Array FactId
+addDiscoveredFact factId discoveredFacts =
+  if elem factId discoveredFacts then discoveredFacts else discoveredFacts <> [ factId ]
 
 clampTrust :: Number -> Number
 clampTrust trust = max 0.0 (min 1.0 trust)
@@ -187,11 +228,49 @@ renderPeopleNotebook gameData { metDialogues } =
   else
     intercalate " | " (map gameData.notebookEntryForDialogue metDialogues)
 
+describeFactType :: FactType -> String
+describeFactType factType =
+  case factType of
+    InterviewFact -> "interview"
+    ObservationFact -> "observation"
+    PhotoFact -> "photo"
+    DocumentFact -> "document"
+
+renderEvidenceNotebook :: GameData -> GameState -> String
+renderEvidenceNotebook gameData { discoveredFacts } =
+  if Array.null discoveredFacts then
+    "none"
+  else
+    intercalate " | "
+      (Array.mapMaybe
+        (\factId -> do
+          fact <- gameData.findFact factId
+          pure (describeFactType fact.factType <> ": " <> fact.description)
+        )
+        discoveredFacts
+      )
+
 renderNotebook :: GameData -> GameState -> String
 renderNotebook gameData state =
   "Notebook\n"
     <> "people: " <> renderPeopleNotebook gameData state <> "\n"
+    <> "evidence: " <> renderEvidenceNotebook gameData state <> "\n"
     <> "stories: empty"
+
+discoverFactReply :: GameData -> FactId -> String -> GameState -> String
+discoverFactReply gameData factId baseReply state =
+  if elem factId state.discoveredFacts then
+    baseReply
+  else
+    case gameData.findFact factId of
+      Just fact -> baseReply <> "\nNew fact discovered: " <> fact.description
+      Nothing -> baseReply
+
+discoverFact :: GameData -> FactId -> String -> GameState -> StepResult
+discoverFact gameData factId baseReply state =
+  { state: state { discoveredFacts = addDiscoveredFact factId state.discoveredFacts }
+  , reply: discoverFactReply gameData factId baseReply state
+  }
 
 applyAction :: GameData -> OptionAction -> GameState -> StepResult
 applyAction gameData action state =
@@ -207,7 +286,8 @@ applyAction gameData action state =
               , activeDialogue: Nothing
               , notebookOpen: false
               , metDialogues: state.metDialogues
-                , npcTrust: state.npcTrust
+              , npcTrust: state.npcTrust
+              , discoveredFacts: state.discoveredFacts
               }
           , reply: "You move to " <> destinationLocation.name <> "."
           }
@@ -243,10 +323,19 @@ applyAction gameData action state =
       , reply: line
       }
 
+    SpeakAndDiscoverFactAction line factId ->
+      discoverFact gameData factId line state
+
     SpeakAndAdjustTrustAction dialogueId delta line ->
       { state: adjustTrust dialogueId delta state
       , reply: line
       }
+
+    SpeakAdjustTrustAndDiscoverFactAction dialogueId delta line factId ->
+      let
+        nextState = adjustTrust dialogueId delta state
+      in
+        discoverFact gameData factId line nextState
 
     EndDialogueAction ->
       { state: state { activeDialogue = Nothing }
@@ -261,6 +350,11 @@ applyAction gameData action state =
     ShowPeopleNotebookAction ->
       { state
       , reply: "People\n" <> renderPeopleNotebook gameData state
+      }
+
+    ShowEvidenceNotebookAction ->
+      { state
+      , reply: "Evidence\n" <> renderEvidenceNotebook gameData state
       }
 
     ShowStoriesNotebookAction ->

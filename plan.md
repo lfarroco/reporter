@@ -87,7 +87,7 @@ Replace placeholder content with the real game world. Establish the time system.
 
 ### Phase 3 — Facts & Evidence
 
-**3.1 Define the Fact system**
+**3.1 Define the Fact system** `[completed]`
 - Create a `Fact` type:
   ```
   { id :: FactId
@@ -103,7 +103,7 @@ Replace placeholder content with the real game world. Establish the time system.
 - Define 8–12 hardcoded facts for "The Marina Mystery"
 - Include 1–2 false leads (e.g., a rumor from the Diner or a misleading NPC statement)
 
-**3.2 Fact discovery actions**
+**3.2 Fact discovery actions** `[completed]`
 - New action: `DiscoverFactAction FactId` — triggered by dialogue choices, observation, camera use
 - Discovered facts are stored in `GameState` as `discoveredFacts :: Array FactId`
 - A fact can only be discovered once
@@ -127,7 +127,7 @@ Replace placeholder content with the real game world. Establish the time system.
 - Some photos are "restricted" — if an NPC is present and witnesses it, trust decreases
 - Add camera to location options where photo opportunities exist
 
-**3.6 Tests**
+**3.6 Tests** `[completed for fact discovery]`
 - Fact discovery adds to state
 - Duplicate discovery is ignored
 - Item-gated areas only accessible with item
