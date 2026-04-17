@@ -257,6 +257,88 @@ Replace placeholder content with the real game world. Establish the time system.
 
 ---
 
+### Phase 8 — Design Amendment v3.1: Resource & Dialogue System
+
+This phase incorporates the v3.1 design amendment for daily resource pressure and deeper dialogue control.
+
+**8.1 Insight Points (IP) system** `[pending]`
+- Add `insight :: Int` to `GameState`
+- Add `maxInsight :: Int` to `GameState`
+- Initialize at day start: `insight = 3`, `maxInsight = 5`
+- On sleep, refresh `insight` back to the daily baseline (3), capped by `maxInsight`
+- Add dialogue action variants that can spend IP, with visible option labels such as `[Cost: 1 IP]`
+- If insufficient IP, action should fail deterministically with: "You don't feel you have enough leverage to ask that right now."
+- Add optional "major fact" metadata so discovering high-impact facts can restore `+1` IP immediately (capped)
+
+**8.2 NPC Patience (hidden annoyance meter)** `[pending]`
+- Add per-NPC patience tracking to `GameState`, keyed by `DialogueId`
+- Base values should derive from trust:
+  - high trust starts around 120
+  - low trust starts around 80
+  - normal starts around 100
+- Depletion rules:
+  - free questions: -10
+  - IP-spending pressure questions: -20
+  - accusations: -30
+  - empathetic/flattering: 0 (or +5 where authored)
+- Telegraphed tone bands:
+  - >60 normal
+  - 30-60 warning
+  - <30 final warning / forced exit behavior
+- Forced exit behavior at 0 patience:
+  - end dialogue
+  - optional trust penalty
+  - deterministic message for tests
+- On sleep, reset all NPC patience for the new day
+
+**8.3 Dialogue gating by trust, credibility, facts, and context** `[pending]`
+- Add utility gating helpers in `Game.API` (or data helpers) for:
+  - `trust >= threshold`
+  - `credibility >= threshold`
+  - `has discovered fact X`
+  - `time/location match`
+- Support two UX patterns per option:
+  - hidden when unmet
+  - visible but locked with hint text
+- Apply to at least one branch in each major NPC tree to demonstrate capability
+
+**8.4 Updated daily loop behavior** `[pending]`
+- Make the day planning pressure explicit in text mode status:
+  - current insight
+  - current credibility
+- Ensure sleep cycle resets both:
+  - Insight (daily refresh)
+  - NPC patience (daily reset)
+- Keep all resets deterministic and testable through API-only transitions
+
+**8.5 Tests for resources and dialogue pressure** `[pending]`
+- Add focused system tests in `test/Main.purs` using fake fixture data:
+  - IP spending reduces insight by expected amounts
+  - insufficient IP blocks paid options with expected message
+  - sleep restores daily insight
+  - major fact discovery restores +1 IP (if enabled)
+  - patience depletes per question type
+  - forced dialogue end when patience reaches zero
+  - patience resets after sleep
+  - trust/credibility/fact/time gates hide or lock as expected
+
+#### Phase 8 Task Checklist
+
+- [ ] Add `insight` and `maxInsight` fields plus reset helpers in `Game.API`
+- [ ] Add IP-aware dialogue actions in `OptionAction`
+- [ ] Add NPC patience state model and update helpers
+- [ ] Add patience depletion routing in dialogue actions
+- [ ] Add forced-end behavior for exhausted patience
+- [ ] Add gating helper functions (trust/credibility/fact/time/location)
+- [ ] Update Dock Worker dialogue to include at least one paid pressure branch
+- [ ] Update Mayor dialogue to include at least one credibility-gated branch
+- [ ] Add deterministic feedback text for locked/failed asks
+- [ ] Add/expand tests in `test/Main.purs` for all new transitions
+- [ ] Run `npm test --silent`
+- [ ] Update this plan section statuses to completed slices
+
+---
+
 ## Implementation Order Summary
 
 | Step | What                                      | Key Files               |
@@ -291,6 +373,11 @@ Replace placeholder content with the real game world. Establish the time system.
 | 7.1  | Full Marina Mystery content               | `Game.Data`             |
 | 7.2  | Playtesting + tuning                      | —                       |
 | 7.3  | Edge case handling                        | `Game.API`              |
+| 8.1  | Insight Points system                     | `Game.API`, `Game.Data` |
+| 8.2  | NPC Patience system                       | `Game.API`, `Game.Data` |
+| 8.3  | Dialogue gating by reputation and trust   | `Game.API`, `Game.Data` |
+| 8.4  | Daily loop resource reset behavior        | `Game.API`, `Main`      |
+| 8.5  | Tests for resources and dialogue pressure | `test/Main.purs`        |
 
 ---
 
