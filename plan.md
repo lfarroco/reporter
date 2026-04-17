@@ -137,13 +137,13 @@ Replace placeholder content with the real game world. Establish the time system.
 
 ### Phase 4 — Notebook & Hypothesis System
 
-**4.1 Notebook overhaul**
+**4.1 Notebook overhaul** `[in progress]`
 - Three tabs (already stubbed): **Theories**, **People**, **Evidence**
 - **People**: List of met NPCs with notebook entries (already partially working)
 - **Evidence**: List of discovered facts, grouped by type (interviews, photos, documents)
 - **Theories**: List of hypotheses with current confidence
 
-**4.2 Hypothesis system**
+**4.2 Hypothesis system** `[completed]`
 - Create a `Hypothesis` type:
   ```
   { id :: HypothesisId
@@ -157,13 +157,13 @@ Replace placeholder content with the real game world. Establish the time system.
   - "The noise was just routine maintenance"
 - Confidence auto-updates when new facts are discovered based on how many supporting/refuting facts exist
 
-**4.3 Confidence calculation**
+**4.3 Confidence calculation** `[completed]`
 - Each fact has `relatedTo` and `supportsOrRefutes` fields
 - Confidence = (supporting facts' reliability sum) / (supporting + refuting reliability sum)
 - Default confidence when no facts: 0.5
 - Player sees confidence shift in the Theories tab
 
-**4.4 Tests**
+**4.4 Tests** `[completed for hypothesis confidence and notebook stories tab]`
 - Notebook renders all three tabs
 - Hypothesis confidence changes with fact discovery
 - Evidence tab groups by type

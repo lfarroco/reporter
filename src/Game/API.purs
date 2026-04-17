@@ -63,6 +63,11 @@ type Fact =
   , supportsOrRefutes :: Support
   }
 
+type Hypothesis =
+  { id :: HypothesisId
+  , description :: String
+  }
+
 data OptionAction
   = MoveToAction LocationId
   | SleepAction
@@ -89,6 +94,7 @@ type PlayerOption =
 type GameData =
   { findLocation :: LocationId -> Maybe Location
   , findFact :: FactId -> Maybe Fact
+  , hypotheses :: Array Hypothesis
   , itemName :: ItemId -> String
   , locationOptions :: GameState -> Array PlayerOption
   , dialogueOptions :: GameState -> DialogueId -> Array PlayerOption
@@ -264,12 +270,63 @@ renderEvidenceNotebook gameData { discoveredFacts } =
         discoveredFacts
       )
 
+hypothesisConfidence :: GameData -> GameState -> HypothesisId -> Number
+hypothesisConfidence gameData { discoveredFacts } hypothesisId =
+  let
+    relatedFacts =
+      Array.mapMaybe
+        (\factId -> do
+          fact <- gameData.findFact factId
+          if elem hypothesisId fact.relatedTo then Just fact else Nothing
+        )
+        discoveredFacts
+
+    supportSum =
+      Array.foldl
+        (\acc fact ->
+          case fact.supportsOrRefutes of
+            Supports -> acc + fact.reliability
+            _ -> acc
+        )
+        0.0
+        relatedFacts
+
+    refuteSum =
+      Array.foldl
+        (\acc fact ->
+          case fact.supportsOrRefutes of
+            Refutes -> acc + fact.reliability
+            _ -> acc
+        )
+        0.0
+        relatedFacts
+
+    denominator = supportSum + refuteSum
+  in
+    if denominator == 0.0 then
+      0.5
+    else
+      supportSum / denominator
+
+renderStoriesNotebook :: GameData -> GameState -> String
+renderStoriesNotebook gameData state =
+  if Array.null gameData.hypotheses then
+    "none"
+  else
+    intercalate " | "
+      (map
+        (\hypothesis ->
+          hypothesis.description <> " (confidence: " <> show (hypothesisConfidence gameData state hypothesis.id) <> ")"
+        )
+        gameData.hypotheses
+      )
+
 renderNotebook :: GameData -> GameState -> String
 renderNotebook gameData state =
   "Notebook\n"
     <> "people: " <> renderPeopleNotebook gameData state <> "\n"
     <> "evidence: " <> renderEvidenceNotebook gameData state <> "\n"
-    <> "stories: empty"
+    <> "stories: " <> renderStoriesNotebook gameData state
 
 discoverFactReply :: GameData -> FactId -> String -> GameState -> String
 discoverFactReply gameData factId baseReply state =
@@ -399,7 +456,7 @@ applyAction gameData action state =
 
     ShowStoriesNotebookAction ->
       { state
-      , reply: "Stories\nempty"
+      , reply: "Stories\n" <> renderStoriesNotebook gameData state
       }
 
     CloseNotebookAction ->

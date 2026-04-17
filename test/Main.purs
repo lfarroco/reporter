@@ -103,7 +103,8 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       evidenceAtStart.reply `shouldEqual` "Evidence\nnone"
 
       let storiesAtStart = selectOption gameData 3 openedNotebook.state
-      storiesAtStart.reply `shouldEqual` "Stories\nempty"
+      storiesAtStart.reply `shouldEqual`
+        "Stories\nThe mayor is smuggling goods through the marina (confidence: 0.5) | The dock worker is running an unauthorized side operation (confidence: 0.5) | The noise was routine maintenance (confidence: 0.5)"
 
       let closedNotebook = selectOption gameData 4 openedNotebook.state
       closedNotebook.reply `shouldEqual` "You close the notebook."
@@ -165,6 +166,29 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       let evidence = selectOption gameData 2 notebook.state
       evidence.reply `shouldEqual`
         "Evidence\nphoto: A nighttime photo captures unmarked crates stacked behind the marina fence."
+
+    it "story confidence updates as supporting and refuting facts are discovered" do
+      let start = initialState
+      let atSquare = selectOption gameData 2 start
+      let atMarina = selectOption gameData 2 atSquare.state
+      let talkDockWorker = selectOption gameData 2 atMarina.state
+      let discoverSupport = selectOption gameData 2 talkDockWorker.state
+
+      let leaveDockWorker = selectOption gameData 5 discoverSupport.state
+      let openNotebook = selectOption gameData 4 leaveDockWorker.state
+      let storiesAfterSupport = selectOption gameData 3 openNotebook.state
+      storiesAfterSupport.reply `shouldEqual`
+        "Stories\nThe mayor is smuggling goods through the marina (confidence: 1.0) | The dock worker is running an unauthorized side operation (confidence: 0.5) | The noise was routine maintenance (confidence: 0.5)"
+
+      let backToSquare = selectOption gameData 1 leaveDockWorker.state
+      let atMayorOffice = selectOption gameData 3 backToSquare.state
+      let talkMayor = selectOption gameData 2 atMayorOffice.state
+      let discoverRefute = selectOption gameData 2 talkMayor.state
+      let leaveMayor = selectOption gameData 4 discoverRefute.state
+      let openNotebookAgain = selectOption gameData 3 leaveMayor.state
+      let storiesAfterRefute = selectOption gameData 3 openNotebookAgain.state
+      storiesAfterRefute.reply `shouldEqual`
+        "Stories\nThe mayor is smuggling goods through the marina (confidence: 0.6956521739130436) | The dock worker is running an unauthorized side operation (confidence: 0.5) | The noise was routine maintenance (confidence: 0.0)"
 
     it "rejects moves between locations that are not connected" do
       let start = initialState

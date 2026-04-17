@@ -3,13 +3,8 @@ module Game.Data.Facts where
 import Prelude
 
 import Data.Maybe (Maybe(..))
-import Game.API (Fact, FactId(..), FactType(..), HypothesisId(..), Support(..))
-
-marinaSmugglingHypothesisId :: HypothesisId
-marinaSmugglingHypothesisId = HypothesisId "marina-smuggling"
-
-routineMaintenanceHypothesisId :: HypothesisId
-routineMaintenanceHypothesisId = HypothesisId "routine-maintenance"
+import Game.API (Fact, FactId(..), FactType(..), Support(..))
+import Game.Data.Hypotheses (marinaSmugglingHypothesisId, routineMaintenanceHypothesisId)
 
 lateNightCrateMovementFactId :: FactId
 lateNightCrateMovementFactId = FactId "late-night-crate-movement"
