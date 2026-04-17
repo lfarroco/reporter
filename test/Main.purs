@@ -179,6 +179,8 @@ dialogueOptionsForTest state dialogueId
         _ ->
           [ { label: "build trust", action: SpeakAndAdjustTrustAction witnessDialogueId 0.3 "Trust up." }
           , { label: "follow timeline", action: SetDialogueNodeAction "timeline" "Let's walk through the timing." }
+          , { label: "ask for leads", action: SpendIPAndSpeakAction 2 "Got a lead." }
+          , { label: "press harder", action: SpendPatienceAndSpeakAction witnessDialogueId 20 "They reluctantly share more." }
           , { label: "leave", action: EndDialogueAction }
           ]
   | otherwise = []
@@ -223,9 +225,9 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       let talk = selectOption testGameData 4 start
 
       talk.reply `shouldEqual` "Hello, reporter."
-      labels talk.state `shouldEqual` [ "build trust", "follow timeline", "leave" ]
+      labels talk.state `shouldEqual` [ "build trust", "follow timeline", "ask for leads", "press harder", "leave" ]
 
-      let leave = selectOption testGameData 3 talk.state
+      let leave = selectOption testGameData 5 talk.state
       leave.reply `shouldEqual` "Goodbye!"
       labels leave.state `shouldEqual` [ "rest", "to B", "read board", "talk to witness", "get key", "discover support", "compose story", "view notebook" ]
 
@@ -238,7 +240,7 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
 
       let back = selectOption testGameData 2 enterBranch.state
       back.reply `shouldEqual` "Back to main questions."
-      labels back.state `shouldEqual` [ "build trust", "follow timeline", "leave" ]
+      labels back.state `shouldEqual` [ "build trust", "follow timeline", "ask for leads", "press harder", "leave" ]
 
     it "updates trust when a trust action is selected" do
       let talk = selectOption testGameData 4 initialTestState
@@ -352,7 +354,7 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       let sleepOne = selectOption testGameData 1 publishOne.state
 
       let talkAgain = selectOption testGameData 4 sleepOne.state
-      let leaveAgain = selectOption testGameData 3 talkAgain.state
+      let leaveAgain = selectOption testGameData 5 talkAgain.state
       let openBuilderAgain = selectOption testGameData 7 leaveAgain.state
       let selectRefuteAgain = selectOption testGameData 2 openBuilderAgain.state
       let publishTwo = selectOption testGameData 3 selectRefuteAgain.state
@@ -413,3 +415,46 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       let start = initialTestState
       let result = handleTextInput testGameData "exit" start
       result.reply `shouldEqual` "Text parsing is disabled. Pick one of the available options instead: 1. rest, 2. to B, 3. read board, 4. talk to witness, 5. get key, 6. discover support, 7. compose story, 8. view notebook"
+
+    it "spending insight points reduces insight and blocks when insufficient" do
+      let talk = selectOption testGameData 4 initialTestState
+      -- option 3 is "ask for leads" (costs 2 IP); initial insight = 3
+      let ipAsk = selectOption testGameData 3 talk.state
+      ipAsk.reply `shouldEqual` "Got a lead."
+      ipAsk.state.insight `shouldEqual` 1
+
+      -- insight = 1, cost = 2, should be blocked
+      let blocked = selectOption testGameData 3 ipAsk.state
+      blocked.reply `shouldEqual` "You don't feel you have enough leverage to ask that right now."
+      blocked.state.insight `shouldEqual` 1
+
+    it "discovering a new fact grants +1 insight" do
+      let lowInsight = initialTestState { insight = 1 }
+      let discoverNew = selectOption testGameData 6 lowInsight
+      discoverNew.state.insight `shouldEqual` 2
+
+      -- duplicate discovery gives no bonus
+      let discoverAgain = selectOption testGameData 6 discoverNew.state
+      discoverAgain.state.insight `shouldEqual` 2
+
+    it "sleep restores insight up to maxInsight" do
+      let lowInsight = initialTestState { insight = 1 }
+      let slept = selectOption testGameData 1 lowInsight
+      slept.state.insight `shouldEqual` 4  -- 1 + 3 = 4
+
+      let almostFull = initialTestState { insight = 4 }
+      let slept2 = selectOption testGameData 1 almostFull
+      slept2.state.insight `shouldEqual` 5  -- min 5 (4 + 3) = 5
+
+    it "patience depletes per question and ends dialogue when exhausted" do
+      let lowPatience = initialTestState { npcPatience = [ { dialogueId: witnessDialogueId, patience: 20 } ] }
+      let talk = selectOption testGameData 4 lowPatience
+      -- option 4 is "press harder" (costs 20 patience); remaining = 20 - 20 = 0
+      let pressed = selectOption testGameData 4 talk.state
+      pressed.state.activeDialogue `shouldEqual` Nothing
+      pressed.reply `shouldEqual` "They reluctantly share more.\nThey've had enough questions for now."
+
+    it "patience resets after sleep" do
+      let depleted = initialTestState { npcPatience = [ { dialogueId: witnessDialogueId, patience: 30 } ] }
+      let slept = selectOption testGameData 1 depleted
+      slept.state.npcPatience `shouldEqual` []

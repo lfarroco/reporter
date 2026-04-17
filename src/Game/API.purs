@@ -30,6 +30,9 @@ newtype DialogueId = DialogueId String
 
 derive instance eqDialogueId :: Eq DialogueId
 
+instance showDialogueId :: Show DialogueId where
+  show (DialogueId id) = "DialogueId(" <> id <> ")"
+
 newtype FactId = FactId String
 
 derive instance eqFactId :: Eq FactId
@@ -106,6 +109,8 @@ data OptionAction
   | ShowEvidenceNotebookAction
   | ShowStoriesNotebookAction
   | CloseNotebookAction
+  | SpendIPAndSpeakAction Int String
+  | SpendPatienceAndSpeakAction DialogueId Int String
 
 type PlayerOption =
   { label :: String
@@ -142,6 +147,9 @@ type GameState =
   , selectedStoryFacts :: Array FactId
   , inventory :: Array ItemId
   , credibility :: Number
+  , insight :: Int
+  , maxInsight :: Int
+  , npcPatience :: Array { dialogueId :: DialogueId, patience :: Int }
   , retractionPending :: Boolean
   , winPending :: Boolean
   , gameOver :: Boolean
@@ -168,6 +176,9 @@ createInitialState gameData startLocationId =
   , selectedStoryFacts: []
   , inventory: []
   , credibility: 0.8
+  , insight: 3
+  , maxInsight: 5
+  , npcPatience: []
   , retractionPending: false
   , winPending: false
   , gameOver: false
@@ -328,6 +339,52 @@ sourceDialogueIds facts =
     []
     facts
 
+-- | Returns starting patience for an NPC based on current trust level.
+startingPatience :: Number -> Int
+startingPatience trust
+  | trust >= 0.7 = 120
+  | trust >= 0.4 = 100
+  | otherwise = 80
+
+-- | Returns remaining patience for the given NPC, defaulting to trust-derived starting value.
+patienceFor :: DialogueId -> GameState -> Int
+patienceFor dialogueId state =
+  case Array.find (\entry -> entry.dialogueId == dialogueId) state.npcPatience of
+    Just entry -> entry.patience
+    Nothing -> startingPatience (trustFor dialogueId state)
+
+setPatienceEntry :: DialogueId -> Int -> Array { dialogueId :: DialogueId, patience :: Int } -> Array { dialogueId :: DialogueId, patience :: Int }
+setPatienceEntry dialogueId patience npcPatience =
+  let nextEntry = { dialogueId, patience }
+  in
+    case Array.findIndex (\entry -> entry.dialogueId == dialogueId) npcPatience of
+      Just index -> Array.updateAt index nextEntry npcPatience # case _ of
+        Just updated -> updated
+        Nothing -> npcPatience
+      Nothing -> npcPatience <> [ nextEntry ]
+
+-- | Deducts `cost` patience from the given NPC.
+depletePatience :: DialogueId -> Int -> GameState -> GameState
+depletePatience dialogueId cost state =
+  let next = patienceFor dialogueId state - cost
+  in state { npcPatience = setPatienceEntry dialogueId next state.npcPatience }
+
+-- | Returns true when the player's trust with the NPC meets the threshold.
+trustGate :: DialogueId -> Number -> GameState -> Boolean
+trustGate dialogueId minTrust state = trustFor dialogueId state >= minTrust
+
+-- | Returns true when player credibility meets the threshold.
+credibilityGate :: Number -> GameState -> Boolean
+credibilityGate minCredibility state = state.credibility >= minCredibility
+
+-- | Returns true when the player has discovered the given fact.
+factGate :: FactId -> GameState -> Boolean
+factGate factId state = elem factId state.discoveredFacts
+
+-- | Returns true when the current time of day matches.
+timeGate :: TimeOfDay -> GameState -> Boolean
+timeGate requiredTime state = state.timeOfDay == requiredTime
+
 applyPublishConsequences :: Number -> Array Fact -> GameState -> GameState
 applyPublishConsequences truth facts state =
   let
@@ -480,9 +537,16 @@ discoverFactReply gameData factId baseReply state =
 
 discoverFact :: GameData -> FactId -> String -> GameState -> StepResult
 discoverFact gameData factId baseReply state =
-  { state: state { discoveredFacts = addDiscoveredFact factId state.discoveredFacts }
-  , reply: discoverFactReply gameData factId baseReply state
-  }
+  let
+    isNew = not (elem factId state.discoveredFacts)
+    nextState = state
+      { discoveredFacts = addDiscoveredFact factId state.discoveredFacts
+      , insight = if isNew then min state.maxInsight (state.insight + 1) else state.insight
+      }
+  in
+    { state: nextState
+    , reply: discoverFactReply gameData factId baseReply state
+    }
 
 gainItemReply :: GameData -> ItemId -> String -> GameState -> String
 gainItemReply gameData itemId baseReply state =
@@ -619,6 +683,9 @@ applyAction gameData action state =
               , selectedStoryFacts: state.selectedStoryFacts
               , inventory: state.inventory
               , credibility: state.credibility
+              , insight: state.insight
+              , maxInsight: state.maxInsight
+              , npcPatience: state.npcPatience
               , retractionPending: state.retractionPending
               , winPending: state.winPending
               , gameOver: state.gameOver
@@ -642,7 +709,11 @@ applyAction gameData action state =
         retractionNotice = "Retraction: Yesterday's marina story has been retracted by the paper."
         retractionTip = "Tip: Cross-check the mayor's explanation with independent evidence from the marina."
 
-        afterSleep = state { timeOfDay = nextTimeOfDay }
+        afterSleep = state
+          { timeOfDay = nextTimeOfDay
+          , insight = min state.maxInsight (state.insight + 3)
+          , npcPatience = []
+          }
 
         retractionState =
           if state.retractionPending then
@@ -713,6 +784,30 @@ applyAction gameData action state =
       { state: state { activeDialogueNode = Nothing }
       , reply: line
       }
+
+    SpendIPAndSpeakAction cost line ->
+      if state.insight >= cost then
+        { state: state { insight = state.insight - cost }
+        , reply: line
+        }
+      else
+        { state
+        , reply: "You don't feel you have enough leverage to ask that right now."
+        }
+
+    SpendPatienceAndSpeakAction dialogueId cost line ->
+      let
+        remaining = patienceFor dialogueId state - cost
+        nextState = depletePatience dialogueId cost state
+      in
+        if remaining <= 0 then
+          { state: nextState { activeDialogue = Nothing, activeDialogueNode = Nothing }
+          , reply: line <> "\nThey've had enough questions for now."
+          }
+        else
+          { state: nextState
+          , reply: line
+          }
 
     SpeakAction line ->
       { state

@@ -1,7 +1,9 @@
 module Game.Data.Characters.Mayor where
 
+import Prelude
+
 import Data.Maybe (Maybe(..))
-import Game.API (GameState, OptionAction(..), PlayerOption, TimeOfDay(..))
+import Game.API (GameState, OptionAction(..), PlayerOption, TimeOfDay(..), credibilityGate)
 import Game.Data.Facts (looseWinchFactId, publicRecordsClaimFactId)
 import Game.Data.Ids (mayorDialogueId, mayorOfficeId)
 import Game.Data.Types (Dialogue, NPC)
@@ -24,13 +26,21 @@ mayor =
 
 mayorOptions :: GameState -> Array PlayerOption
 mayorOptions state =
+  let
+    credGatedOption =
+      if credibilityGate 0.7 state then
+        [ { label: "cite your published record", action: SpeakAndAdjustTrustAction mayorDialogueId 0.15 "Impressive record. I'll admit the winch story may have been... an oversimplification." } ]
+      else
+        []
+  in
   case state.activeDialogueNode of
     Just "mayor-marina" ->
       [ { label: "ask about the marina", action: SpeakAction "Routine inspections keep this town solvent. That is the only story there." }
       , { label: "ask about the noise complaint", action: SpeakAndDiscoverFactAction "A loose winch, nothing more. I would hate to see gossip dressed up as reporting." looseWinchFactId }
-      , { label: "back to broader questions", action: ClearDialogueNodeAction "Then ask your next question." }
-      , { label: "leave conversation", action: EndDialogueAction }
-      ]
+      ] <> credGatedOption
+        <> [ { label: "back to broader questions", action: ClearDialogueNodeAction "Then ask your next question." }
+           , { label: "leave conversation", action: EndDialogueAction }
+           ]
 
     Just "mayor-records" ->
       [ { label: "ask about public records", action: SpeakAndDiscoverFactAction "My office keeps orderly books. If you need a statement, ask through the proper channel." publicRecordsClaimFactId }

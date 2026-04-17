@@ -14,7 +14,7 @@ import Game.Data (gameData, initialState)
 
 printState :: GameState -> Effect Unit
 printState state = do
-  log ("Status: credibility " <> show state.credibility)
+  log ("Status: credibility " <> show state.credibility <> " | insight " <> show state.insight)
   log (describeLocation gameData state)
   log ("Available options: " <> optionsText gameData state)
   log "0. quit"

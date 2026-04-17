@@ -44,14 +44,21 @@ dockWorkerOptions state =
         ]
       else
         []
+
+    ipPressureBranch =
+      if state.insight >= 2 then
+        [ { label: "push for the truck route (2 IP)", action: SpendIPAndSpeakAction 2 "Fine, fine. The truck took the coast road — not the highway. That's all I'll say." } ]
+      else
+        []
   in
     case state.activeDialogueNode of
       Just "dockworker-marina" ->
         [ { label: "ask about last night", action: SpeakAndDiscoverFactAction "After dark I heard chains drag and a truck leave with its lights off. That's not normal unloading." lateNightCrateMovementFactId }
         , { label: "ask about the crates", action: SpeakAndDiscoverFactAction "The crates showed up with no shipping marks. Everyone was told not to ask who signed for them." unmarkedCratesFactId }
-        , { label: "back to broader questions", action: ClearDialogueNodeAction "All right. What angle are you chasing next?" }
-        , { label: "leave conversation", action: EndDialogueAction }
-        ]
+        ] <> ipPressureBranch
+          <> [ { label: "back to broader questions", action: ClearDialogueNodeAction "All right. What angle are you chasing next?" }
+             , { label: "leave conversation", action: EndDialogueAction }
+             ]
 
       Just "dockworker-mayor" ->
         [ { label: "ask about the mayor", action: SpeakAndDiscoverFactAction "The mayor started visiting the gate more often this week. He never used to care about dock work." mayorInspectsGateFactId }

@@ -261,7 +261,7 @@ Replace placeholder content with the real game world. Establish the time system.
 
 This phase incorporates the v3.1 design amendment for daily resource pressure and deeper dialogue control.
 
-**8.1 Insight Points (IP) system** `[pending]`
+**8.1 Insight Points (IP) system** `[completed]`
 - Add `insight :: Int` to `GameState`
 - Add `maxInsight :: Int` to `GameState`
 - Initialize at day start: `insight = 3`, `maxInsight = 5`
@@ -270,7 +270,7 @@ This phase incorporates the v3.1 design amendment for daily resource pressure an
 - If insufficient IP, action should fail deterministically with: "You don't feel you have enough leverage to ask that right now."
 - Add optional "major fact" metadata so discovering high-impact facts can restore `+1` IP immediately (capped)
 
-**8.2 NPC Patience (hidden annoyance meter)** `[pending]`
+**8.2 NPC Patience (hidden annoyance meter)** `[completed]`
 - Add per-NPC patience tracking to `GameState`, keyed by `DialogueId`
 - Base values should derive from trust:
   - high trust starts around 120
@@ -291,7 +291,7 @@ This phase incorporates the v3.1 design amendment for daily resource pressure an
   - deterministic message for tests
 - On sleep, reset all NPC patience for the new day
 
-**8.3 Dialogue gating by trust, credibility, facts, and context** `[pending]`
+**8.3 Dialogue gating by trust, credibility, facts, and context** `[completed]`
 - Add utility gating helpers in `Game.API` (or data helpers) for:
   - `trust >= threshold`
   - `credibility >= threshold`
@@ -302,7 +302,7 @@ This phase incorporates the v3.1 design amendment for daily resource pressure an
   - visible but locked with hint text
 - Apply to at least one branch in each major NPC tree to demonstrate capability
 
-**8.4 Updated daily loop behavior** `[pending]`
+**8.4 Updated daily loop behavior** `[completed]`
 - Make the day planning pressure explicit in text mode status:
   - current insight
   - current credibility
@@ -311,7 +311,7 @@ This phase incorporates the v3.1 design amendment for daily resource pressure an
   - NPC patience (daily reset)
 - Keep all resets deterministic and testable through API-only transitions
 
-**8.5 Tests for resources and dialogue pressure** `[pending]`
+**8.5 Tests for resources and dialogue pressure** `[completed]`
 - Add focused system tests in `test/Main.purs` using fake fixture data:
   - IP spending reduces insight by expected amounts
   - insufficient IP blocks paid options with expected message
