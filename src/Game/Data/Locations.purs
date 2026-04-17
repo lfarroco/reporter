@@ -44,6 +44,7 @@ locationOptions state
   | state.location.id == townSquareId =
       [ { label: "return to Player Office", action: MoveToAction playerOfficeId }
       , { label: "walk to Marina", action: MoveToAction marinaId }
+      , { label: "read notice board", action: ReadNoticeBoardAction }
       ]
         <> (if hasItem pressPassItemId state then
             [ { label: "visit Mayor Office", action: MoveToAction mayorOfficeId } ]

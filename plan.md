@@ -200,14 +200,14 @@ Replace placeholder content with the real game world. Establish the time system.
 
 ### Phase 6 — Credibility, Retractions & Win/Lose
 
-**6.1 Credibility meter**
+**6.1 Credibility meter** `[completed]`
 - Add `credibility :: Number` to `GameState`, starts at 0.8
 - Displayed in the CLI status line
 - Credibility changes after each publish:
   - `truth_score >= 0.7` → credibility += 0.1 (capped at 1.0)
   - `truth_score < 0.5` → triggers retraction
 
-**6.2 Retraction system**
+**6.2 Retraction system** `[completed for core next-sleep retraction cycle]`
 - After sleeping (next day), if a retraction was triggered:
   - Credibility -= 0.3
   - All NPC trust slightly decreases (-0.1)
@@ -219,12 +219,12 @@ Replace placeholder content with the real game world. Establish the time system.
 - **Win**: Player publishes a story with `truth_score >= 0.9` AND `completeness >= 0.8` → "Your story breaks the case wide open. Career advances!"
 - Both conditions checked after publish + sleep cycle
 
-**6.4 Notice Board**
+**6.4 Notice Board** `[completed for lead + retraction posting/read flow]`
 - Town Square gets a "read notice board" option
 - Shows: initial lead ("Noise complaint at the marina last night"), published story summaries, retractions
 - Gives the player a sense of the public narrative
 
-**6.5 Tests**
+**6.5 Tests** `[in progress]`
 - Credibility adjusts correctly
 - Retraction triggers at threshold
 - Game over at credibility 0

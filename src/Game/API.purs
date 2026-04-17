@@ -84,6 +84,7 @@ type Hypothesis =
 data OptionAction
   = MoveToAction LocationId
   | SleepAction
+  | ReadNoticeBoardAction
   | StartDialogueAction DialogueId
   | SpeakAction String
   | SpeakAndDiscoverFactAction String FactId
@@ -138,6 +139,8 @@ type GameState =
   , selectedStoryFacts :: Array FactId
   , inventory :: Array ItemId
   , credibility :: Number
+  , retractionPending :: Boolean
+  , noticeBoard :: Array String
   }
 
 type StepResult =
@@ -158,6 +161,8 @@ createInitialState gameData startLocationId =
   , selectedStoryFacts: []
   , inventory: []
   , credibility: 0.8
+  , retractionPending: false
+  , noticeBoard: [ "Lead: Noise complaint at the marina last night." ]
   }
 
 resolveLocation :: GameData -> LocationId -> Location
@@ -283,6 +288,15 @@ adjustCredibility :: Number -> GameState -> GameState
 adjustCredibility delta state =
   state { credibility = clampCredibility (state.credibility + delta) }
 
+adjustAllTrust :: Number -> GameState -> GameState
+adjustAllTrust delta state =
+  state
+    { npcTrust =
+        map
+          (\entry -> entry { trust = clampTrust (entry.trust + delta) })
+          state.npcTrust
+    }
+
 addUniqueDialogueId :: DialogueId -> Array DialogueId -> Array DialogueId
 addUniqueDialogueId dialogueId dialogueIds =
   if elem dialogueId dialogueIds then dialogueIds else dialogueIds <> [ dialogueId ]
@@ -318,8 +332,16 @@ applyPublishConsequences truth facts state =
         0.0
 
     withTrust = Array.foldl (\nextState dialogueId -> adjustTrust dialogueId trustDelta nextState) state sourceIds
+    withRetractionFlag = withTrust { retractionPending = truth < 0.5 }
   in
-    adjustCredibility credibilityDelta withTrust
+    adjustCredibility credibilityDelta withRetractionFlag
+
+renderNoticeBoard :: GameState -> String
+renderNoticeBoard { noticeBoard } =
+  if Array.null noticeBoard then
+    "Notice Board\nNo notices posted."
+  else
+    "Notice Board\n" <> intercalate "\n" (map (\line -> "- " <> line) noticeBoard)
 
 renderPeopleNotebook :: GameData -> GameState -> String
 renderPeopleNotebook gameData { metDialogues } =
@@ -576,6 +598,8 @@ applyAction gameData action state =
               , selectedStoryFacts: state.selectedStoryFacts
               , inventory: state.inventory
               , credibility: state.credibility
+                , retractionPending: state.retractionPending
+                , noticeBoard: state.noticeBoard
               }
           , reply: "You move to " <> destinationLocation.name <> "."
           }
@@ -591,10 +615,34 @@ applyAction gameData action state =
           Night -> Day
 
         nextLabel = String.toLower (describeTimeOfDay nextTimeOfDay)
+        retractionNotice = "Retraction: Yesterday's marina story has been retracted by the paper."
+        retractionTip = "Tip: Cross-check the mayor's explanation with independent evidence from the marina."
+
+        afterSleep = state { timeOfDay = nextTimeOfDay }
+
+        retractionState =
+          if state.retractionPending then
+            adjustAllTrust (-0.1) (adjustCredibility (-0.3) afterSleep)
+              { retractionPending = false
+              , noticeBoard = state.noticeBoard <> [ retractionNotice ]
+              }
+          else
+            afterSleep
       in
-        { state: state { timeOfDay = nextTimeOfDay }
-        , reply: "You sleep for a while. It is now " <> nextLabel <> "."
+        { state: retractionState
+        , reply:
+            if state.retractionPending then
+              "You sleep for a while. It is now " <> nextLabel <> ".\n"
+                <> retractionNotice <> "\n"
+                <> retractionTip
+            else
+              "You sleep for a while. It is now " <> nextLabel <> "."
         }
+
+    ReadNoticeBoardAction ->
+      { state
+      , reply: renderNoticeBoard state
+      }
 
     StartDialogueAction dialogueId ->
       { state:

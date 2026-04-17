@@ -151,6 +151,7 @@ locationOptionsForTest state
   | state.location.id == alphaId =
       [ { label: "rest", action: SleepAction }
       , { label: "to B", action: MoveToAction betaId }
+  , { label: "read board", action: ReadNoticeBoardAction }
       , { label: "talk to witness", action: StartDialogueAction witnessDialogueId }
       , { label: "get key", action: SpeakAndGainItemAction "Taking the key." rustyKeyItemId }
       , { label: "discover support", action: SpeakAndDiscoverFactAction "Found support." supportFactId }
@@ -200,7 +201,7 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
   describe "Game.API" do
     it "moves between connected locations and rejects invalid selections" do
       let start = initialTestState
-      labels start `shouldEqual` [ "rest", "to B", "talk to witness", "get key", "discover support", "compose story", "view notebook" ]
+      labels start `shouldEqual` [ "rest", "to B", "read board", "talk to witness", "get key", "discover support", "compose story", "view notebook" ]
 
       let moved = selectOption testGameData 2 start
       moved.reply `shouldEqual` "You move to Beta."
@@ -211,34 +212,34 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
 
     it "enters and exits dialogue with dialogue-specific options" do
       let start = initialTestState
-      let talk = selectOption testGameData 3 start
+      let talk = selectOption testGameData 4 start
 
       talk.reply `shouldEqual` "Hello, reporter."
       labels talk.state `shouldEqual` [ "build trust", "discover refute", "leave" ]
 
       let leave = selectOption testGameData 3 talk.state
       leave.reply `shouldEqual` "Goodbye!"
-      labels leave.state `shouldEqual` [ "rest", "to B", "talk to witness", "get key", "discover support", "compose story", "view notebook" ]
+      labels leave.state `shouldEqual` [ "rest", "to B", "read board", "talk to witness", "get key", "discover support", "compose story", "view notebook" ]
 
     it "updates trust when a trust action is selected" do
-      let talk = selectOption testGameData 3 initialTestState
+      let talk = selectOption testGameData 4 initialTestState
       let trustUp = selectOption testGameData 1 talk.state
 
       trustUp.reply `shouldEqual` "Trust up."
       (Array.index trustUp.state.npcTrust 0 <#> _.trust) `shouldEqual` Just 0.8
 
     it "discovers facts once and stores evidence" do
-      let first = selectOption testGameData 5 initialTestState
+      let first = selectOption testGameData 6 initialTestState
       first.reply `shouldEqual` "Found support.\nNew fact discovered: Support clue from scene."
 
-      let duplicate = selectOption testGameData 5 first.state
+      let duplicate = selectOption testGameData 6 first.state
       duplicate.reply `shouldEqual` "Found support."
       Array.length duplicate.state.discoveredFacts `shouldEqual` 1
       (supportFactId `elem` duplicate.state.discoveredFacts) `shouldEqual` true
 
     it "shows notebook tabs and evidence content" do
-      let discovered = selectOption testGameData 5 initialTestState
-      let opened = selectOption testGameData 7 discovered.state
+      let discovered = selectOption testGameData 6 initialTestState
+      let opened = selectOption testGameData 8 discovered.state
 
       opened.reply `shouldEqual` "Notebook opened. Choose a section."
       labels opened.state `shouldEqual` [ "people", "evidence", "stories", "close notebook" ]
@@ -247,21 +248,21 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       evidence.reply `shouldEqual` "Evidence\ninterview: Support clue from scene."
 
     it "computes story confidence from support and refute facts" do
-      let support = selectOption testGameData 5 initialTestState
-      let openNotebook = selectOption testGameData 7 support.state
+      let support = selectOption testGameData 6 initialTestState
+      let openNotebook = selectOption testGameData 8 support.state
       let storiesAfterSupport = selectOption testGameData 3 openNotebook.state
       storiesAfterSupport.reply `shouldEqual` "Stories\nMain theory (confidence: 1.0)"
 
-      let talk = selectOption testGameData 3 support.state
+      let talk = selectOption testGameData 4 support.state
       let refute = selectOption testGameData 2 talk.state
       let leave = selectOption testGameData 3 refute.state
-      let openAgain = selectOption testGameData 7 leave.state
+      let openAgain = selectOption testGameData 8 leave.state
       let storiesAfterRefute = selectOption testGameData 3 openAgain.state
       storiesAfterRefute.reply `shouldEqual` "Stories\nMain theory (confidence: 0.5)"
 
     it "opens story builder, selects facts, and publishes a story evaluation" do
-      let support = selectOption testGameData 5 initialTestState
-      let builder = selectOption testGameData 6 support.state
+      let support = selectOption testGameData 6 initialTestState
+      let builder = selectOption testGameData 7 support.state
       builder.reply `shouldEqual` "Story builder opened. Select facts to include."
       labels builder.state `shouldEqual` [ "[ ] Support clue from scene.", "publish story", "close story builder" ]
 
@@ -272,32 +273,55 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       let published = selectOption testGameData 2 selected.state
       published.reply `shouldEqual`
         "Story published.\ntruth: 1.0\ncoherence: 1.0\ncompleteness: 0.4\ncredibility: 0.9"
-      labels published.state `shouldEqual` [ "rest", "to B", "talk to witness", "get key", "discover support", "compose story", "view notebook" ]
+      labels published.state `shouldEqual` [ "rest", "to B", "read board", "talk to witness", "get key", "discover support", "compose story", "view notebook" ]
 
     it "applies publish consequences to source trust and credibility" do
-      let discovered = selectOption testGameData 5 initialTestState
-      let openBuilder = selectOption testGameData 6 discovered.state
+      let discovered = selectOption testGameData 6 initialTestState
+      let openBuilder = selectOption testGameData 7 discovered.state
       let selectSupport = selectOption testGameData 1 openBuilder.state
       let publishTrue = selectOption testGameData 2 selectSupport.state
 
       (Array.index publishTrue.state.npcTrust 0 <#> _.trust) `shouldEqual` Just 0.6
       publishTrue.state.credibility `shouldEqual` 0.9
 
-      let talk = selectOption testGameData 3 publishTrue.state
+      let talk = selectOption testGameData 4 publishTrue.state
       let discoverRefute = selectOption testGameData 2 talk.state
       let leave = selectOption testGameData 3 discoverRefute.state
-      let openBuilderAgain = selectOption testGameData 6 leave.state
+      let openBuilderAgain = selectOption testGameData 7 leave.state
       let selectRefute = selectOption testGameData 2 openBuilderAgain.state
       let publishFalse = selectOption testGameData 3 selectRefute.state
 
       (Array.index publishFalse.state.npcTrust 0 <#> _.trust) `shouldEqual` Just 0.5
       publishFalse.state.credibility `shouldEqual` 0.8
 
+    it "applies retraction penalties after sleeping when a low-truth story was published" do
+      let support = selectOption testGameData 6 initialTestState
+      let talk = selectOption testGameData 4 support.state
+      let refute = selectOption testGameData 2 talk.state
+      let leave = selectOption testGameData 3 refute.state
+      let openBuilder = selectOption testGameData 7 leave.state
+      let selectRefute = selectOption testGameData 2 openBuilder.state
+      let publishLowTruth = selectOption testGameData 3 selectRefute.state
+
+      publishLowTruth.state.retractionPending `shouldEqual` true
+      publishLowTruth.state.credibility `shouldEqual` 0.7000000000000001
+
+      let sleep = selectOption testGameData 1 publishLowTruth.state
+      sleep.state.retractionPending `shouldEqual` false
+      sleep.state.credibility `shouldEqual` 0.4000000000000001
+      (Array.index sleep.state.npcTrust 0 <#> _.trust) `shouldEqual` Just 0.30000000000000004
+      sleep.reply `shouldEqual`
+        "You sleep for a while. It is now night.\nRetraction: Yesterday's marina story has been retracted by the paper.\nTip: Cross-check the mayor's explanation with independent evidence from the marina."
+
+      let board = selectOption testGameData 3 sleep.state
+      board.reply `shouldEqual`
+        "Notice Board\n- Lead: Noise complaint at the marina last night.\n- Retraction: Yesterday's marina story has been retracted by the paper."
+
     it "handles item acquisition and camera photo evidence at night" do
-      let getKey = selectOption testGameData 4 initialTestState
+      let getKey = selectOption testGameData 5 initialTestState
       getKey.reply `shouldEqual` "Taking the key.\nNew item acquired: Rusty Key"
 
-      let duplicateKey = selectOption testGameData 4 getKey.state
+      let duplicateKey = selectOption testGameData 5 getKey.state
       duplicateKey.reply `shouldEqual` "Taking the key."
 
       let keyCount = Array.length (Array.filter (_ == rustyKeyItemId) duplicateKey.state.inventory)
@@ -317,9 +341,9 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
     it "rejects moves between locations that are not connected" do
       let start = initialTestState
       let invalidMove = selectOption testGameData 99 start
-      invalidMove.reply `shouldEqual` "Invalid option. Available options: 1. rest, 2. to B, 3. talk to witness, 4. get key, 5. discover support, 6. compose story, 7. view notebook"
+      invalidMove.reply `shouldEqual` "Invalid option. Available options: 1. rest, 2. to B, 3. read board, 4. talk to witness, 5. get key, 6. discover support, 7. compose story, 8. view notebook"
 
     it "text command parsing is disabled" do
       let start = initialTestState
       let result = handleTextInput testGameData "exit" start
-      result.reply `shouldEqual` "Text parsing is disabled. Pick one of the available options instead: 1. rest, 2. to B, 3. talk to witness, 4. get key, 5. discover support, 6. compose story, 7. view notebook"
+      result.reply `shouldEqual` "Text parsing is disabled. Pick one of the available options instead: 1. rest, 2. to B, 3. read board, 4. talk to witness, 5. get key, 6. discover support, 7. compose story, 8. view notebook"
