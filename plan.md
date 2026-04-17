@@ -183,7 +183,7 @@ Replace placeholder content with the real game world. Establish the time system.
 - **Coherence Score**: Do selected facts relate to the same hypothesis? Score based on overlap of `relatedTo` fields
 - **Completeness Score**: Does the story cover Who/What/When/Where/How? Each fact contributes to one or more of the 5W categories. Score = covered categories / 5
 
-**5.3 Publish consequences** `[pending]`
+**5.3 Publish consequences** `[completed]`
 - Display the evaluation scores to the player
 - Adjust NPC trust:
   - If story is truthful → NPCs who were sources gain trust

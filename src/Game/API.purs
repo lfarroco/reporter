@@ -70,6 +70,7 @@ type Fact =
   , falseLead :: Boolean
   , restricted :: Boolean
   , source :: String
+  , sourceDialogueId :: Maybe DialogueId
   , relatedTo :: Array HypothesisId
   , dimensions :: Array StoryDimension
   , supportsOrRefutes :: Support
@@ -136,6 +137,7 @@ type GameState =
   , discoveredFacts :: Array FactId
   , selectedStoryFacts :: Array FactId
   , inventory :: Array ItemId
+  , credibility :: Number
   }
 
 type StepResult =
@@ -155,6 +157,7 @@ createInitialState gameData startLocationId =
   , discoveredFacts: []
   , selectedStoryFacts: []
   , inventory: []
+  , credibility: 0.8
   }
 
 resolveLocation :: GameData -> LocationId -> Location
@@ -249,6 +252,9 @@ removeSelectedStoryFact factId selectedStoryFacts =
 clampTrust :: Number -> Number
 clampTrust trust = max 0.0 (min 1.0 trust)
 
+clampCredibility :: Number -> Number
+clampCredibility credibility = max 0.0 (min 1.0 credibility)
+
 trustFor :: DialogueId -> GameState -> Number
 trustFor dialogueId { npcTrust } =
   case Array.find (\entry -> entry.dialogueId == dialogueId) npcTrust of
@@ -272,6 +278,48 @@ adjustTrust dialogueId delta state =
     nextTrust = trustFor dialogueId state + delta
   in
     state { npcTrust = setTrust dialogueId nextTrust state.npcTrust }
+
+adjustCredibility :: Number -> GameState -> GameState
+adjustCredibility delta state =
+  state { credibility = clampCredibility (state.credibility + delta) }
+
+addUniqueDialogueId :: DialogueId -> Array DialogueId -> Array DialogueId
+addUniqueDialogueId dialogueId dialogueIds =
+  if elem dialogueId dialogueIds then dialogueIds else dialogueIds <> [ dialogueId ]
+
+sourceDialogueIds :: Array Fact -> Array DialogueId
+sourceDialogueIds facts =
+  Array.foldl
+    (\acc fact ->
+      case fact.sourceDialogueId of
+        Just dialogueId -> addUniqueDialogueId dialogueId acc
+        Nothing -> acc
+    )
+    []
+    facts
+
+applyPublishConsequences :: Number -> Array Fact -> GameState -> GameState
+applyPublishConsequences truth facts state =
+  let
+    sourceIds = sourceDialogueIds facts
+
+    trustDelta =
+      if truth >= 0.7 then
+        0.1
+      else
+        -0.1
+
+    credibilityDelta =
+      if truth >= 0.7 then
+        0.1
+      else if truth < 0.5 then
+        -0.1
+      else
+        0.0
+
+    withTrust = Array.foldl (\nextState dialogueId -> adjustTrust dialogueId trustDelta nextState) state sourceIds
+  in
+    adjustCredibility credibilityDelta withTrust
 
 renderPeopleNotebook :: GameData -> GameState -> String
 renderPeopleNotebook gameData { metDialogues } =
@@ -497,13 +545,15 @@ publishStory gameData state =
         truth = truthScore facts
         coherence = coherenceScore facts
         completeness = completenessScore facts
+        withConsequences = applyPublishConsequences truth facts state
       in
-        { state: state { storyBuilderOpen = false, selectedStoryFacts = [] }
+        { state: withConsequences { storyBuilderOpen = false, selectedStoryFacts = [] }
         , reply:
             "Story published.\n"
               <> "truth: " <> show truth <> "\n"
               <> "coherence: " <> show coherence <> "\n"
-              <> "completeness: " <> show completeness
+              <> "completeness: " <> show completeness <> "\n"
+              <> "credibility: " <> show withConsequences.credibility
         }
 
 applyAction :: GameData -> OptionAction -> GameState -> StepResult
@@ -524,7 +574,8 @@ applyAction gameData action state =
               , npcTrust: state.npcTrust
               , discoveredFacts: state.discoveredFacts
               , selectedStoryFacts: state.selectedStoryFacts
-                , inventory: state.inventory
+              , inventory: state.inventory
+              , credibility: state.credibility
               }
           , reply: "You move to " <> destinationLocation.name <> "."
           }

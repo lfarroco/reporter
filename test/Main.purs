@@ -94,6 +94,7 @@ supportFact =
   , falseLead: false
   , restricted: false
   , source: "Witness"
+  , sourceDialogueId: Just witnessDialogueId
   , relatedTo: [ mainHypothesisId ]
   , dimensions: [ WhoDimension, WhatDimension ]
   , supportsOrRefutes: Supports
@@ -105,9 +106,10 @@ refuteFact =
   , description: "Refuting statement from witness."
   , factType: InterviewFact
   , reliability: 1.0
-  , falseLead: false
+  , falseLead: true
   , restricted: false
   , source: "Witness"
+  , sourceDialogueId: Just witnessDialogueId
   , relatedTo: [ mainHypothesisId ]
   , dimensions: [ HowDimension ]
   , supportsOrRefutes: Refutes
@@ -122,6 +124,7 @@ photoFact =
   , falseLead: false
   , restricted: true
   , source: "Fence"
+  , sourceDialogueId: Nothing
   , relatedTo: [ mainHypothesisId ]
   , dimensions: [ WhereDimension, WhenDimension ]
   , supportsOrRefutes: Supports
@@ -268,8 +271,27 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
 
       let published = selectOption testGameData 2 selected.state
       published.reply `shouldEqual`
-        "Story published.\ntruth: 1.0\ncoherence: 1.0\ncompleteness: 0.4"
+        "Story published.\ntruth: 1.0\ncoherence: 1.0\ncompleteness: 0.4\ncredibility: 0.9"
       labels published.state `shouldEqual` [ "rest", "to B", "talk to witness", "get key", "discover support", "compose story", "view notebook" ]
+
+    it "applies publish consequences to source trust and credibility" do
+      let discovered = selectOption testGameData 5 initialTestState
+      let openBuilder = selectOption testGameData 6 discovered.state
+      let selectSupport = selectOption testGameData 1 openBuilder.state
+      let publishTrue = selectOption testGameData 2 selectSupport.state
+
+      (Array.index publishTrue.state.npcTrust 0 <#> _.trust) `shouldEqual` Just 0.6
+      publishTrue.state.credibility `shouldEqual` 0.9
+
+      let talk = selectOption testGameData 3 publishTrue.state
+      let discoverRefute = selectOption testGameData 2 talk.state
+      let leave = selectOption testGameData 3 discoverRefute.state
+      let openBuilderAgain = selectOption testGameData 6 leave.state
+      let selectRefute = selectOption testGameData 2 openBuilderAgain.state
+      let publishFalse = selectOption testGameData 3 selectRefute.state
+
+      (Array.index publishFalse.state.npcTrust 0 <#> _.trust) `shouldEqual` Just 0.5
+      publishFalse.state.credibility `shouldEqual` 0.8
 
     it "handles item acquisition and camera photo evidence at night" do
       let getKey = selectOption testGameData 4 initialTestState

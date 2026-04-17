@@ -5,6 +5,7 @@ import Prelude
 import Data.Maybe (Maybe(..))
 import Game.API (Fact, FactId(..), FactType(..), StoryDimension(..), Support(..))
 import Game.Data.Hypotheses (marinaSmugglingHypothesisId, routineMaintenanceHypothesisId)
+import Game.Data.Ids (dockWorkerDialogueId, mayorDialogueId)
 
 lateNightCrateMovementFactId :: FactId
 lateNightCrateMovementFactId = FactId "late-night-crate-movement"
@@ -36,6 +37,7 @@ lateNightCrateMovementFact =
   , falseLead: false
   , restricted: false
   , source: "Dock Worker"
+  , sourceDialogueId: Just dockWorkerDialogueId
   , relatedTo: [ marinaSmugglingHypothesisId ]
   , dimensions: [ WhoDimension, WhatDimension, WhenDimension, WhereDimension ]
   , supportsOrRefutes: Supports
@@ -50,6 +52,7 @@ unmarkedCratesFact =
   , falseLead: false
   , restricted: false
   , source: "Dock Worker"
+  , sourceDialogueId: Just dockWorkerDialogueId
   , relatedTo: [ marinaSmugglingHypothesisId ]
   , dimensions: [ WhatDimension, WhereDimension ]
   , supportsOrRefutes: Supports
@@ -64,6 +67,7 @@ mayorInspectsGateFact =
   , falseLead: false
   , restricted: false
   , source: "Dock Worker"
+  , sourceDialogueId: Just dockWorkerDialogueId
   , relatedTo: [ marinaSmugglingHypothesisId ]
   , dimensions: [ WhoDimension, WhatDimension, WhereDimension ]
   , supportsOrRefutes: Supports
@@ -78,6 +82,7 @@ mayorCarBeforeDawnFact =
   , falseLead: false
   , restricted: false
   , source: "Dock Worker"
+  , sourceDialogueId: Just dockWorkerDialogueId
   , relatedTo: [ marinaSmugglingHypothesisId ]
   , dimensions: [ WhoDimension, WhenDimension, WhereDimension ]
   , supportsOrRefutes: Supports
@@ -92,6 +97,7 @@ looseWinchFact =
   , falseLead: true
   , restricted: false
   , source: "Mayor"
+  , sourceDialogueId: Just mayorDialogueId
   , relatedTo: [ routineMaintenanceHypothesisId, marinaSmugglingHypothesisId ]
   , dimensions: [ WhatDimension, HowDimension ]
   , supportsOrRefutes: Refutes
@@ -106,6 +112,7 @@ publicRecordsClaimFact =
   , falseLead: false
   , restricted: false
   , source: "Mayor"
+  , sourceDialogueId: Just mayorDialogueId
   , relatedTo: [ marinaSmugglingHypothesisId ]
   , dimensions: [ WhoDimension, HowDimension ]
   , supportsOrRefutes: Neutral
@@ -120,6 +127,7 @@ cratesThroughFencePhotoFact =
   , falseLead: false
   , restricted: true
   , source: "Marina Fence"
+  , sourceDialogueId: Nothing
   , relatedTo: [ marinaSmugglingHypothesisId ]
   , dimensions: [ WhatDimension, WhenDimension, WhereDimension ]
   , supportsOrRefutes: Supports
