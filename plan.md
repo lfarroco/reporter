@@ -214,7 +214,7 @@ Replace placeholder content with the real game world. Establish the time system.
   - A retraction notice appears on the Town Square Notice Board
   - Player receives a tip revealing the true state (helps them recover)
 
-**6.3 Win/Lose conditions**
+**6.3 Win/Lose conditions** `[completed]`
 - **Game Over**: `credibility <= 0.0` → "You've been fired. Game Over."
 - **Win**: Player publishes a story with `truth_score >= 0.9` AND `completeness >= 0.8` → "Your story breaks the case wide open. Career advances!"
 - Both conditions checked after publish + sleep cycle
@@ -224,7 +224,7 @@ Replace placeholder content with the real game world. Establish the time system.
 - Shows: initial lead ("Noise complaint at the marina last night"), published story summaries, retractions
 - Gives the player a sense of the public narrative
 
-**6.5 Tests** `[in progress]`
+**6.5 Tests** `[completed]`
 - Credibility adjusts correctly
 - Retraction triggers at threshold
 - Game over at credibility 0

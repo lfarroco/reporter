@@ -317,6 +317,49 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       board.reply `shouldEqual`
         "Notice Board\n- Lead: Noise complaint at the marina last night.\n- Retraction: Yesterday's marina story has been retracted by the paper."
 
+    it "reaches game over when credibility drops to zero after the publish-sleep cycle" do
+      let support = selectOption testGameData 6 initialTestState
+      let talk = selectOption testGameData 4 support.state
+      let refute = selectOption testGameData 2 talk.state
+      let leave = selectOption testGameData 3 refute.state
+      let openBuilder = selectOption testGameData 7 leave.state
+      let selectRefute = selectOption testGameData 2 openBuilder.state
+
+      let publishOne = selectOption testGameData 3 selectRefute.state
+      let sleepOne = selectOption testGameData 1 publishOne.state
+
+      let talkAgain = selectOption testGameData 4 sleepOne.state
+      let leaveAgain = selectOption testGameData 3 talkAgain.state
+      let openBuilderAgain = selectOption testGameData 7 leaveAgain.state
+      let selectRefuteAgain = selectOption testGameData 2 openBuilderAgain.state
+      let publishTwo = selectOption testGameData 3 selectRefuteAgain.state
+      let sleepTwo = selectOption testGameData 1 publishTwo.state
+
+      sleepTwo.state.credibility `shouldEqual` 0.0
+      sleepTwo.state.gameOver `shouldEqual` true
+      sleepTwo.reply `shouldEqual`
+        "You sleep for a while. It is now day.\nRetraction: Yesterday's marina story has been retracted by the paper.\nTip: Cross-check the mayor's explanation with independent evidence from the marina.\nYou've been fired. Game Over."
+      labels sleepTwo.state `shouldEqual` []
+
+    it "reaches the win condition after a high-truth high-completeness publish and sleep" do
+      let support = selectOption testGameData 6 initialTestState
+      let sleepToNight = selectOption testGameData 1 support.state
+      let toBeta = selectOption testGameData 2 sleepToNight.state
+      let photo = selectOption testGameData 2 toBeta.state
+      let toAlpha = selectOption testGameData 1 photo.state
+      let openBuilder = selectOption testGameData 7 toAlpha.state
+      let selectSupport = selectOption testGameData 1 openBuilder.state
+      let selectPhoto = selectOption testGameData 2 selectSupport.state
+      let publish = selectOption testGameData 3 selectPhoto.state
+
+      publish.state.winPending `shouldEqual` true
+
+      let sleep = selectOption testGameData 1 publish.state
+      sleep.state.victoryAchieved `shouldEqual` true
+      sleep.reply `shouldEqual`
+        "You sleep for a while. It is now day.\nYour story breaks the case wide open. Career advances!"
+      labels sleep.state `shouldEqual` []
+
     it "handles item acquisition and camera photo evidence at night" do
       let getKey = selectOption testGameData 5 initialTestState
       getKey.reply `shouldEqual` "Taking the key.\nNew item acquired: Rusty Key"

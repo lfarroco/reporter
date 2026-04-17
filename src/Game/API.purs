@@ -140,6 +140,9 @@ type GameState =
   , inventory :: Array ItemId
   , credibility :: Number
   , retractionPending :: Boolean
+  , winPending :: Boolean
+  , gameOver :: Boolean
+  , victoryAchieved :: Boolean
   , noticeBoard :: Array String
   }
 
@@ -162,6 +165,9 @@ createInitialState gameData startLocationId =
   , inventory: []
   , credibility: 0.8
   , retractionPending: false
+  , winPending: false
+  , gameOver: false
+  , victoryAchieved: false
   , noticeBoard: [ "Lead: Noise complaint at the marina last night." ]
   }
 
@@ -207,24 +213,27 @@ canMoveTo :: LocationId -> GameState -> Boolean
 canMoveTo destination { location } = elem destination location.connectsTo
 
 currentOptions :: GameData -> GameState -> Array PlayerOption
-currentOptions gameData state@{ activeDialogue, notebookOpen, storyBuilderOpen } =
-  case activeDialogue, notebookOpen, storyBuilderOpen of
-    Just dialogueId, _, _ ->
-      gameData.dialogueOptions state dialogueId
+currentOptions gameData state@{ activeDialogue, notebookOpen, storyBuilderOpen, gameOver, victoryAchieved } =
+  if gameOver || victoryAchieved then
+    []
+  else
+    case activeDialogue, notebookOpen, storyBuilderOpen of
+      Just dialogueId, _, _ ->
+        gameData.dialogueOptions state dialogueId
 
-    Nothing, true, _ ->
-      [ { label: "people", action: ShowPeopleNotebookAction }
-      , { label: "evidence", action: ShowEvidenceNotebookAction }
-      , { label: "stories", action: ShowStoriesNotebookAction }
-      , { label: "close notebook", action: CloseNotebookAction }
-      ]
+      Nothing, true, _ ->
+        [ { label: "people", action: ShowPeopleNotebookAction }
+        , { label: "evidence", action: ShowEvidenceNotebookAction }
+        , { label: "stories", action: ShowStoriesNotebookAction }
+        , { label: "close notebook", action: CloseNotebookAction }
+        ]
 
-    Nothing, false, true ->
-      storyBuilderOptions gameData state
+      Nothing, false, true ->
+        storyBuilderOptions gameData state
 
-    Nothing, false, false ->
-      gameData.locationOptions state
-        <> [ { label: "view notebook", action: ViewNotebookAction } ]
+      Nothing, false, false ->
+        gameData.locationOptions state
+          <> [ { label: "view notebook", action: ViewNotebookAction } ]
 
 optionsText :: GameData -> GameState -> String
 optionsText gameData state =
@@ -259,6 +268,9 @@ clampTrust trust = max 0.0 (min 1.0 trust)
 
 clampCredibility :: Number -> Number
 clampCredibility credibility = max 0.0 (min 1.0 credibility)
+
+isAtOrBelowZero :: Number -> Boolean
+isAtOrBelowZero value = value <= 1.0e-9
 
 trustFor :: DialogueId -> GameState -> Number
 trustFor dialogueId { npcTrust } =
@@ -332,7 +344,11 @@ applyPublishConsequences truth facts state =
         0.0
 
     withTrust = Array.foldl (\nextState dialogueId -> adjustTrust dialogueId trustDelta nextState) state sourceIds
-    withRetractionFlag = withTrust { retractionPending = truth < 0.5 }
+    withRetractionFlag =
+      withTrust
+        { retractionPending = truth < 0.5
+        , winPending = truth >= 0.9 && completenessScore facts >= 0.8
+        }
   in
     adjustCredibility credibilityDelta withRetractionFlag
 
@@ -598,8 +614,11 @@ applyAction gameData action state =
               , selectedStoryFacts: state.selectedStoryFacts
               , inventory: state.inventory
               , credibility: state.credibility
-                , retractionPending: state.retractionPending
-                , noticeBoard: state.noticeBoard
+              , retractionPending: state.retractionPending
+              , winPending: state.winPending
+              , gameOver: state.gameOver
+              , victoryAchieved: state.victoryAchieved
+              , noticeBoard: state.noticeBoard
               }
           , reply: "You move to " <> destinationLocation.name <> "."
           }
@@ -628,15 +647,40 @@ applyAction gameData action state =
               }
           else
             afterSleep
+
+        endgameState =
+          if isAtOrBelowZero retractionState.credibility then
+            retractionState
+              { credibility = 0.0
+              , gameOver = true
+              , winPending = false
+              }
+          else if retractionState.winPending then
+            retractionState
+              { victoryAchieved = true
+              , winPending = false
+              }
+          else
+            retractionState
+
+        endgameLine =
+          if endgameState.gameOver then
+            "\nYou've been fired. Game Over."
+          else if endgameState.victoryAchieved then
+            "\nYour story breaks the case wide open. Career advances!"
+          else
+            ""
       in
-        { state: retractionState
+        { state: endgameState
         , reply:
             if state.retractionPending then
               "You sleep for a while. It is now " <> nextLabel <> ".\n"
                 <> retractionNotice <> "\n"
                 <> retractionTip
+                <> endgameLine
             else
               "You sleep for a while. It is now " <> nextLabel <> "."
+                <> endgameLine
         }
 
     ReadNoticeBoardAction ->
