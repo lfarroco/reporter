@@ -1,6 +1,7 @@
 module Game.Data.Characters.Mayor where
 
-import Game.API (OptionAction(..), PlayerOption, TimeOfDay(..))
+import Data.Maybe (Maybe(..))
+import Game.API (GameState, OptionAction(..), PlayerOption, TimeOfDay(..))
 import Game.Data.Facts (looseWinchFactId, publicRecordsClaimFactId)
 import Game.Data.Ids (mayorDialogueId, mayorOfficeId)
 import Game.Data.Types (Dialogue, NPC)
@@ -21,10 +22,25 @@ mayor =
       ]
   }
 
-mayorOptions :: Array PlayerOption
-mayorOptions =
-  [ { label: "ask about the marina", action: SpeakAction "Routine inspections keep this town solvent. That is the only story there." }
-  , { label: "ask about the noise complaint", action: SpeakAndDiscoverFactAction "A loose winch, nothing more. I would hate to see gossip dressed up as reporting." looseWinchFactId }
-  , { label: "ask about public records", action: SpeakAndDiscoverFactAction "My office keeps orderly books. If you need a statement, ask through the proper channel." publicRecordsClaimFactId }
-  , { label: "leave conversation", action: EndDialogueAction }
-  ]
+mayorOptions :: GameState -> Array PlayerOption
+mayorOptions state =
+  case state.activeDialogueNode of
+    Just "mayor-marina" ->
+      [ { label: "ask about the marina", action: SpeakAction "Routine inspections keep this town solvent. That is the only story there." }
+      , { label: "ask about the noise complaint", action: SpeakAndDiscoverFactAction "A loose winch, nothing more. I would hate to see gossip dressed up as reporting." looseWinchFactId }
+      , { label: "back to broader questions", action: ClearDialogueNodeAction "Then ask your next question." }
+      , { label: "leave conversation", action: EndDialogueAction }
+      ]
+
+    Just "mayor-records" ->
+      [ { label: "ask about public records", action: SpeakAndDiscoverFactAction "My office keeps orderly books. If you need a statement, ask through the proper channel." publicRecordsClaimFactId }
+      , { label: "press for immediate access", action: SpeakAction "You can file a formal request. My office does not run on rumors." }
+      , { label: "back to broader questions", action: ClearDialogueNodeAction "Very well. Continue." }
+      , { label: "leave conversation", action: EndDialogueAction }
+      ]
+
+    _ ->
+      [ { label: "question marina operations", action: SetDialogueNodeAction "mayor-marina" "If this is about the marina, keep your questions precise." }
+      , { label: "question office records", action: SetDialogueNodeAction "mayor-records" "Records are handled through proper channels. Ask directly if you must." }
+      , { label: "leave conversation", action: EndDialogueAction }
+      ]

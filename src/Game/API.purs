@@ -86,6 +86,8 @@ data OptionAction
   | SleepAction
   | ReadNoticeBoardAction
   | StartDialogueAction DialogueId
+  | SetDialogueNodeAction String String
+  | ClearDialogueNodeAction String
   | SpeakAction String
   | SpeakAndDiscoverFactAction String FactId
   | SpeakAndGainItemAction String ItemId
@@ -131,6 +133,7 @@ type GameState =
   { location :: Location
   , timeOfDay :: TimeOfDay
   , activeDialogue :: Maybe DialogueId
+  , activeDialogueNode :: Maybe String
   , notebookOpen :: Boolean
   , storyBuilderOpen :: Boolean
   , metDialogues :: Array DialogueId
@@ -156,6 +159,7 @@ createInitialState gameData startLocationId =
   { location: resolveLocation gameData startLocationId
   , timeOfDay: Day
   , activeDialogue: Nothing
+  , activeDialogueNode: Nothing
   , notebookOpen: false
   , storyBuilderOpen: false
   , metDialogues: []
@@ -606,6 +610,7 @@ applyAction gameData action state =
               { location: destinationLocation
               , timeOfDay: state.timeOfDay
               , activeDialogue: Nothing
+              , activeDialogueNode: Nothing
               , notebookOpen: false
               , storyBuilderOpen: false
               , metDialogues: state.metDialogues
@@ -692,10 +697,21 @@ applyAction gameData action state =
       { state:
           state
             { activeDialogue = Just dialogueId
-        , notebookOpen = false
+            , activeDialogueNode = Nothing
+            , notebookOpen = false
             , metDialogues = addMetDialogue dialogueId state.metDialogues
             }
       , reply: gameData.dialogueGreeting dialogueId
+      }
+
+    SetDialogueNodeAction nodeId line ->
+      { state: state { activeDialogueNode = Just nodeId }
+      , reply: line
+      }
+
+    ClearDialogueNodeAction line ->
+      { state: state { activeDialogueNode = Nothing }
+      , reply: line
       }
 
     SpeakAction line ->
@@ -758,7 +774,7 @@ applyAction gameData action state =
       }
 
     EndDialogueAction ->
-      { state: state { activeDialogue = Nothing }
+      { state: state { activeDialogue = Nothing, activeDialogueNode = Nothing }
       , reply: "Goodbye!"
       }
 

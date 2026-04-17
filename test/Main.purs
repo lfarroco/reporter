@@ -167,12 +167,20 @@ locationOptionsForTest state
   | otherwise = []
 
 dialogueOptionsForTest :: GameState -> DialogueId -> Array PlayerOption
-dialogueOptionsForTest _ dialogueId
+dialogueOptionsForTest state dialogueId
   | dialogueId == witnessDialogueId =
-      [ { label: "build trust", action: SpeakAndAdjustTrustAction witnessDialogueId 0.3 "Trust up." }
-      , { label: "discover refute", action: SpeakAndDiscoverFactAction "Found refute." refuteFactId }
-      , { label: "leave", action: EndDialogueAction }
-      ]
+      case state.activeDialogueNode of
+        Just "timeline" ->
+          [ { label: "confirm timing", action: SpeakAndDiscoverFactAction "Found refute." refuteFactId }
+          , { label: "back", action: ClearDialogueNodeAction "Back to main questions." }
+          , { label: "leave", action: EndDialogueAction }
+          ]
+
+        _ ->
+          [ { label: "build trust", action: SpeakAndAdjustTrustAction witnessDialogueId 0.3 "Trust up." }
+          , { label: "follow timeline", action: SetDialogueNodeAction "timeline" "Let's walk through the timing." }
+          , { label: "leave", action: EndDialogueAction }
+          ]
   | otherwise = []
 
 testGameData :: GameData
@@ -215,11 +223,22 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       let talk = selectOption testGameData 4 start
 
       talk.reply `shouldEqual` "Hello, reporter."
-      labels talk.state `shouldEqual` [ "build trust", "discover refute", "leave" ]
+      labels talk.state `shouldEqual` [ "build trust", "follow timeline", "leave" ]
 
       let leave = selectOption testGameData 3 talk.state
       leave.reply `shouldEqual` "Goodbye!"
       labels leave.state `shouldEqual` [ "rest", "to B", "read board", "talk to witness", "get key", "discover support", "compose story", "view notebook" ]
+
+    it "supports branching dialogue nodes and returning to root options" do
+      let talk = selectOption testGameData 4 initialTestState
+      let enterBranch = selectOption testGameData 2 talk.state
+
+      enterBranch.reply `shouldEqual` "Let's walk through the timing."
+      labels enterBranch.state `shouldEqual` [ "confirm timing", "back", "leave" ]
+
+      let back = selectOption testGameData 2 enterBranch.state
+      back.reply `shouldEqual` "Back to main questions."
+      labels back.state `shouldEqual` [ "build trust", "follow timeline", "leave" ]
 
     it "updates trust when a trust action is selected" do
       let talk = selectOption testGameData 4 initialTestState
@@ -254,7 +273,8 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       storiesAfterSupport.reply `shouldEqual` "Stories\nMain theory (confidence: 1.0)"
 
       let talk = selectOption testGameData 4 support.state
-      let refute = selectOption testGameData 2 talk.state
+      let enterBranch = selectOption testGameData 2 talk.state
+      let refute = selectOption testGameData 1 enterBranch.state
       let leave = selectOption testGameData 3 refute.state
       let openAgain = selectOption testGameData 8 leave.state
       let storiesAfterRefute = selectOption testGameData 3 openAgain.state
@@ -285,7 +305,8 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       publishTrue.state.credibility `shouldEqual` 0.9
 
       let talk = selectOption testGameData 4 publishTrue.state
-      let discoverRefute = selectOption testGameData 2 talk.state
+      let enterBranch = selectOption testGameData 2 talk.state
+      let discoverRefute = selectOption testGameData 1 enterBranch.state
       let leave = selectOption testGameData 3 discoverRefute.state
       let openBuilderAgain = selectOption testGameData 7 leave.state
       let selectRefute = selectOption testGameData 2 openBuilderAgain.state
@@ -297,7 +318,8 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
     it "applies retraction penalties after sleeping when a low-truth story was published" do
       let support = selectOption testGameData 6 initialTestState
       let talk = selectOption testGameData 4 support.state
-      let refute = selectOption testGameData 2 talk.state
+      let enterBranch = selectOption testGameData 2 talk.state
+      let refute = selectOption testGameData 1 enterBranch.state
       let leave = selectOption testGameData 3 refute.state
       let openBuilder = selectOption testGameData 7 leave.state
       let selectRefute = selectOption testGameData 2 openBuilder.state
@@ -320,7 +342,8 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
     it "reaches game over when credibility drops to zero after the publish-sleep cycle" do
       let support = selectOption testGameData 6 initialTestState
       let talk = selectOption testGameData 4 support.state
-      let refute = selectOption testGameData 2 talk.state
+      let enterBranch = selectOption testGameData 2 talk.state
+      let refute = selectOption testGameData 1 enterBranch.state
       let leave = selectOption testGameData 3 refute.state
       let openBuilder = selectOption testGameData 7 leave.state
       let selectRefute = selectOption testGameData 2 openBuilder.state

@@ -32,7 +32,7 @@ presentNpcs state =
 dialogueOptions :: GameState -> DialogueId -> Array PlayerOption
 dialogueOptions state dialogueId
   | dialogueId == dockWorkerDialogueId = dockWorkerOptions state
-  | dialogueId == mayorDialogueId = mayorOptions
+  | dialogueId == mayorDialogueId = mayorOptions state
   | otherwise = []
 
 describeDialogue :: DialogueId -> String
