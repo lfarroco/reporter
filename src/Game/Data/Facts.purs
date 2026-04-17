@@ -3,7 +3,7 @@ module Game.Data.Facts where
 import Prelude
 
 import Data.Maybe (Maybe(..))
-import Game.API (Fact, FactId(..), FactType(..), Support(..))
+import Game.API (Fact, FactId(..), FactType(..), StoryDimension(..), Support(..))
 import Game.Data.Hypotheses (marinaSmugglingHypothesisId, routineMaintenanceHypothesisId)
 
 lateNightCrateMovementFactId :: FactId
@@ -33,9 +33,11 @@ lateNightCrateMovementFact =
   , description: "The dock worker heard chains drag and a truck leave the marina after dark with its lights off."
   , factType: InterviewFact
   , reliability: 0.8
+  , falseLead: false
   , restricted: false
   , source: "Dock Worker"
   , relatedTo: [ marinaSmugglingHypothesisId ]
+  , dimensions: [ WhoDimension, WhatDimension, WhenDimension, WhereDimension ]
   , supportsOrRefutes: Supports
   }
 
@@ -45,9 +47,11 @@ unmarkedCratesFact =
   , description: "Unmarked crates arrived at the marina, and workers were told not to ask who signed for them."
   , factType: InterviewFact
   , reliability: 0.75
+  , falseLead: false
   , restricted: false
   , source: "Dock Worker"
   , relatedTo: [ marinaSmugglingHypothesisId ]
+  , dimensions: [ WhatDimension, WhereDimension ]
   , supportsOrRefutes: Supports
   }
 
@@ -57,9 +61,11 @@ mayorInspectsGateFact =
   , description: "The mayor has been inspecting the marina gate more often than usual."
   , factType: InterviewFact
   , reliability: 0.7
+  , falseLead: false
   , restricted: false
   , source: "Dock Worker"
   , relatedTo: [ marinaSmugglingHypothesisId ]
+  , dimensions: [ WhoDimension, WhatDimension, WhereDimension ]
   , supportsOrRefutes: Supports
   }
 
@@ -69,9 +75,11 @@ mayorCarBeforeDawnFact =
   , description: "The dock worker saw the mayor's car outside the gate before dawn, near the unmarked crates."
   , factType: InterviewFact
   , reliability: 0.85
+  , falseLead: false
   , restricted: false
   , source: "Dock Worker"
   , relatedTo: [ marinaSmugglingHypothesisId ]
+  , dimensions: [ WhoDimension, WhenDimension, WhereDimension ]
   , supportsOrRefutes: Supports
   }
 
@@ -81,9 +89,11 @@ looseWinchFact =
   , description: "The mayor claims the marina noise complaint came from a loose winch."
   , factType: InterviewFact
   , reliability: 0.35
+  , falseLead: true
   , restricted: false
   , source: "Mayor"
   , relatedTo: [ routineMaintenanceHypothesisId, marinaSmugglingHypothesisId ]
+  , dimensions: [ WhatDimension, HowDimension ]
   , supportsOrRefutes: Refutes
   }
 
@@ -93,9 +103,11 @@ publicRecordsClaimFact =
   , description: "The mayor insists the office records are orderly and available through the proper channel."
   , factType: InterviewFact
   , reliability: 0.5
+  , falseLead: false
   , restricted: false
   , source: "Mayor"
   , relatedTo: [ marinaSmugglingHypothesisId ]
+  , dimensions: [ WhoDimension, HowDimension ]
   , supportsOrRefutes: Neutral
   }
 
@@ -105,9 +117,11 @@ cratesThroughFencePhotoFact =
   , description: "A nighttime photo captures unmarked crates stacked behind the marina fence."
   , factType: PhotoFact
   , reliability: 0.9
+  , falseLead: false
   , restricted: true
   , source: "Marina Fence"
   , relatedTo: [ marinaSmugglingHypothesisId ]
+  , dimensions: [ WhatDimension, WhenDimension, WhereDimension ]
   , supportsOrRefutes: Supports
   }
 

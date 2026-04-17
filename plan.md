@@ -172,25 +172,25 @@ Replace placeholder content with the real game world. Establish the time system.
 
 ### Phase 5 — Story Builder & Publishing
 
-**5.1 Story Builder**
+**5.1 Story Builder** `[completed]`
 - New action: `OpenStoryBuilderAction` (available at Office desk/typewriter)
 - Player enters a "compose" mode showing all discovered facts
 - Player selects 2–4 facts to include in their story
 - New actions: `SelectFactAction FactId`, `DeselectFactAction FactId`, `PublishStoryAction`
 
-**5.2 Story evaluation**
+**5.2 Story evaluation** `[completed for core scores]`
 - **Truth Score**: Average reliability of selected facts. If a false-lead fact is included, its "true reliability" is 0.0 regardless of displayed reliability
 - **Coherence Score**: Do selected facts relate to the same hypothesis? Score based on overlap of `relatedTo` fields
 - **Completeness Score**: Does the story cover Who/What/When/Where/How? Each fact contributes to one or more of the 5W categories. Score = covered categories / 5
 
-**5.3 Publish consequences**
+**5.3 Publish consequences** `[pending]`
 - Display the evaluation scores to the player
 - Adjust NPC trust:
   - If story is truthful → NPCs who were sources gain trust
   - If story is false → NPCs who know the truth lose trust
 - Adjust credibility (see Phase 6)
 
-**5.4 Tests**
+**5.4 Tests** `[completed for builder flow and score calculation]`
 - Story builder shows only discovered facts
 - Selecting/deselecting facts works
 - Truth, coherence, completeness scores calculate correctly

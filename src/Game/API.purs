@@ -4,6 +4,7 @@ import Prelude
 
 import Data.Array as Array
 import Data.Foldable (elem, intercalate)
+import Data.Int as Int
 import Data.Maybe (Maybe(..))
 import Data.String.Common as String
 
@@ -52,14 +53,25 @@ data Support
   | Refutes
   | Neutral
 
+data StoryDimension
+  = WhoDimension
+  | WhatDimension
+  | WhenDimension
+  | WhereDimension
+  | HowDimension
+
+derive instance eqStoryDimension :: Eq StoryDimension
+
 type Fact =
   { id :: FactId
   , description :: String
   , factType :: FactType
   , reliability :: Number
+  , falseLead :: Boolean
   , restricted :: Boolean
   , source :: String
   , relatedTo :: Array HypothesisId
+  , dimensions :: Array StoryDimension
   , supportsOrRefutes :: Support
   }
 
@@ -79,6 +91,11 @@ data OptionAction
   | SpeakAdjustTrustAndGainItemAction DialogueId Number String ItemId
   | SpeakAdjustTrustAndDiscoverFactAction DialogueId Number String FactId
   | UseCameraAction String FactId
+  | OpenStoryBuilderAction
+  | SelectStoryFactAction FactId
+  | DeselectStoryFactAction FactId
+  | PublishStoryAction
+  | CloseStoryBuilderAction
   | EndDialogueAction
   | ViewNotebookAction
   | ShowPeopleNotebookAction
@@ -113,9 +130,11 @@ type GameState =
   , timeOfDay :: TimeOfDay
   , activeDialogue :: Maybe DialogueId
   , notebookOpen :: Boolean
+  , storyBuilderOpen :: Boolean
   , metDialogues :: Array DialogueId
   , npcTrust :: Array NPCTrust
   , discoveredFacts :: Array FactId
+  , selectedStoryFacts :: Array FactId
   , inventory :: Array ItemId
   }
 
@@ -130,9 +149,11 @@ createInitialState gameData startLocationId =
   , timeOfDay: Day
   , activeDialogue: Nothing
   , notebookOpen: false
+  , storyBuilderOpen: false
   , metDialogues: []
   , npcTrust: []
   , discoveredFacts: []
+  , selectedStoryFacts: []
   , inventory: []
   }
 
@@ -178,19 +199,22 @@ canMoveTo :: LocationId -> GameState -> Boolean
 canMoveTo destination { location } = elem destination location.connectsTo
 
 currentOptions :: GameData -> GameState -> Array PlayerOption
-currentOptions gameData state@{ activeDialogue, notebookOpen } =
-  case activeDialogue, notebookOpen of
-    Just dialogueId, _ ->
+currentOptions gameData state@{ activeDialogue, notebookOpen, storyBuilderOpen } =
+  case activeDialogue, notebookOpen, storyBuilderOpen of
+    Just dialogueId, _, _ ->
       gameData.dialogueOptions state dialogueId
 
-    Nothing, true ->
+    Nothing, true, _ ->
       [ { label: "people", action: ShowPeopleNotebookAction }
       , { label: "evidence", action: ShowEvidenceNotebookAction }
       , { label: "stories", action: ShowStoriesNotebookAction }
       , { label: "close notebook", action: CloseNotebookAction }
       ]
 
-    Nothing, false ->
+    Nothing, false, true ->
+      storyBuilderOptions gameData state
+
+    Nothing, false, false ->
       gameData.locationOptions state
         <> [ { label: "view notebook", action: ViewNotebookAction } ]
 
@@ -213,6 +237,14 @@ addDiscoveredFact factId discoveredFacts =
 addItem :: ItemId -> Array ItemId -> Array ItemId
 addItem itemId inventory =
   if elem itemId inventory then inventory else inventory <> [ itemId ]
+
+addSelectedStoryFact :: FactId -> Array FactId -> Array FactId
+addSelectedStoryFact factId selectedStoryFacts =
+  if elem factId selectedStoryFacts then selectedStoryFacts else selectedStoryFacts <> [ factId ]
+
+removeSelectedStoryFact :: FactId -> Array FactId -> Array FactId
+removeSelectedStoryFact factId selectedStoryFacts =
+  Array.filter (_ /= factId) selectedStoryFacts
 
 clampTrust :: Number -> Number
 clampTrust trust = max 0.0 (min 1.0 trust)
@@ -321,6 +353,25 @@ renderStoriesNotebook gameData state =
         gameData.hypotheses
       )
 
+storyBuilderOptions :: GameData -> GameState -> Array PlayerOption
+storyBuilderOptions gameData { discoveredFacts, selectedStoryFacts } =
+  let
+    factOptions =
+      Array.mapMaybe
+        (\factId -> do
+          fact <- gameData.findFact factId
+          if elem factId selectedStoryFacts then
+            Just { label: "[x] " <> fact.description, action: DeselectStoryFactAction factId }
+          else
+            Just { label: "[ ] " <> fact.description, action: SelectStoryFactAction factId }
+        )
+        discoveredFacts
+  in
+    factOptions
+      <> [ { label: "publish story", action: PublishStoryAction }
+         , { label: "close story builder", action: CloseStoryBuilderAction }
+         ]
+
 renderNotebook :: GameData -> GameState -> String
 renderNotebook gameData state =
   "Notebook\n"
@@ -356,6 +407,105 @@ gainItem gameData itemId baseReply state =
   , reply: gainItemReply gameData itemId baseReply state
   }
 
+selectedFacts :: GameData -> GameState -> Array Fact
+selectedFacts gameData { selectedStoryFacts } =
+  Array.mapMaybe gameData.findFact selectedStoryFacts
+
+truthScore :: Array Fact -> Number
+truthScore facts =
+  if Array.null facts then
+    0.0
+  else
+    let
+      total =
+        Array.foldl
+          (\acc fact ->
+            if fact.falseLead then
+              acc
+            else
+              acc + fact.reliability
+          )
+          0.0
+          facts
+    in
+      total / Int.toNumber (Array.length facts)
+
+coherenceScore :: Array Fact -> Number
+coherenceScore facts =
+  if Array.null facts then
+    0.0
+  else
+    let
+      allHypotheses =
+        Array.foldl
+          (\acc fact ->
+            Array.foldl
+              (\accInner hypothesisId ->
+                if elem hypothesisId accInner then accInner else accInner <> [ hypothesisId ]
+              )
+              acc
+              fact.relatedTo
+          )
+          []
+          facts
+
+      maxCount =
+        Array.foldl
+          (\acc hypothesisId ->
+            let
+              count = Array.length (Array.filter (\fact -> elem hypothesisId fact.relatedTo) facts)
+            in
+              if count > acc then count else acc
+          )
+          0
+          allHypotheses
+    in
+      Int.toNumber maxCount / Int.toNumber (Array.length facts)
+
+completenessScore :: Array Fact -> Number
+completenessScore facts =
+  if Array.null facts then
+    0.0
+  else
+    let
+      coveredDimensions =
+        Array.foldl
+          (\acc fact ->
+            Array.foldl
+              (\accInner dimension ->
+                if elem dimension accInner then accInner else accInner <> [ dimension ]
+              )
+              acc
+              fact.dimensions
+          )
+          []
+          facts
+    in
+      Int.toNumber (Array.length coveredDimensions) / 5.0
+
+publishStory :: GameData -> GameState -> StepResult
+publishStory gameData state =
+  let
+    facts = selectedFacts gameData state
+  in
+    if Array.null facts then
+      { state
+      , reply: "Select at least one fact before publishing."
+      }
+    else
+      let
+        truth = truthScore facts
+        coherence = coherenceScore facts
+        completeness = completenessScore facts
+      in
+        { state: state { storyBuilderOpen = false, selectedStoryFacts = [] }
+        , reply:
+            "Story published.\n"
+              <> "truth: " <> show truth <> "\n"
+              <> "coherence: " <> show coherence <> "\n"
+              <> "completeness: " <> show completeness
+        }
+
 applyAction :: GameData -> OptionAction -> GameState -> StepResult
 applyAction gameData action state =
   case action of
@@ -369,9 +519,11 @@ applyAction gameData action state =
               , timeOfDay: state.timeOfDay
               , activeDialogue: Nothing
               , notebookOpen: false
+              , storyBuilderOpen: false
               , metDialogues: state.metDialogues
               , npcTrust: state.npcTrust
               , discoveredFacts: state.discoveredFacts
+              , selectedStoryFacts: state.selectedStoryFacts
                 , inventory: state.inventory
               }
           , reply: "You move to " <> destinationLocation.name <> "."
@@ -433,6 +585,34 @@ applyAction gameData action state =
 
     UseCameraAction line factId ->
       discoverFact gameData factId line state
+
+    OpenStoryBuilderAction ->
+      { state: state { storyBuilderOpen = true, notebookOpen = false }
+      , reply: "Story builder opened. Select facts to include."
+      }
+
+    SelectStoryFactAction factId ->
+      if elem factId state.discoveredFacts then
+        { state: state { selectedStoryFacts = addSelectedStoryFact factId state.selectedStoryFacts }
+        , reply: "Fact selected for story."
+        }
+      else
+        { state
+        , reply: "You cannot select a fact you have not discovered."
+        }
+
+    DeselectStoryFactAction factId ->
+      { state: state { selectedStoryFacts = removeSelectedStoryFact factId state.selectedStoryFacts }
+      , reply: "Fact removed from story."
+      }
+
+    PublishStoryAction ->
+      publishStory gameData state
+
+    CloseStoryBuilderAction ->
+      { state: state { storyBuilderOpen = false, selectedStoryFacts = [] }
+      , reply: "You step away from the typewriter."
+      }
 
     EndDialogueAction ->
       { state: state { activeDialogue = Nothing }

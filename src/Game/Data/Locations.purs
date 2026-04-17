@@ -39,6 +39,7 @@ locationOptions state
   | state.location.id == playerOfficeId =
       [ { label: "review the bed and sleep until the next shift", action: SleepAction }
       , { label: "head to Town Square", action: MoveToAction townSquareId }
+      , { label: "use the typewriter", action: OpenStoryBuilderAction }
       ]
   | state.location.id == townSquareId =
       [ { label: "return to Player Office", action: MoveToAction playerOfficeId }

@@ -23,6 +23,7 @@ import Game.API
   , OptionAction(..)
   , PlayerOption
   , Support(..)
+  , StoryDimension(..)
   , TimeOfDay(..)
   , createInitialState
   , currentOptions
@@ -90,9 +91,11 @@ supportFact =
   , description: "Support clue from scene."
   , factType: InterviewFact
   , reliability: 1.0
+  , falseLead: false
   , restricted: false
   , source: "Witness"
   , relatedTo: [ mainHypothesisId ]
+  , dimensions: [ WhoDimension, WhatDimension ]
   , supportsOrRefutes: Supports
   }
 
@@ -102,9 +105,11 @@ refuteFact =
   , description: "Refuting statement from witness."
   , factType: InterviewFact
   , reliability: 1.0
+  , falseLead: false
   , restricted: false
   , source: "Witness"
   , relatedTo: [ mainHypothesisId ]
+  , dimensions: [ HowDimension ]
   , supportsOrRefutes: Refutes
   }
 
@@ -114,9 +119,11 @@ photoFact =
   , description: "Photo of suspicious crates."
   , factType: PhotoFact
   , reliability: 0.9
+  , falseLead: false
   , restricted: true
   , source: "Fence"
   , relatedTo: [ mainHypothesisId ]
+  , dimensions: [ WhereDimension, WhenDimension ]
   , supportsOrRefutes: Supports
   }
 
@@ -144,6 +151,7 @@ locationOptionsForTest state
       , { label: "talk to witness", action: StartDialogueAction witnessDialogueId }
       , { label: "get key", action: SpeakAndGainItemAction "Taking the key." rustyKeyItemId }
       , { label: "discover support", action: SpeakAndDiscoverFactAction "Found support." supportFactId }
+      , { label: "compose story", action: OpenStoryBuilderAction }
       ]
   | state.location.id == betaId =
       [ { label: "to A", action: MoveToAction alphaId }
@@ -189,7 +197,7 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
   describe "Game.API" do
     it "moves between connected locations and rejects invalid selections" do
       let start = initialTestState
-      labels start `shouldEqual` [ "rest", "to B", "talk to witness", "get key", "discover support", "view notebook" ]
+      labels start `shouldEqual` [ "rest", "to B", "talk to witness", "get key", "discover support", "compose story", "view notebook" ]
 
       let moved = selectOption testGameData 2 start
       moved.reply `shouldEqual` "You move to Beta."
@@ -207,7 +215,7 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
 
       let leave = selectOption testGameData 3 talk.state
       leave.reply `shouldEqual` "Goodbye!"
-      labels leave.state `shouldEqual` [ "rest", "to B", "talk to witness", "get key", "discover support", "view notebook" ]
+      labels leave.state `shouldEqual` [ "rest", "to B", "talk to witness", "get key", "discover support", "compose story", "view notebook" ]
 
     it "updates trust when a trust action is selected" do
       let talk = selectOption testGameData 3 initialTestState
@@ -227,7 +235,7 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
 
     it "shows notebook tabs and evidence content" do
       let discovered = selectOption testGameData 5 initialTestState
-      let opened = selectOption testGameData 6 discovered.state
+      let opened = selectOption testGameData 7 discovered.state
 
       opened.reply `shouldEqual` "Notebook opened. Choose a section."
       labels opened.state `shouldEqual` [ "people", "evidence", "stories", "close notebook" ]
@@ -237,16 +245,31 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
 
     it "computes story confidence from support and refute facts" do
       let support = selectOption testGameData 5 initialTestState
-      let openNotebook = selectOption testGameData 6 support.state
+      let openNotebook = selectOption testGameData 7 support.state
       let storiesAfterSupport = selectOption testGameData 3 openNotebook.state
       storiesAfterSupport.reply `shouldEqual` "Stories\nMain theory (confidence: 1.0)"
 
       let talk = selectOption testGameData 3 support.state
       let refute = selectOption testGameData 2 talk.state
       let leave = selectOption testGameData 3 refute.state
-      let openAgain = selectOption testGameData 6 leave.state
+      let openAgain = selectOption testGameData 7 leave.state
       let storiesAfterRefute = selectOption testGameData 3 openAgain.state
       storiesAfterRefute.reply `shouldEqual` "Stories\nMain theory (confidence: 0.5)"
+
+    it "opens story builder, selects facts, and publishes a story evaluation" do
+      let support = selectOption testGameData 5 initialTestState
+      let builder = selectOption testGameData 6 support.state
+      builder.reply `shouldEqual` "Story builder opened. Select facts to include."
+      labels builder.state `shouldEqual` [ "[ ] Support clue from scene.", "publish story", "close story builder" ]
+
+      let selected = selectOption testGameData 1 builder.state
+      selected.reply `shouldEqual` "Fact selected for story."
+      labels selected.state `shouldEqual` [ "[x] Support clue from scene.", "publish story", "close story builder" ]
+
+      let published = selectOption testGameData 2 selected.state
+      published.reply `shouldEqual`
+        "Story published.\ntruth: 1.0\ncoherence: 1.0\ncompleteness: 0.4"
+      labels published.state `shouldEqual` [ "rest", "to B", "talk to witness", "get key", "discover support", "compose story", "view notebook" ]
 
     it "handles item acquisition and camera photo evidence at night" do
       let getKey = selectOption testGameData 4 initialTestState
@@ -272,9 +295,9 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
     it "rejects moves between locations that are not connected" do
       let start = initialTestState
       let invalidMove = selectOption testGameData 99 start
-      invalidMove.reply `shouldEqual` "Invalid option. Available options: 1. rest, 2. to B, 3. talk to witness, 4. get key, 5. discover support, 6. view notebook"
+      invalidMove.reply `shouldEqual` "Invalid option. Available options: 1. rest, 2. to B, 3. talk to witness, 4. get key, 5. discover support, 6. compose story, 7. view notebook"
 
     it "text command parsing is disabled" do
       let start = initialTestState
       let result = handleTextInput testGameData "exit" start
-      result.reply `shouldEqual` "Text parsing is disabled. Pick one of the available options instead: 1. rest, 2. to B, 3. talk to witness, 4. get key, 5. discover support, 6. view notebook"
+      result.reply `shouldEqual` "Text parsing is disabled. Pick one of the available options instead: 1. rest, 2. to B, 3. talk to witness, 4. get key, 5. discover support, 6. compose story, 7. view notebook"
