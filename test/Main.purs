@@ -2,200 +2,279 @@ module Test.Main where
 
 import Prelude
 
+import Data.Array as Array
+import Data.Foldable (elem)
+import Data.Maybe (Maybe(..))
 import Effect (Effect)
 import Effect.Aff (launchAff_)
 import Game.API
-  ( currentOptions
+  ( DialogueId(..)
+  , Fact
+  , FactId(..)
+  , FactType(..)
+  , GameData
+  , GameState
+  , Hypothesis
+  , HypothesisId(..)
   , handleTextInput
-  , describeLocation
+  , ItemId(..)
+  , Location
+  , LocationId(..)
+  , OptionAction(..)
+  , PlayerOption
+  , Support(..)
+  , TimeOfDay(..)
+  , createInitialState
+  , currentOptions
   , selectOption
   )
-import Game.Data (gameData, initialState)
 import Test.Spec (describe, it)
 import Test.Spec.Assertions (shouldEqual)
 import Test.Spec.Reporter.Console (consoleReporter)
 import Test.Spec.Runner (runSpec)
 
+alphaId :: LocationId
+alphaId = LocationId "alpha"
+
+betaId :: LocationId
+betaId = LocationId "beta"
+
+witnessDialogueId :: DialogueId
+witnessDialogueId = DialogueId "witness"
+
+mainHypothesisId :: HypothesisId
+mainHypothesisId = HypothesisId "main-theory"
+
+supportFactId :: FactId
+supportFactId = FactId "support-fact"
+
+refuteFactId :: FactId
+refuteFactId = FactId "refute-fact"
+
+photoFactId :: FactId
+photoFactId = FactId "photo-fact"
+
+cameraItemId :: ItemId
+cameraItemId = ItemId "camera"
+
+rustyKeyItemId :: ItemId
+rustyKeyItemId = ItemId "rusty-key"
+
+alphaLocation :: Location
+alphaLocation =
+  { id: alphaId
+  , name: "Alpha"
+  , connectsTo: [ betaId ]
+  , dayDescription: "Alpha by day"
+  , nightDescription: "Alpha by night"
+  }
+
+betaLocation :: Location
+betaLocation =
+  { id: betaId
+  , name: "Beta"
+  , connectsTo: [ alphaId ]
+  , dayDescription: "Beta by day"
+  , nightDescription: "Beta by night"
+  }
+
+mainHypothesis :: Hypothesis
+mainHypothesis =
+  { id: mainHypothesisId
+  , description: "Main theory"
+  }
+
+supportFact :: Fact
+supportFact =
+  { id: supportFactId
+  , description: "Support clue from scene."
+  , factType: InterviewFact
+  , reliability: 1.0
+  , restricted: false
+  , source: "Witness"
+  , relatedTo: [ mainHypothesisId ]
+  , supportsOrRefutes: Supports
+  }
+
+refuteFact :: Fact
+refuteFact =
+  { id: refuteFactId
+  , description: "Refuting statement from witness."
+  , factType: InterviewFact
+  , reliability: 1.0
+  , restricted: false
+  , source: "Witness"
+  , relatedTo: [ mainHypothesisId ]
+  , supportsOrRefutes: Refutes
+  }
+
+photoFact :: Fact
+photoFact =
+  { id: photoFactId
+  , description: "Photo of suspicious crates."
+  , factType: PhotoFact
+  , reliability: 0.9
+  , restricted: true
+  , source: "Fence"
+  , relatedTo: [ mainHypothesisId ]
+  , supportsOrRefutes: Supports
+  }
+
+findLocationForTest :: LocationId -> Maybe Location
+findLocationForTest locationId
+  | locationId == alphaId = Just alphaLocation
+  | locationId == betaId = Just betaLocation
+  | otherwise = Nothing
+
+findFactForTest :: FactId -> Maybe Fact
+findFactForTest factId
+  | factId == supportFactId = Just supportFact
+  | factId == refuteFactId = Just refuteFact
+  | factId == photoFactId = Just photoFact
+  | otherwise = Nothing
+
+hasItem :: ItemId -> GameState -> Boolean
+hasItem itemId state = itemId `elem` state.inventory
+
+locationOptionsForTest :: GameState -> Array PlayerOption
+locationOptionsForTest state
+  | state.location.id == alphaId =
+      [ { label: "rest", action: SleepAction }
+      , { label: "to B", action: MoveToAction betaId }
+      , { label: "talk to witness", action: StartDialogueAction witnessDialogueId }
+      , { label: "get key", action: SpeakAndGainItemAction "Taking the key." rustyKeyItemId }
+      , { label: "discover support", action: SpeakAndDiscoverFactAction "Found support." supportFactId }
+      ]
+  | state.location.id == betaId =
+      [ { label: "to A", action: MoveToAction alphaId }
+      ]
+      <> if state.timeOfDay == Night && hasItem cameraItemId state then
+          [ { label: "snap photo", action: UseCameraAction "Snap." photoFactId } ]
+        else
+          []
+  | otherwise = []
+
+dialogueOptionsForTest :: GameState -> DialogueId -> Array PlayerOption
+dialogueOptionsForTest _ dialogueId
+  | dialogueId == witnessDialogueId =
+      [ { label: "build trust", action: SpeakAndAdjustTrustAction witnessDialogueId 0.3 "Trust up." }
+      , { label: "discover refute", action: SpeakAndDiscoverFactAction "Found refute." refuteFactId }
+      , { label: "leave", action: EndDialogueAction }
+      ]
+  | otherwise = []
+
+testGameData :: GameData
+testGameData =
+  { findLocation: findLocationForTest
+  , findFact: findFactForTest
+  , hypotheses: [ mainHypothesis ]
+  , itemName: \itemId -> if itemId == rustyKeyItemId then "Rusty Key" else "Unknown"
+  , locationOptions: locationOptionsForTest
+  , dialogueOptions: dialogueOptionsForTest
+  , describeDialogue: \dialogueId -> if dialogueId == witnessDialogueId then "witness" else "someone"
+  , dialogueGreeting: \dialogueId -> if dialogueId == witnessDialogueId then "Hello, reporter." else "..."
+  , notebookEntryForDialogue: \dialogueId -> if dialogueId == witnessDialogueId then "Witness: saw movement near the crates." else "Unknown person"
+  }
+
+initialTestState :: GameState
+initialTestState =
+  (createInitialState testGameData alphaId)
+    { inventory = [ cameraItemId ] }
+
+labels :: GameState -> Array String
+labels state = map _.label (currentOptions testGameData state)
+
 main :: Effect Unit
 main = launchAff_ $ runSpec [ consoleReporter ] do
   describe "Game.API" do
-    it "starts in the player office and can move across the phase 1 map" do
-      let start = initialState
-      start.location.name `shouldEqual` "Player Office"
-      map _.label (currentOptions gameData start) `shouldEqual`
-        [ "review the bed and sleep until the next shift", "head to Town Square", "view notebook" ]
+    it "moves between connected locations and rejects invalid selections" do
+      let start = initialTestState
+      labels start `shouldEqual` [ "rest", "to B", "talk to witness", "get key", "discover support", "view notebook" ]
 
-      let atSquare = selectOption gameData 2 start
-      atSquare.reply `shouldEqual` "You move to Town Square."
-      atSquare.state.location.name `shouldEqual` "Town Square"
-      map _.label (currentOptions gameData atSquare.state) `shouldEqual`
-        [ "return to Player Office", "walk to Marina", "visit Mayor Office", "view notebook" ]
+      let moved = selectOption testGameData 2 start
+      moved.reply `shouldEqual` "You move to Beta."
+      moved.state.location.name `shouldEqual` "Beta"
 
-      let atMarina = selectOption gameData 2 atSquare.state
-      atMarina.reply `shouldEqual` "You move to Marina."
-      atMarina.state.location.name `shouldEqual` "Marina"
-      map _.label (currentOptions gameData atMarina.state) `shouldEqual`
-        [ "walk back to Town Square", "talk to dock worker", "inspect the locked warehouse gate", "view notebook" ]
+      let invalid = selectOption testGameData 99 moved.state
+      invalid.reply `shouldEqual` "Invalid option. Available options: 1. to A, 2. view notebook"
 
-    it "sleep toggles day and night in the player office" do
-      let start = initialState
-      describeLocation gameData start `shouldEqual`
-        "Time: Day\nLocation: Player Office\nYour office is cramped but functional. A typewriter sits on the desk, and the bed is the only way to push the investigation into the next shift."
+    it "enters and exits dialogue with dialogue-specific options" do
+      let start = initialTestState
+      let talk = selectOption testGameData 3 start
 
-      let afterSleep = selectOption gameData 1 start
-      afterSleep.reply `shouldEqual` "You sleep for a while. It is now night."
-      describeLocation gameData afterSleep.state `shouldEqual`
-        "Time: Night\nLocation: Player Office\nThe office is lit by a tired desk lamp. The bed looks more tempting than the stack of notes beside the typewriter."
+      talk.reply `shouldEqual` "Hello, reporter."
+      labels talk.state `shouldEqual` [ "build trust", "discover refute", "leave" ]
 
-      let nightSquare = selectOption gameData 2 afterSleep.state
-      map _.label (currentOptions gameData nightSquare.state) `shouldEqual`
-        [ "return to Player Office", "walk to Marina", "visit Mayor Office", "talk to dock worker", "view notebook" ]
+      let leave = selectOption testGameData 3 talk.state
+      leave.reply `shouldEqual` "Goodbye!"
+      labels leave.state `shouldEqual` [ "rest", "to B", "talk to witness", "get key", "discover support", "view notebook" ]
 
-      let backToDay = selectOption gameData 1 afterSleep.state
-      backToDay.reply `shouldEqual` "You sleep for a while. It is now day."
+    it "updates trust when a trust action is selected" do
+      let talk = selectOption testGameData 3 initialTestState
+      let trustUp = selectOption testGameData 1 talk.state
 
-    it "dock worker and mayor appear on their schedules with updated dialogue" do
-      let start = initialState
-      let atSquare = selectOption gameData 2 start
-      let atMarina = selectOption gameData 2 atSquare.state
-      let talkDockWorker = selectOption gameData 2 atMarina.state
+      trustUp.reply `shouldEqual` "Trust up."
+      (Array.index trustUp.state.npcTrust 0 <#> _.trust) `shouldEqual` Just 0.8
 
-      talkDockWorker.reply `shouldEqual`
-        "You looking into the marina noise too? I heard the crates shift long after sunset."
-      map _.label (currentOptions gameData talkDockWorker.state) `shouldEqual`
-        [ "show your press credentials", "ask about last night", "ask about the crates", "ask about the mayor", "leave conversation" ]
+    it "discovers facts once and stores evidence" do
+      let first = selectOption testGameData 5 initialTestState
+      first.reply `shouldEqual` "Found support.\nNew fact discovered: Support clue from scene."
 
-      let buildTrust = selectOption gameData 1 talkDockWorker.state
-      buildTrust.reply `shouldEqual`
-        "All right, maybe you're serious about this. I'll tell you what I heard if you don't burn me in print."
-      map _.label (currentOptions gameData buildTrust.state) `shouldEqual`
-        [ "show your press credentials", "ask about last night", "ask about the crates", "ask about the mayor", "ask who signed for the crates", "ask for warehouse access", "leave conversation" ]
+      let duplicate = selectOption testGameData 5 first.state
+      duplicate.reply `shouldEqual` "Found support."
+      Array.length duplicate.state.discoveredFacts `shouldEqual` 1
+      (supportFactId `elem` duplicate.state.discoveredFacts) `shouldEqual` true
 
-      let dockWorkerAnswer = selectOption gameData 2 buildTrust.state
-      dockWorkerAnswer.reply `shouldEqual`
-        "After dark I heard chains drag and a truck leave with its lights off. That's not normal unloading.\nNew fact discovered: The dock worker heard chains drag and a truck leave the marina after dark with its lights off."
+    it "shows notebook tabs and evidence content" do
+      let discovered = selectOption testGameData 5 initialTestState
+      let opened = selectOption testGameData 6 discovered.state
 
-      let leaveDockWorker = selectOption gameData 7 buildTrust.state
-      map _.label (currentOptions gameData leaveDockWorker.state) `shouldEqual`
-        [ "walk back to Town Square", "talk to dock worker", "inspect the locked warehouse gate", "view notebook" ]
+      opened.reply `shouldEqual` "Notebook opened. Choose a section."
+      labels opened.state `shouldEqual` [ "people", "evidence", "stories", "close notebook" ]
 
-      let backToSquare = selectOption gameData 1 leaveDockWorker.state
-      let atMayorOffice = selectOption gameData 3 backToSquare.state
-      map _.label (currentOptions gameData atMayorOffice.state) `shouldEqual`
-        [ "walk back to Town Square", "talk to mayor", "view notebook" ]
+      let evidence = selectOption testGameData 2 opened.state
+      evidence.reply `shouldEqual` "Evidence\ninterview: Support clue from scene."
 
-      let talkMayor = selectOption gameData 2 atMayorOffice.state
-      talkMayor.reply `shouldEqual` "If this is about the marina, I expect you to report carefully."
-      map _.label (currentOptions gameData talkMayor.state) `shouldEqual`
-        [ "ask about the marina", "ask about the noise complaint", "ask about public records", "leave conversation" ]
+    it "computes story confidence from support and refute facts" do
+      let support = selectOption testGameData 5 initialTestState
+      let openNotebook = selectOption testGameData 6 support.state
+      let storiesAfterSupport = selectOption testGameData 3 openNotebook.state
+      storiesAfterSupport.reply `shouldEqual` "Stories\nMain theory (confidence: 1.0)"
 
-    it "notebook opens as a submenu with people and stories" do
-      let start = initialState
+      let talk = selectOption testGameData 3 support.state
+      let refute = selectOption testGameData 2 talk.state
+      let leave = selectOption testGameData 3 refute.state
+      let openAgain = selectOption testGameData 6 leave.state
+      let storiesAfterRefute = selectOption testGameData 3 openAgain.state
+      storiesAfterRefute.reply `shouldEqual` "Stories\nMain theory (confidence: 0.5)"
 
-      let openedNotebook = selectOption gameData 3 start
-      openedNotebook.reply `shouldEqual` "Notebook opened. Choose a section."
-      map _.label (currentOptions gameData openedNotebook.state) `shouldEqual` [ "people", "evidence", "stories", "close notebook" ]
+    it "handles item acquisition and camera photo evidence at night" do
+      let getKey = selectOption testGameData 4 initialTestState
+      getKey.reply `shouldEqual` "Taking the key.\nNew item acquired: Rusty Key"
 
-      let peopleAtStart = selectOption gameData 1 openedNotebook.state
-      peopleAtStart.reply `shouldEqual` "People\nnone"
+      let duplicateKey = selectOption testGameData 4 getKey.state
+      duplicateKey.reply `shouldEqual` "Taking the key."
 
-      let evidenceAtStart = selectOption gameData 2 openedNotebook.state
-      evidenceAtStart.reply `shouldEqual` "Evidence\nnone"
+      let keyCount = Array.length (Array.filter (_ == rustyKeyItemId) duplicateKey.state.inventory)
+      keyCount `shouldEqual` 1
 
-      let storiesAtStart = selectOption gameData 3 openedNotebook.state
-      storiesAtStart.reply `shouldEqual`
-        "Stories\nThe mayor is smuggling goods through the marina (confidence: 0.5) | The dock worker is running an unauthorized side operation (confidence: 0.5) | The noise was routine maintenance (confidence: 0.5)"
+      let night = selectOption testGameData 1 duplicateKey.state
+      let atBeta = selectOption testGameData 2 night.state
+      labels atBeta.state `shouldEqual` [ "to A", "snap photo", "view notebook" ]
 
-      let closedNotebook = selectOption gameData 4 openedNotebook.state
-      closedNotebook.reply `shouldEqual` "You close the notebook."
-      map _.label (currentOptions gameData closedNotebook.state) `shouldEqual`
-        [ "review the bed and sleep until the next shift", "head to Town Square", "view notebook" ]
+      let photo = selectOption testGameData 2 atBeta.state
+      photo.reply `shouldEqual` "Snap.\nNew fact discovered: Photo of suspicious crates."
 
-    it "dialogue can discover a fact and the evidence notebook records it once" do
-      let start = initialState
-      let atSquare = selectOption gameData 2 start
-      let atMarina = selectOption gameData 2 atSquare.state
-      let talkDockWorker = selectOption gameData 2 atMarina.state
-      let firstFact = selectOption gameData 2 talkDockWorker.state
-
-      firstFact.reply `shouldEqual`
-        "After dark I heard chains drag and a truck leave with its lights off. That's not normal unloading.\nNew fact discovered: The dock worker heard chains drag and a truck leave the marina after dark with its lights off."
-
-      let duplicateFact = selectOption gameData 2 firstFact.state
-      duplicateFact.reply `shouldEqual`
-        "After dark I heard chains drag and a truck leave with its lights off. That's not normal unloading."
-
-      let leaveDockWorker = selectOption gameData 5 duplicateFact.state
-      let openNotebook = selectOption gameData 4 leaveDockWorker.state
-      let showEvidence = selectOption gameData 2 openNotebook.state
-      showEvidence.reply `shouldEqual`
-        "Evidence\ninterview: The dock worker heard chains drag and a truck leave the marina after dark with its lights off."
-
-    it "warehouse access is item gated and the camera can produce photo evidence at night" do
-      let start = initialState
-      let atSquare = selectOption gameData 2 start
-      let atMarina = selectOption gameData 2 atSquare.state
-      map _.label (currentOptions gameData atMarina.state) `shouldEqual`
-        [ "walk back to Town Square", "talk to dock worker", "inspect the locked warehouse gate", "view notebook" ]
-
-      let talkDockWorker = selectOption gameData 2 atMarina.state
-      let buildTrust = selectOption gameData 1 talkDockWorker.state
-      let getKey = selectOption gameData 6 buildTrust.state
-      getKey.reply `shouldEqual`
-        "Fine. Take this rusty key, but if anyone asks, you got it from the lock itself.\nNew item acquired: Rusty Key"
-
-      let leaveDockWorker = selectOption gameData 7 getKey.state
-      map _.label (currentOptions gameData leaveDockWorker.state) `shouldEqual`
-        [ "walk back to Town Square", "talk to dock worker", "unlock Marina Warehouse", "view notebook" ]
-
-      let enterWarehouse = selectOption gameData 3 leaveDockWorker.state
-      enterWarehouse.reply `shouldEqual` "You move to Marina Warehouse."
-      enterWarehouse.state.location.name `shouldEqual` "Marina Warehouse"
-
-      let nightStart = selectOption gameData 1 start
-      let nightSquare = selectOption gameData 2 nightStart.state
-      let nightMarina = selectOption gameData 2 nightSquare.state
-      map _.label (currentOptions gameData nightMarina.state) `shouldEqual`
-        [ "walk back to Town Square", "inspect the locked warehouse gate", "photograph the crates through the fence", "view notebook" ]
-
-      let photo = selectOption gameData 3 nightMarina.state
-      photo.reply `shouldEqual`
-        "You line up a shot through the marina fence and catch the unmarked crates in the frame.\nNew fact discovered: A nighttime photo captures unmarked crates stacked behind the marina fence."
-
-      let notebook = selectOption gameData 4 photo.state
-      let evidence = selectOption gameData 2 notebook.state
-      evidence.reply `shouldEqual`
-        "Evidence\nphoto: A nighttime photo captures unmarked crates stacked behind the marina fence."
-
-    it "story confidence updates as supporting and refuting facts are discovered" do
-      let start = initialState
-      let atSquare = selectOption gameData 2 start
-      let atMarina = selectOption gameData 2 atSquare.state
-      let talkDockWorker = selectOption gameData 2 atMarina.state
-      let discoverSupport = selectOption gameData 2 talkDockWorker.state
-
-      let leaveDockWorker = selectOption gameData 5 discoverSupport.state
-      let openNotebook = selectOption gameData 4 leaveDockWorker.state
-      let storiesAfterSupport = selectOption gameData 3 openNotebook.state
-      storiesAfterSupport.reply `shouldEqual`
-        "Stories\nThe mayor is smuggling goods through the marina (confidence: 1.0) | The dock worker is running an unauthorized side operation (confidence: 0.5) | The noise was routine maintenance (confidence: 0.5)"
-
-      let backToSquare = selectOption gameData 1 leaveDockWorker.state
-      let atMayorOffice = selectOption gameData 3 backToSquare.state
-      let talkMayor = selectOption gameData 2 atMayorOffice.state
-      let discoverRefute = selectOption gameData 2 talkMayor.state
-      let leaveMayor = selectOption gameData 4 discoverRefute.state
-      let openNotebookAgain = selectOption gameData 3 leaveMayor.state
-      let storiesAfterRefute = selectOption gameData 3 openNotebookAgain.state
-      storiesAfterRefute.reply `shouldEqual`
-        "Stories\nThe mayor is smuggling goods through the marina (confidence: 0.6956521739130436) | The dock worker is running an unauthorized side operation (confidence: 0.5) | The noise was routine maintenance (confidence: 0.0)"
+      let notebook = selectOption testGameData 3 photo.state
+      let evidence = selectOption testGameData 2 notebook.state
+      evidence.reply `shouldEqual` "Evidence\nphoto: Photo of suspicious crates."
 
     it "rejects moves between locations that are not connected" do
-      let start = initialState
-      let invalidMove = selectOption gameData 4 start
-      invalidMove.reply `shouldEqual` "Invalid option. Available options: 1. review the bed and sleep until the next shift, 2. head to Town Square, 3. view notebook"
+      let start = initialTestState
+      let invalidMove = selectOption testGameData 99 start
+      invalidMove.reply `shouldEqual` "Invalid option. Available options: 1. rest, 2. to B, 3. talk to witness, 4. get key, 5. discover support, 6. view notebook"
 
     it "text command parsing is disabled" do
-      let start = initialState
-      let result = handleTextInput gameData "exit" start
-      result.reply `shouldEqual` "Text parsing is disabled. Pick one of the available options instead: 1. review the bed and sleep until the next shift, 2. head to Town Square, 3. view notebook"
+      let start = initialTestState
+      let result = handleTextInput testGameData "exit" start
+      result.reply `shouldEqual` "Text parsing is disabled. Pick one of the available options instead: 1. rest, 2. to B, 3. talk to witness, 4. get key, 5. discover support, 6. view notebook"
