@@ -11,6 +11,9 @@ townSquareId = LocationId "town-square"
 marinaId :: LocationId
 marinaId = LocationId "marina"
 
+marinaWarehouseId :: LocationId
+marinaWarehouseId = LocationId "marina-warehouse"
+
 mayorOfficeId :: LocationId
 mayorOfficeId = LocationId "mayor-office"
 

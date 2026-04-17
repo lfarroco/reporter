@@ -33,6 +33,10 @@ newtype FactId = FactId String
 
 derive instance eqFactId :: Eq FactId
 
+newtype ItemId = ItemId String
+
+derive instance eqItemId :: Eq ItemId
+
 newtype HypothesisId = HypothesisId String
 
 derive instance eqHypothesisId :: Eq HypothesisId
@@ -65,8 +69,11 @@ data OptionAction
   | StartDialogueAction DialogueId
   | SpeakAction String
   | SpeakAndDiscoverFactAction String FactId
+  | SpeakAndGainItemAction String ItemId
   | SpeakAndAdjustTrustAction DialogueId Number String
+  | SpeakAdjustTrustAndGainItemAction DialogueId Number String ItemId
   | SpeakAdjustTrustAndDiscoverFactAction DialogueId Number String FactId
+  | UseCameraAction String FactId
   | EndDialogueAction
   | ViewNotebookAction
   | ShowPeopleNotebookAction
@@ -82,6 +89,7 @@ type PlayerOption =
 type GameData =
   { findLocation :: LocationId -> Maybe Location
   , findFact :: FactId -> Maybe Fact
+  , itemName :: ItemId -> String
   , locationOptions :: GameState -> Array PlayerOption
   , dialogueOptions :: GameState -> DialogueId -> Array PlayerOption
   , describeDialogue :: DialogueId -> String
@@ -102,6 +110,7 @@ type GameState =
   , metDialogues :: Array DialogueId
   , npcTrust :: Array NPCTrust
   , discoveredFacts :: Array FactId
+  , inventory :: Array ItemId
   }
 
 type StepResult =
@@ -118,6 +127,7 @@ createInitialState gameData startLocationId =
   , metDialogues: []
   , npcTrust: []
   , discoveredFacts: []
+  , inventory: []
   }
 
 resolveLocation :: GameData -> LocationId -> Location
@@ -193,6 +203,10 @@ addMetDialogue dialogueId metDialogues =
 addDiscoveredFact :: FactId -> Array FactId -> Array FactId
 addDiscoveredFact factId discoveredFacts =
   if elem factId discoveredFacts then discoveredFacts else discoveredFacts <> [ factId ]
+
+addItem :: ItemId -> Array ItemId -> Array ItemId
+addItem itemId inventory =
+  if elem itemId inventory then inventory else inventory <> [ itemId ]
 
 clampTrust :: Number -> Number
 clampTrust trust = max 0.0 (min 1.0 trust)
@@ -272,6 +286,19 @@ discoverFact gameData factId baseReply state =
   , reply: discoverFactReply gameData factId baseReply state
   }
 
+gainItemReply :: GameData -> ItemId -> String -> GameState -> String
+gainItemReply gameData itemId baseReply state =
+  if elem itemId state.inventory then
+    baseReply
+  else
+    baseReply <> "\nNew item acquired: " <> gameData.itemName itemId
+
+gainItem :: GameData -> ItemId -> String -> GameState -> StepResult
+gainItem gameData itemId baseReply state =
+  { state: state { inventory = addItem itemId state.inventory }
+  , reply: gainItemReply gameData itemId baseReply state
+  }
+
 applyAction :: GameData -> OptionAction -> GameState -> StepResult
 applyAction gameData action state =
   case action of
@@ -288,6 +315,7 @@ applyAction gameData action state =
               , metDialogues: state.metDialogues
               , npcTrust: state.npcTrust
               , discoveredFacts: state.discoveredFacts
+                , inventory: state.inventory
               }
           , reply: "You move to " <> destinationLocation.name <> "."
           }
@@ -326,16 +354,28 @@ applyAction gameData action state =
     SpeakAndDiscoverFactAction line factId ->
       discoverFact gameData factId line state
 
+    SpeakAndGainItemAction line itemId ->
+      gainItem gameData itemId line state
+
     SpeakAndAdjustTrustAction dialogueId delta line ->
       { state: adjustTrust dialogueId delta state
       , reply: line
       }
+
+    SpeakAdjustTrustAndGainItemAction dialogueId delta line itemId ->
+      let
+        nextState = adjustTrust dialogueId delta state
+      in
+        gainItem gameData itemId line nextState
 
     SpeakAdjustTrustAndDiscoverFactAction dialogueId delta line factId ->
       let
         nextState = adjustTrust dialogueId delta state
       in
         discoverFact gameData factId line nextState
+
+    UseCameraAction line factId ->
+      discoverFact gameData factId line state
 
     EndDialogueAction ->
       { state: state { activeDialogue = Nothing }

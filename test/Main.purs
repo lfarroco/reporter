@@ -35,7 +35,7 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       atMarina.reply `shouldEqual` "You move to Marina."
       atMarina.state.location.name `shouldEqual` "Marina"
       map _.label (currentOptions gameData atMarina.state) `shouldEqual`
-        [ "walk back to Town Square", "talk to dock worker", "view notebook" ]
+        [ "walk back to Town Square", "talk to dock worker", "inspect the locked warehouse gate", "view notebook" ]
 
     it "sleep toggles day and night in the player office" do
       let start = initialState
@@ -69,15 +69,15 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       buildTrust.reply `shouldEqual`
         "All right, maybe you're serious about this. I'll tell you what I heard if you don't burn me in print."
       map _.label (currentOptions gameData buildTrust.state) `shouldEqual`
-        [ "show your press credentials", "ask about last night", "ask about the crates", "ask about the mayor", "ask who signed for the crates", "leave conversation" ]
+        [ "show your press credentials", "ask about last night", "ask about the crates", "ask about the mayor", "ask who signed for the crates", "ask for warehouse access", "leave conversation" ]
 
       let dockWorkerAnswer = selectOption gameData 2 buildTrust.state
       dockWorkerAnswer.reply `shouldEqual`
         "After dark I heard chains drag and a truck leave with its lights off. That's not normal unloading.\nNew fact discovered: The dock worker heard chains drag and a truck leave the marina after dark with its lights off."
 
-      let leaveDockWorker = selectOption gameData 6 buildTrust.state
+      let leaveDockWorker = selectOption gameData 7 buildTrust.state
       map _.label (currentOptions gameData leaveDockWorker.state) `shouldEqual`
-        [ "walk back to Town Square", "talk to dock worker", "view notebook" ]
+        [ "walk back to Town Square", "talk to dock worker", "inspect the locked warehouse gate", "view notebook" ]
 
       let backToSquare = selectOption gameData 1 leaveDockWorker.state
       let atMayorOffice = selectOption gameData 3 backToSquare.state
@@ -125,10 +125,46 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
         "After dark I heard chains drag and a truck leave with its lights off. That's not normal unloading."
 
       let leaveDockWorker = selectOption gameData 5 duplicateFact.state
-      let openNotebook = selectOption gameData 3 leaveDockWorker.state
+      let openNotebook = selectOption gameData 4 leaveDockWorker.state
       let showEvidence = selectOption gameData 2 openNotebook.state
       showEvidence.reply `shouldEqual`
         "Evidence\ninterview: The dock worker heard chains drag and a truck leave the marina after dark with its lights off."
+
+    it "warehouse access is item gated and the camera can produce photo evidence at night" do
+      let start = initialState
+      let atSquare = selectOption gameData 2 start
+      let atMarina = selectOption gameData 2 atSquare.state
+      map _.label (currentOptions gameData atMarina.state) `shouldEqual`
+        [ "walk back to Town Square", "talk to dock worker", "inspect the locked warehouse gate", "view notebook" ]
+
+      let talkDockWorker = selectOption gameData 2 atMarina.state
+      let buildTrust = selectOption gameData 1 talkDockWorker.state
+      let getKey = selectOption gameData 6 buildTrust.state
+      getKey.reply `shouldEqual`
+        "Fine. Take this rusty key, but if anyone asks, you got it from the lock itself.\nNew item acquired: Rusty Key"
+
+      let leaveDockWorker = selectOption gameData 7 getKey.state
+      map _.label (currentOptions gameData leaveDockWorker.state) `shouldEqual`
+        [ "walk back to Town Square", "talk to dock worker", "unlock Marina Warehouse", "view notebook" ]
+
+      let enterWarehouse = selectOption gameData 3 leaveDockWorker.state
+      enterWarehouse.reply `shouldEqual` "You move to Marina Warehouse."
+      enterWarehouse.state.location.name `shouldEqual` "Marina Warehouse"
+
+      let nightStart = selectOption gameData 1 start
+      let nightSquare = selectOption gameData 2 nightStart.state
+      let nightMarina = selectOption gameData 2 nightSquare.state
+      map _.label (currentOptions gameData nightMarina.state) `shouldEqual`
+        [ "walk back to Town Square", "inspect the locked warehouse gate", "photograph the crates through the fence", "view notebook" ]
+
+      let photo = selectOption gameData 3 nightMarina.state
+      photo.reply `shouldEqual`
+        "You line up a shot through the marina fence and catch the unmarked crates in the frame.\nNew fact discovered: A nighttime photo captures unmarked crates stacked behind the marina fence."
+
+      let notebook = selectOption gameData 4 photo.state
+      let evidence = selectOption gameData 2 notebook.state
+      evidence.reply `shouldEqual`
+        "Evidence\nphoto: A nighttime photo captures unmarked crates stacked behind the marina fence."
 
     it "rejects moves between locations that are not connected" do
       let start = initialState

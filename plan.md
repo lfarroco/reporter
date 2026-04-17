@@ -109,25 +109,25 @@ Replace placeholder content with the real game world. Establish the time system.
 - A fact can only be discovered once
 - CLI shows "New fact discovered: ..." when a fact is found
 
-**3.3 Items system**
+**3.3 Items system** `[completed]`
 - Add `inventory :: Array ItemId` to `GameState`
 - 3 items: `Camera`, `RustyKey`, `PressPass`
 - Camera: starts in inventory (found in Office desk at game start)
 - RustyKey: given by Dock Worker when trust is high enough
 - PressPass: starts in inventory (you're a journalist)
 
-**3.4 Item-gated access**
+**3.4 Item-gated access** `[completed]`
 - `RustyKey` unlocks Marina Warehouse (new sub-area or a special option at Marina)
 - `PressPass` unlocks Mayor's inner office
 - `Camera` enables `UseCameraAction` at certain locations/times → generates photo facts
 
-**3.5 Camera mechanics**
+**3.5 Camera mechanics** `[completed for marina fence photo flow]`
 - `UseCameraAction` available at specific locations (Marina fence at Night, Mayor's ledger, Town Square bench)
 - Produces a photo fact with high reliability (0.9)
 - Some photos are "restricted" — if an NPC is present and witnesses it, trust decreases
 - Add camera to location options where photo opportunities exist
 
-**3.6 Tests** `[completed for fact discovery]`
+**3.6 Tests** `[completed for fact discovery, items, and camera]`
 - Fact discovery adds to state
 - Duplicate discovery is ignored
 - Item-gated areas only accessible with item

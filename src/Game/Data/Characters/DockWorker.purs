@@ -4,6 +4,7 @@ import Prelude
 
 import Game.API (GameState, OptionAction(..), PlayerOption, TimeOfDay(..))
 import Game.Data.Characters.Trust (currentTrust)
+import Game.Data.Items (rustyKeyItemId)
 import Game.Data.Ids (dockWorkerDialogueId, marinaId, townSquareId)
 import Game.Data.Facts
   ( lateNightCrateMovementFactId
@@ -37,7 +38,9 @@ dockWorkerOptions state =
 
     trustGate =
       if trust >= 0.7 then
-        [ { label: "ask who signed for the crates", action: SpeakAndDiscoverFactAction "No manifest listed a sender, but I saw the mayor's car outside the gate before dawn." mayorCarBeforeDawnFactId } ]
+        [ { label: "ask who signed for the crates", action: SpeakAndDiscoverFactAction "No manifest listed a sender, but I saw the mayor's car outside the gate before dawn." mayorCarBeforeDawnFactId }
+        , { label: "ask for warehouse access", action: SpeakAndGainItemAction "Fine. Take this rusty key, but if anyone asks, you got it from the lock itself." rustyKeyItemId }
+        ]
       else
         []
   in

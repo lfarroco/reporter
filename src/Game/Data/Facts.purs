@@ -29,6 +29,9 @@ looseWinchFactId = FactId "loose-winch"
 publicRecordsClaimFactId :: FactId
 publicRecordsClaimFactId = FactId "public-records-claim"
 
+cratesThroughFencePhotoFactId :: FactId
+cratesThroughFencePhotoFactId = FactId "crates-through-fence-photo"
+
 lateNightCrateMovementFact :: Fact
 lateNightCrateMovementFact =
   { id: lateNightCrateMovementFactId
@@ -101,6 +104,18 @@ publicRecordsClaimFact =
   , supportsOrRefutes: Neutral
   }
 
+cratesThroughFencePhotoFact :: Fact
+cratesThroughFencePhotoFact =
+  { id: cratesThroughFencePhotoFactId
+  , description: "A nighttime photo captures unmarked crates stacked behind the marina fence."
+  , factType: PhotoFact
+  , reliability: 0.9
+  , restricted: true
+  , source: "Marina Fence"
+  , relatedTo: [ marinaSmugglingHypothesisId ]
+  , supportsOrRefutes: Supports
+  }
+
 findFact :: FactId -> Maybe Fact
 findFact factId
   | factId == lateNightCrateMovementFactId = Just lateNightCrateMovementFact
@@ -109,4 +124,5 @@ findFact factId
   | factId == mayorCarBeforeDawnFactId = Just mayorCarBeforeDawnFact
   | factId == looseWinchFactId = Just looseWinchFact
   | factId == publicRecordsClaimFactId = Just publicRecordsClaimFact
+  | factId == cratesThroughFencePhotoFactId = Just cratesThroughFencePhotoFact
   | otherwise = Nothing

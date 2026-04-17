@@ -4,12 +4,14 @@ import Game.API (GameData, GameState, createInitialState)
 import Game.Data.Characters (describeDialogue, dialogueGreeting, dialogueOptions, notebookEntryForDialogue)
 import Game.Data.Facts (findFact)
 import Game.Data.Ids (playerOfficeId)
+import Game.Data.Items (cameraItemId, itemName, pressPassItemId)
 import Game.Data.Locations (findLocation, locationOptions)
 
 gameData :: GameData
 gameData =
   { findLocation
   , findFact
+  , itemName
   , locationOptions
   , dialogueOptions
   , describeDialogue
@@ -18,4 +20,6 @@ gameData =
   }
 
 initialState :: GameState
-initialState = createInitialState gameData playerOfficeId
+initialState =
+  (createInitialState gameData playerOfficeId)
+    { inventory = [ cameraItemId, pressPassItemId ] }
