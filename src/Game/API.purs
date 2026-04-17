@@ -56,6 +56,8 @@ data Support
   | Refutes
   | Neutral
 
+derive instance eqSupport :: Eq Support
+
 data StoryDimension
   = WhoDimension
   | WhatDimension
@@ -134,6 +136,13 @@ type NPCTrust =
   , trust :: Number
   }
 
+type PublishedStory =
+  { facts :: Array FactId
+  , truth :: Number
+  , coherence :: Number
+  , completeness :: Number
+  }
+
 type GameState =
   { location :: Location
   , timeOfDay :: TimeOfDay
@@ -150,7 +159,7 @@ type GameState =
   , insight :: Int
   , maxInsight :: Int
   , npcPatience :: Array { dialogueId :: DialogueId, patience :: Int }
-  , retractionPending :: Boolean
+  , dailyPublishedStories :: Array PublishedStory
   , winPending :: Boolean
   , gameOver :: Boolean
   , victoryAchieved :: Boolean
@@ -179,7 +188,7 @@ createInitialState gameData startLocationId =
   , insight: 3
   , maxInsight: 5
   , npcPatience: []
-  , retractionPending: false
+  , dailyPublishedStories: []
   , winPending: false
   , gameOver: false
   , victoryAchieved: false
@@ -405,13 +414,12 @@ applyPublishConsequences truth facts state =
         0.0
 
     withTrust = Array.foldl (\nextState dialogueId -> adjustTrust dialogueId trustDelta nextState) state sourceIds
-    withRetractionFlag =
+    withWinFlag =
       withTrust
-        { retractionPending = truth < 0.5
-        , winPending = truth >= 0.9 && completenessScore facts >= 0.8
+        { winPending = truth >= 0.9 && completenessScore facts >= 0.8
         }
   in
-    adjustCredibility credibilityDelta withRetractionFlag
+    adjustCredibility credibilityDelta withWinFlag
 
 renderNoticeBoard :: GameState -> String
 renderNoticeBoard { noticeBoard } =
@@ -637,6 +645,37 @@ completenessScore facts =
     in
       Int.toNumber (Array.length coveredDimensions) / 5.0
 
+renderDayEndReport :: GameData -> GameState -> String
+renderDayEndReport gameData state =
+  let
+    stories = state.dailyPublishedStories
+    primaryHypId = case Array.head gameData.hypotheses of
+      Just hyp -> hyp.id
+      Nothing -> HypothesisId ""
+  in
+    if Array.null stories then
+      ""
+    else
+      intercalate "\n\n"
+        (Array.mapWithIndex
+          (\idx story ->
+            "— Story " <> show (idx + 1) <> "\n"
+              <> intercalate "\n"
+                (Array.mapMaybe
+                  (\factId -> do
+                    fact <- gameData.findFact factId
+                    let
+                      isTrue = elem primaryHypId fact.relatedTo && fact.supportsOrRefutes == Supports
+                      verdict = if isTrue then "TRUE!" else "FALSE!"
+                      impact = show (Int.round (fact.reliability * 10.0))
+                    pure ("- " <> fact.description <> " | " <> verdict <> " " <> (if isTrue then "+" else "-") <> impact)
+                  )
+                  story.facts
+                )
+          )
+          stories
+        )
+
 publishStory :: GameData -> GameState -> StepResult
 publishStory gameData state =
   let
@@ -651,9 +690,15 @@ publishStory gameData state =
         truth = truthScore facts
         coherence = coherenceScore facts
         completeness = completenessScore facts
+        story = { facts: map (\fact -> fact.id) facts, truth, coherence, completeness }
         withConsequences = applyPublishConsequences truth facts state
+        withStorageState = withConsequences
+          { dailyPublishedStories = state.dailyPublishedStories <> [ story ]
+          , storyBuilderOpen = false
+          , selectedStoryFacts = []
+          }
       in
-        { state: withConsequences { storyBuilderOpen = false, selectedStoryFacts = [] }
+        { state: withStorageState
         , reply:
             "Story published.\n"
               <> "truth: " <> show truth <> "\n"
@@ -686,7 +731,7 @@ applyAction gameData action state =
               , insight: state.insight
               , maxInsight: state.maxInsight
               , npcPatience: state.npcPatience
-              , retractionPending: state.retractionPending
+              , dailyPublishedStories: state.dailyPublishedStories
               , winPending: state.winPending
               , gameOver: state.gameOver
               , victoryAchieved: state.victoryAchieved
@@ -706,38 +751,28 @@ applyAction gameData action state =
           Night -> Day
 
         nextLabel = String.toLower (describeTimeOfDay nextTimeOfDay)
-        retractionNotice = "Retraction: Yesterday's marina story has been retracted by the paper."
-        retractionTip = "Tip: Cross-check the mayor's explanation with independent evidence from the marina."
 
         afterSleep = state
           { timeOfDay = nextTimeOfDay
           , insight = min state.maxInsight (state.insight + 3)
           , npcPatience = []
+          , dailyPublishedStories = []
           }
 
-        retractionState =
-          if state.retractionPending then
-            adjustAllTrust (-0.1) (adjustCredibility (-0.3) afterSleep)
-              { retractionPending = false
-              , noticeBoard = state.noticeBoard <> [ retractionNotice ]
-              }
-          else
-            afterSleep
-
         endgameState =
-          if isAtOrBelowZero retractionState.credibility then
-            retractionState
+          if isAtOrBelowZero afterSleep.credibility then
+            afterSleep
               { credibility = 0.0
               , gameOver = true
               , winPending = false
               }
-          else if retractionState.winPending then
-            retractionState
+          else if afterSleep.winPending then
+            afterSleep
               { victoryAchieved = true
               , winPending = false
               }
           else
-            retractionState
+            afterSleep
 
         endgameLine =
           if endgameState.gameOver then
@@ -746,17 +781,18 @@ applyAction gameData action state =
             "\nYour story breaks the case wide open. Career advances!"
           else
             ""
+
+        dayReportHeader =
+          if Array.null state.dailyPublishedStories then
+            ""
+          else
+            renderDayEndReport gameData state <> "\n"
       in
         { state: endgameState
         , reply:
-            if state.retractionPending then
-              "You sleep for a while. It is now " <> nextLabel <> ".\n"
-                <> retractionNotice <> "\n"
-                <> retractionTip
-                <> endgameLine
-            else
-              "You sleep for a while. It is now " <> nextLabel <> "."
-                <> endgameLine
+            dayReportHeader
+              <> "You sleep for a while. It is now " <> nextLabel <> "."
+              <> endgameLine
         }
 
     ReadNoticeBoardAction ->

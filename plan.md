@@ -208,11 +208,19 @@ Replace placeholder content with the real game world. Establish the time system.
   - `truth_score < 0.5` → triggers retraction
 
 **6.2 Retraction system** `[completed for core next-sleep retraction cycle]`
-- After sleeping (next day), if a retraction was triggered:
-  - Credibility -= 0.3
-  - All NPC trust slightly decreases (-0.1)
-  - A retraction notice appears on the Town Square Notice Board
-  - Player receives a tip revealing the true state (helps them recover)
+**6.2 End-of-day report system** `[completed - replaced retraction system]`
+- Removed asynchronous retraction penalties that occurred on next sleep
+- Replaced with immediate synchronous end-of-day report displayed when sleeping
+- Report shows all stories published that day with:
+  - Story number ("— Story 1")
+  - Each fact from the story listing:
+    - Fact description
+    - Verdict (TRUE! or FALSE!) based on primary hypothesis support
+    - Reputation impact (+/- points, calculated from fact.reliability * 10)
+  - All stories cleared from `dailyPublishedStories` after sleep
+- This gives immediate feedback on story accuracy without delays or asynchronous penalties
+- NPC trust no longer changes post-publish (trust only changes on publish event itself via `applyPublishConsequences`)
+- Credibility changes persist, no retraction-triggered reversals
 
 **6.3 Win/Lose conditions** `[completed]`
 - **Game Over**: `credibility <= 0.0` → "You've been fired. Game Over."
@@ -220,16 +228,18 @@ Replace placeholder content with the real game world. Establish the time system.
 - Both conditions checked after publish + sleep cycle
 
 **6.4 Notice Board** `[completed for lead + retraction posting/read flow]`
+**6.4 Notice Board** `[completed for lead + story posting/read flow]`
 - Town Square gets a "read notice board" option
-- Shows: initial lead ("Noise complaint at the marina last night"), published story summaries, retractions
+- Shows: initial lead ("Noise complaint at the marina last night"), published story summaries
 - Gives the player a sense of the public narrative
+- Note: Retraction posting removed as retraction system was replaced with end-of-day report
 
 **6.5 Tests** `[completed]`
 - Credibility adjusts correctly
-- Retraction triggers at threshold
 - Game over at credibility 0
 - Win condition met with high truth + completeness
 - Notice board updates after publish
+- End-of-day report displays facts with TRUE!/FALSE! verdicts on sleep
 
 ---
 

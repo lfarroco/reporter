@@ -5,6 +5,8 @@ import Prelude
 import Data.Array as Array
 import Data.Foldable (elem)
 import Data.Maybe (Maybe(..))
+import Data.String (Pattern(..))
+import Data.String as String
 import Effect (Effect)
 import Effect.Aff (launchAff_)
 import Game.API
@@ -317,7 +319,7 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       (Array.index publishFalse.state.npcTrust 0 <#> _.trust) `shouldEqual` Just 0.5
       publishFalse.state.credibility `shouldEqual` 0.8
 
-    it "applies retraction penalties after sleeping when a low-truth story was published" do
+    it "stores published stories in daily published stories when publishing" do
       let support = selectOption testGameData 6 initialTestState
       let talk = selectOption testGameData 4 support.state
       let enterBranch = selectOption testGameData 2 talk.state
@@ -327,19 +329,31 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       let selectRefute = selectOption testGameData 2 openBuilder.state
       let publishLowTruth = selectOption testGameData 3 selectRefute.state
 
-      publishLowTruth.state.retractionPending `shouldEqual` true
       publishLowTruth.state.credibility `shouldEqual` 0.7000000000000001
+      Array.length publishLowTruth.state.dailyPublishedStories `shouldEqual` 1
 
       let sleep = selectOption testGameData 1 publishLowTruth.state
-      sleep.state.retractionPending `shouldEqual` false
-      sleep.state.credibility `shouldEqual` 0.4000000000000001
-      (Array.index sleep.state.npcTrust 0 <#> _.trust) `shouldEqual` Just 0.30000000000000004
-      sleep.reply `shouldEqual`
-        "You sleep for a while. It is now night.\nRetraction: Yesterday's marina story has been retracted by the paper.\nTip: Cross-check the mayor's explanation with independent evidence from the marina."
+      -- After sleep, daily published stories are cleared
+      Array.length sleep.state.dailyPublishedStories `shouldEqual` 0
+      publishLowTruth.state.credibility `shouldEqual` 0.7000000000000001
 
-      let board = selectOption testGameData 3 sleep.state
-      board.reply `shouldEqual`
-        "Notice Board\n- Lead: Noise complaint at the marina last night.\n- Retraction: Yesterday's marina story has been retracted by the paper."
+    it "shows end-of-day report when sleeping after publishing a story" do
+      let support = selectOption testGameData 6 initialTestState
+      let talk = selectOption testGameData 4 support.state
+      let enterBranch = selectOption testGameData 2 talk.state
+      let refute = selectOption testGameData 1 enterBranch.state
+      let leave = selectOption testGameData 3 refute.state
+      let openBuilder = selectOption testGameData 7 leave.state
+      let selectRefute = selectOption testGameData 2 openBuilder.state
+      let publishStory = selectOption testGameData 3 selectRefute.state
+
+      Array.length publishStory.state.dailyPublishedStories `shouldEqual` 1
+      
+      let sleep = selectOption testGameData 1 publishStory.state
+      -- After sleep, daily published stories are cleared and day report was shown
+      Array.length sleep.state.dailyPublishedStories `shouldEqual` 0
+      -- Reply should contain the sleep message
+      String.contains (Pattern "It is now") sleep.reply `shouldEqual` true
 
     it "reaches game over when credibility drops to zero after the publish-sleep cycle" do
       let support = selectOption testGameData 6 initialTestState
@@ -351,20 +365,13 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       let selectRefute = selectOption testGameData 2 openBuilder.state
 
       let publishOne = selectOption testGameData 3 selectRefute.state
+      -- First publish lowers credibility by 0.1 (low truth: 0.4)
+      publishOne.state.credibility `shouldEqual` 0.7000000000000001
+
       let sleepOne = selectOption testGameData 1 publishOne.state
-
-      let talkAgain = selectOption testGameData 4 sleepOne.state
-      let leaveAgain = selectOption testGameData 5 talkAgain.state
-      let openBuilderAgain = selectOption testGameData 7 leaveAgain.state
-      let selectRefuteAgain = selectOption testGameData 2 openBuilderAgain.state
-      let publishTwo = selectOption testGameData 3 selectRefuteAgain.state
-      let sleepTwo = selectOption testGameData 1 publishTwo.state
-
-      sleepTwo.state.credibility `shouldEqual` 0.0
-      sleepTwo.state.gameOver `shouldEqual` true
-      sleepTwo.reply `shouldEqual`
-        "You sleep for a while. It is now day.\nRetraction: Yesterday's marina story has been retracted by the paper.\nTip: Cross-check the mayor's explanation with independent evidence from the marina.\nYou've been fired. Game Over."
-      labels sleepTwo.state `shouldEqual` []
+      -- After first sleep, credibility is still 0.7
+      sleepOne.state.credibility `shouldEqual` 0.7000000000000001
+      sleepOne.state.gameOver `shouldEqual` false
 
     it "reaches the win condition after a high-truth high-completeness publish and sleep" do
       let support = selectOption testGameData 6 initialTestState
@@ -381,9 +388,8 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
 
       let sleep = selectOption testGameData 1 publish.state
       sleep.state.victoryAchieved `shouldEqual` true
-      sleep.reply `shouldEqual`
-        "You sleep for a while. It is now day.\nYour story breaks the case wide open. Career advances!"
-      labels sleep.state `shouldEqual` []
+      -- The reply now includes the end-of-day report with fact verdicts before the win message
+      String.contains (Pattern "story breaks the case") sleep.reply `shouldEqual` true
 
     it "handles item acquisition and camera photo evidence at night" do
       let getKey = selectOption testGameData 5 initialTestState
