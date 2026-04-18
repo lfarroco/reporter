@@ -360,45 +360,143 @@ This phase incorporates the v3.1 design amendment for daily resource pressure an
 
 ---
 
+### Phase 9 — Story-Centric Architecture Refactor
+
+Move storyline content out of character files and into per-story files so each storyline is self-contained and easy to author, edit, or remove without touching unrelated code.
+
+**9.1 Define StoryContribution types** `[pending]`
+- Add a `StoryContribution` type to `Game.Data.Types` (or a new `Game.Data.Story.Types`):
+  ```
+  type DialogueContribution =
+    { dialogueId :: DialogueId
+    , node :: Maybe String        -- Nothing = root options, Just "node-name" = specific branch
+    , options :: GameState -> Array PlayerOption
+    }
+
+  type LocationContribution =
+    { locationId :: LocationId
+    , options :: GameState -> Array PlayerOption
+    }
+
+  type StoryContribution =
+    { hypotheses :: Array Hypothesis
+    , facts :: Array Fact
+    , dialogueContributions :: Array DialogueContribution
+    , locationContributions :: Array LocationContribution
+    , noticeboardLeads :: Array String
+    }
+  ```
+- These types form the contract between story files and the compositor
+
+**9.2 Slim down character files to base personality** `[pending]`
+- Each character file keeps: dialogue record (id, name, greeting, notebookEntry), schedule, and root-level options only (show press creds, generic questions, leave)
+- Storyline-specific dialogue branches and fact-discovery actions move out in 9.4
+- Root options should include a generic hook per attached branch (e.g., `SetDialogueNodeAction "sal-kitchen"`) but the content behind that node lives in the story file
+
+**9.3 Slim down location files to base navigation** `[pending]`
+- Each location file keeps: location record and base movement/navigation options
+- Storyline-specific observation actions (e.g., sewer vent, wheelbarrow tracks, camera opportunities) move out in 9.4
+- `Locations.purs` routing keeps the same signature but base options come from location files and story options come from the compositor
+
+**9.4 Migrate storylines into per-story files** `[pending]`
+- Create `src/Game/Data/Stories/` directory
+- Create one file per storyline:
+  - `MarinaSmuggling.purs` — marina smuggling hypotheses, 7 facts, dock worker dialogue branches (marina ops, mayor involvement), mayor dialogue branches (marina, records), marina night camera action
+  - `MysterySmell.purs` — smell hypotheses, 5 facts, Sal kitchen dialogue branch, Mabel smell dialogue branch, Timmy smell tip, park sewer vent observation
+  - `GnomeTheft.purs` — gnome hypothesis, 4 facts, Mabel gnome dialogue branch, Timmy gnome dialogue branch, park pedestal/wheelbarrow/photo actions
+- Each file exports a single `StoryContribution` record
+- Hypotheses and facts move from `Hypotheses.purs` / `Facts.purs` into the story files that own them
+
+**9.5 Build the compositor** `[pending]`
+- Create `src/Game/Data/Stories.purs` (or expand `Game.Data`) with:
+  - `allStories :: Array StoryContribution` — registry of all story files
+  - `compositeDialogueOptions :: GameState -> DialogueId -> Array PlayerOption` — merges base character options with matching story dialogue contributions
+  - `compositeLocationOptions :: GameState -> Array PlayerOption` — merges base location options with matching story location contributions
+  - `allFacts :: Array Fact` and `allHypotheses :: Array Hypothesis` — collected from story records
+  - `compositeFindFact :: FactId -> Maybe Fact` — looks up across all stories
+- `Game.Data.gameData` switches to use the compositor functions
+
+**9.6 Migrate Hypotheses.purs and Facts.purs to thin aggregators** `[pending]`
+- `Hypotheses.purs` becomes: `hypotheses = allStories >>= _.hypotheses`
+- `Facts.purs` becomes: `findFact` delegates to `compositeFindFact`
+- Or remove these files entirely and let `Game.Data` use the compositor directly
+
+**9.7 Tests for compositor** `[pending]`
+- Verify that story contributions merge correctly with base options
+- Verify that dialogue nodes from different stories don't collide
+- Verify that fact/hypothesis lookup works across all stories
+- Verify existing tests still pass (no behavior change, only restructure)
+- Run `npm test --silent`
+
+**9.8 Update AGENTS.md and conventions** `[pending]`
+- Document the story-per-file convention
+- Update Repository Map section
+- Add guidance: "To add a new storyline, create a file in `Stories/`, export a `StoryContribution`, register it in `allStories`"
+
+#### Phase 9 Task Checklist
+
+- [ ] Define `StoryContribution`, `DialogueContribution`, `LocationContribution` types
+- [ ] Extract base personality options in each character file
+- [ ] Extract base navigation options in each location file
+- [ ] Create `Stories/MarinaSmuggling.purs`
+- [ ] Create `Stories/MysterySmell.purs`
+- [ ] Create `Stories/GnomeTheft.purs`
+- [ ] Build compositor in `Stories.purs`
+- [ ] Wire `Game.Data.gameData` to compositor
+- [ ] Simplify `Facts.purs` and `Hypotheses.purs` to aggregators
+- [ ] Verify all existing tests pass
+- [ ] Add compositor-specific tests
+- [ ] Update `AGENTS.md`
+
+---
+
 ## Implementation Order Summary
 
-| Step | What                                      | Key Files               |
-|------|-------------------------------------------|-------------------------|
-| 1.1  | 4 real locations + connectivity           | `Game.Data`             |
-| 1.2  | Day/Night time system                     | `Game.API`, `Game.Data` |
-| 1.3  | Tests for world + time                    | `test/Main.purs`        |
-| 2.1  | NPC type + 3 NPCs                         | `Game.API`, `Game.Data` |
-| 2.2  | Schedule-based availability               | `Game.Data`             |
-| 2.3  | Dialogue trees                            | `Game.Data`             |
-| 2.4  | NPC trust                                 | `Game.API`              |
-| 2.5  | Tests for NPCs                            | `test/Main.purs`        |
-| 3.1  | Fact type + 8–12 facts                    | `Game.API`, `Game.Data` |
-| 3.2  | Fact discovery action                     | `Game.API`              |
-| 3.3  | Items in inventory                        | `Game.API`, `Game.Data` |
-| 3.4  | Item-gated access                         | `Game.Data`             |
-| 3.5  | Camera mechanics                          | `Game.API`, `Game.Data` |
-| 3.6  | Tests for facts + items                   | `test/Main.purs`        |
-| 4.1  | Notebook 3-tab overhaul                   | `Game.API`              |
-| 4.2  | Hypothesis type + data                    | `Game.API`, `Game.Data` |
-| 4.3  | Confidence calculation                    | `Game.API`              |
-| 4.4  | Tests for notebook + hypotheses           | `test/Main.purs`        |
-| 5.1  | Story builder mode                        | `Game.API`              |
-| 5.2  | Evaluation (truth/coherence/completeness) | `Game.API`              |
-| 5.3  | Publish consequences                      | `Game.API`              |
-| 5.4  | Tests for story builder                   | `test/Main.purs`        |
-| 6.1  | Credibility meter                         | `Game.API`              |
-| 6.2  | Retraction system                         | `Game.API`, `Game.Data` |
-| 6.3  | Win/lose conditions                       | `Game.API`              |
-| 6.4  | Notice board                              | `Game.Data`             |
-| 6.5  | Tests for credibility + endgame           | `test/Main.purs`        |
-| 7.1  | Full Marina Mystery content               | `Game.Data`             |
-| 7.2  | Playtesting + tuning                      | —                       |
-| 7.3  | Edge case handling                        | `Game.API`              |
-| 8.1  | Insight Points system                     | `Game.API`, `Game.Data` |
-| 8.2  | NPC Patience system                       | `Game.API`, `Game.Data` |
-| 8.3  | Dialogue gating by reputation and trust   | `Game.API`, `Game.Data` |
-| 8.4  | Daily loop resource reset behavior        | `Game.API`, `Main`      |
-| 8.5  | Tests for resources and dialogue pressure | `test/Main.purs`        |
+| Step | What                                      | Key Files                                 |
+|------|-------------------------------------------|-------------------------------------------|
+| 1.1  | 4 real locations + connectivity           | `Game.Data`                               |
+| 1.2  | Day/Night time system                     | `Game.API`, `Game.Data`                   |
+| 1.3  | Tests for world + time                    | `test/Main.purs`                          |
+| 2.1  | NPC type + 3 NPCs                         | `Game.API`, `Game.Data`                   |
+| 2.2  | Schedule-based availability               | `Game.Data`                               |
+| 2.3  | Dialogue trees                            | `Game.Data`                               |
+| 2.4  | NPC trust                                 | `Game.API`                                |
+| 2.5  | Tests for NPCs                            | `test/Main.purs`                          |
+| 3.1  | Fact type + 8–12 facts                    | `Game.API`, `Game.Data`                   |
+| 3.2  | Fact discovery action                     | `Game.API`                                |
+| 3.3  | Items in inventory                        | `Game.API`, `Game.Data`                   |
+| 3.4  | Item-gated access                         | `Game.Data`                               |
+| 3.5  | Camera mechanics                          | `Game.API`, `Game.Data`                   |
+| 3.6  | Tests for facts + items                   | `test/Main.purs`                          |
+| 4.1  | Notebook 3-tab overhaul                   | `Game.API`                                |
+| 4.2  | Hypothesis type + data                    | `Game.API`, `Game.Data`                   |
+| 4.3  | Confidence calculation                    | `Game.API`                                |
+| 4.4  | Tests for notebook + hypotheses           | `test/Main.purs`                          |
+| 5.1  | Story builder mode                        | `Game.API`                                |
+| 5.2  | Evaluation (truth/coherence/completeness) | `Game.API`                                |
+| 5.3  | Publish consequences                      | `Game.API`                                |
+| 5.4  | Tests for story builder                   | `test/Main.purs`                          |
+| 6.1  | Credibility meter                         | `Game.API`                                |
+| 6.2  | Retraction system                         | `Game.API`, `Game.Data`                   |
+| 6.3  | Win/lose conditions                       | `Game.API`                                |
+| 6.4  | Notice board                              | `Game.Data`                               |
+| 6.5  | Tests for credibility + endgame           | `test/Main.purs`                          |
+| 7.1  | Full Marina Mystery content               | `Game.Data`                               |
+| 7.2  | Playtesting + tuning                      | —                                         |
+| 7.3  | Edge case handling                        | `Game.API`                                |
+| 8.1  | Insight Points system                     | `Game.API`, `Game.Data`                   |
+| 8.2  | NPC Patience system                       | `Game.API`, `Game.Data`                   |
+| 8.3  | Dialogue gating by reputation and trust   | `Game.API`, `Game.Data`                   |
+| 8.4  | Daily loop resource reset behavior        | `Game.API`, `Main`                        |
+| 8.5  | Tests for resources and dialogue pressure | `test/Main.purs`                          |
+| 9.1  | StoryContribution types                   | `Game.Data.Types`                         |
+| 9.2  | Slim character files to base personality  | `Game.Data.Characters/*`                  |
+| 9.3  | Slim location files to base navigation    | `Game.Data.Locations/*`                   |
+| 9.4  | Story-per-file migration                  | `Game.Data.Stories/*`                     |
+| 9.5  | Compositor                                | `Game.Data.Stories`                       |
+| 9.6  | Facts/Hypotheses become thin aggregators  | `Game.Data.Facts`, `Game.Data.Hypotheses` |
+| 9.7  | Compositor tests                          | `test/Main.purs`                          |
+| 9.8  | Update AGENTS.md and conventions          | `AGENTS.md`                               |
 
 ---
 
