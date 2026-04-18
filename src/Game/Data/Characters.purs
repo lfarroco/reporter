@@ -5,11 +5,11 @@ import Prelude
 import Data.Array as Array
 import Data.Maybe (Maybe(..))
 import Game.API (DialogueId, GameState, LocationId, PlayerOption, TimeOfDay)
-import Game.Data.Characters.DockWorker (dockWorker, dockWorkerDialogue, dockWorkerOptions)
-import Game.Data.Characters.Mabel (mabel, mabelDialogue, mabelOptions)
-import Game.Data.Characters.Mayor (mayor, mayorDialogue, mayorOptions)
-import Game.Data.Characters.Sal (sal, salDialogue, salOptions)
-import Game.Data.Characters.Timmy (timmy, timmyDialogue, timmyOptions)
+import Game.Data.Characters.DockWorker (dockWorker, dockWorkerDialogue, dockWorkerRootOptions)
+import Game.Data.Characters.Mabel (mabel, mabelDialogue, mabelRootOptions)
+import Game.Data.Characters.Mayor (mayor, mayorDialogue, mayorRootOptions)
+import Game.Data.Characters.Sal (sal, salDialogue, salRootOptions)
+import Game.Data.Characters.Timmy (timmy, timmyDialogue, timmyRootOptions)
 import Game.Data.Ids (dockWorkerDialogueId, mabelDialogueId, mayorDialogueId, salDialogueId, timmyDialogueId)
 import Game.Data.Types (Dialogue, NPC)
 
@@ -35,13 +35,13 @@ presentNpcs :: GameState -> Array NPC
 presentNpcs state =
   Array.filter (npcIsPresent state.timeOfDay state.location.id) npcs
 
-dialogueOptions :: GameState -> DialogueId -> Array PlayerOption
-dialogueOptions state dialogueId
-  | dialogueId == dockWorkerDialogueId = dockWorkerOptions state
-  | dialogueId == mayorDialogueId = mayorOptions state
-  | dialogueId == salDialogueId = salOptions state
-  | dialogueId == mabelDialogueId = mabelOptions state
-  | dialogueId == timmyDialogueId = timmyOptions state
+baseDialogueOptions :: GameState -> DialogueId -> Array PlayerOption
+baseDialogueOptions state dialogueId
+  | dialogueId == dockWorkerDialogueId = dockWorkerRootOptions state
+  | dialogueId == mayorDialogueId = mayorRootOptions state
+  | dialogueId == salDialogueId = salRootOptions state
+  | dialogueId == mabelDialogueId = mabelRootOptions state
+  | dialogueId == timmyDialogueId = timmyRootOptions state
   | otherwise = []
 
 describeDialogue :: DialogueId -> String

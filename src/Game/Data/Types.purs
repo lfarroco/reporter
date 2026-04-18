@@ -1,6 +1,7 @@
 module Game.Data.Types where
 
-import Game.API (DialogueId, LocationId, TimeOfDay)
+import Data.Maybe (Maybe)
+import Game.API (DialogueId, Fact, GameState, Hypothesis, LocationId, PlayerOption, TimeOfDay)
 
 type Dialogue =
   { id :: DialogueId
@@ -17,4 +18,23 @@ type ScheduleSlot =
 type NPC =
   { dialogue :: Dialogue
   , schedule :: Array ScheduleSlot
+  }
+
+type DialogueContribution =
+  { dialogueId :: DialogueId
+  , node :: Maybe String
+  , options :: GameState -> Array PlayerOption
+  }
+
+type LocationContribution =
+  { locationId :: LocationId
+  , options :: GameState -> Array PlayerOption
+  }
+
+type StoryContribution =
+  { hypotheses :: Array Hypothesis
+  , facts :: Array Fact
+  , dialogueContributions :: Array DialogueContribution
+  , locationContributions :: Array LocationContribution
+  , noticeboardLeads :: Array String
   }

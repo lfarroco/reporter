@@ -364,7 +364,7 @@ This phase incorporates the v3.1 design amendment for daily resource pressure an
 
 Move storyline content out of character files and into per-story files so each storyline is self-contained and easy to author, edit, or remove without touching unrelated code.
 
-**9.1 Define StoryContribution types** `[pending]`
+**9.1 Define StoryContribution types** `[completed]`
 - Add a `StoryContribution` type to `Game.Data.Types` (or a new `Game.Data.Story.Types`):
   ```
   type DialogueContribution =
@@ -388,17 +388,17 @@ Move storyline content out of character files and into per-story files so each s
   ```
 - These types form the contract between story files and the compositor
 
-**9.2 Slim down character files to base personality** `[pending]`
+**9.2 Slim down character files to base personality** `[completed]`
 - Each character file keeps: dialogue record (id, name, greeting, notebookEntry), schedule, and root-level options only (show press creds, generic questions, leave)
 - Storyline-specific dialogue branches and fact-discovery actions move out in 9.4
 - Root options should include a generic hook per attached branch (e.g., `SetDialogueNodeAction "sal-kitchen"`) but the content behind that node lives in the story file
 
-**9.3 Slim down location files to base navigation** `[pending]`
+**9.3 Slim down location files to base navigation** `[completed]`
 - Each location file keeps: location record and base movement/navigation options
 - Storyline-specific observation actions (e.g., sewer vent, wheelbarrow tracks, camera opportunities) move out in 9.4
 - `Locations.purs` routing keeps the same signature but base options come from location files and story options come from the compositor
 
-**9.4 Migrate storylines into per-story files** `[pending]`
+**9.4 Migrate storylines into per-story files** `[completed]`
 - Create `src/Game/Data/Stories/` directory
 - Create one file per storyline:
   - `MarinaSmuggling.purs` — marina smuggling hypotheses, 7 facts, dock worker dialogue branches (marina ops, mayor involvement), mayor dialogue branches (marina, records), marina night camera action
@@ -407,7 +407,7 @@ Move storyline content out of character files and into per-story files so each s
 - Each file exports a single `StoryContribution` record
 - Hypotheses and facts move from `Hypotheses.purs` / `Facts.purs` into the story files that own them
 
-**9.5 Build the compositor** `[pending]`
+**9.5 Build the compositor** `[completed]`
 - Create `src/Game/Data/Stories.purs` (or expand `Game.Data`) with:
   - `allStories :: Array StoryContribution` — registry of all story files
   - `compositeDialogueOptions :: GameState -> DialogueId -> Array PlayerOption` — merges base character options with matching story dialogue contributions
@@ -416,37 +416,37 @@ Move storyline content out of character files and into per-story files so each s
   - `compositeFindFact :: FactId -> Maybe Fact` — looks up across all stories
 - `Game.Data.gameData` switches to use the compositor functions
 
-**9.6 Migrate Hypotheses.purs and Facts.purs to thin aggregators** `[pending]`
+**9.6 Migrate Hypotheses.purs and Facts.purs to thin aggregators** `[completed]`
 - `Hypotheses.purs` becomes: `hypotheses = allStories >>= _.hypotheses`
 - `Facts.purs` becomes: `findFact` delegates to `compositeFindFact`
 - Or remove these files entirely and let `Game.Data` use the compositor directly
 
-**9.7 Tests for compositor** `[pending]`
+**9.7 Tests for compositor** `[completed]`
 - Verify that story contributions merge correctly with base options
 - Verify that dialogue nodes from different stories don't collide
 - Verify that fact/hypothesis lookup works across all stories
 - Verify existing tests still pass (no behavior change, only restructure)
 - Run `npm test --silent`
 
-**9.8 Update AGENTS.md and conventions** `[pending]`
+**9.8 Update AGENTS.md and conventions** `[completed]`
 - Document the story-per-file convention
 - Update Repository Map section
 - Add guidance: "To add a new storyline, create a file in `Stories/`, export a `StoryContribution`, register it in `allStories`"
 
 #### Phase 9 Task Checklist
 
-- [ ] Define `StoryContribution`, `DialogueContribution`, `LocationContribution` types
-- [ ] Extract base personality options in each character file
-- [ ] Extract base navigation options in each location file
-- [ ] Create `Stories/MarinaSmuggling.purs`
-- [ ] Create `Stories/MysterySmell.purs`
-- [ ] Create `Stories/GnomeTheft.purs`
-- [ ] Build compositor in `Stories.purs`
-- [ ] Wire `Game.Data.gameData` to compositor
-- [ ] Simplify `Facts.purs` and `Hypotheses.purs` to aggregators
-- [ ] Verify all existing tests pass
-- [ ] Add compositor-specific tests
-- [ ] Update `AGENTS.md`
+- [x] Define `StoryContribution`, `DialogueContribution`, `LocationContribution` types
+- [x] Extract base personality options in each character file
+- [x] Extract base navigation options in each location file
+- [x] Create `Stories/MarinaSmuggling.purs`
+- [x] Create `Stories/MysterySmell.purs`
+- [x] Create `Stories/GnomeTheft.purs`
+- [x] Build compositor in `Stories.purs`
+- [x] Wire `Game.Data.gameData` to compositor
+- [x] Simplify `Facts.purs` and `Hypotheses.purs` to aggregators
+- [x] Verify all existing tests pass
+- [x] Add compositor-specific tests
+- [x] Update `AGENTS.md`
 
 ---
 

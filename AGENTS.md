@@ -44,12 +44,14 @@ The game currently includes:
 
 - src/Game/API.purs: all state types, actions, transitions, score calculations, and most rendering text helpers
 - src/Game/Data.purs: aggregator for data providers
-- src/Game/Data/Locations.purs: location-specific options and movement affordances
-- src/Game/Data/Locations/*: individual location records
-- src/Game/Data/Characters.purs: NPC presence and dialogue routing
-- src/Game/Data/Characters/*: NPC dialogue trees and trust-gated options
-- src/Game/Data/Facts.purs: fact catalog and metadata
-- src/Game/Data/Hypotheses.purs: hypothesis catalog
+- src/Game/Data/Stories.purs: story compositor, story registry, and aggregate fact/hypothesis lookup
+- src/Game/Data/Stories/*: one file per storyline owning hypotheses, facts, dialogue branches, location contributions, and notice board leads
+- src/Game/Data/Locations.purs: base location-option routing
+- src/Game/Data/Locations/*: individual location records plus base navigation options
+- src/Game/Data/Characters.purs: NPC presence and base dialogue routing
+- src/Game/Data/Characters/*: dialogue records, schedules, and root-level conversation hooks
+- src/Game/Data/Facts.purs: thin compatibility aggregator over story-owned facts
+- src/Game/Data/Hypotheses.purs: thin compatibility aggregator over story-owned hypotheses
 - src/Game/Data/Items.purs: item IDs and names
 - test/Main.purs: scenario-level API tests using isolated fixture data
 
@@ -111,14 +113,11 @@ Prefer small, concrete updates that keep this guide aligned with current project
 
 Based on plan.md:
 
-- Phase 5.3 is completed.
-- Phase 6.1 is completed.
-- Phase 6.2 core retraction cycle is completed.
-- Phase 6.4 lead plus retraction notice board flow is completed.
-- Phase 6.5 is in progress.
-- Phase 6.3 win and lose conditions are still pending.
+- Phase 8 is completed.
+- Phase 9 is completed.
+- Story content now lives in `src/Game/Data/Stories/*` and is composed through `src/Game/Data/Stories.purs`.
 
-A good next implementation target is Phase 6.3 plus the remaining Phase 6.5 tests.
+A good next implementation target is Phase 7.2 playtesting and balancing, followed by any edge-case tuning from Phase 7.3.
 
 ## Definition of Done for a Change
 
@@ -136,3 +135,4 @@ A change is done when all of the following are true:
 - Keep text replies deterministic when possible so tests remain stable.
 - Use additive changes that preserve existing public function names unless refactor is required.
 - Avoid introducing new files unless there is clear modular benefit.
+- To add a new storyline, create a file in `src/Game/Data/Stories/`, export a `StoryContribution`, and register it in `src/Game/Data/Stories.purs`.

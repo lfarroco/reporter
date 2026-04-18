@@ -1,0 +1,189 @@
+module Game.Data.Stories.MysterySmell where
+
+import Prelude
+
+import Data.Maybe (Maybe(..))
+import Game.API (Fact, FactId(..), FactType(..), GameState, Hypothesis, HypothesisId(..), OptionAction(..), PlayerOption, StoryDimension(..), Support(..), trustGate)
+import Game.Data.Ids (mabelDialogueId, parkId, salDialogueId, timmyDialogueId)
+import Game.Data.Types (StoryContribution)
+
+mysterySmellDinerHypothesisId :: HypothesisId
+mysterySmellDinerHypothesisId = HypothesisId "mystery-smell-diner"
+
+mysterySmellSewerHypothesisId :: HypothesisId
+mysterySmellSewerHypothesisId = HypothesisId "mystery-smell-sewer"
+
+hypotheses :: Array Hypothesis
+hypotheses =
+  [ { id: mysterySmellDinerHypothesisId
+    , description: "Sal's Diner is the source of the mysterious smell"
+    }
+  , { id: mysterySmellSewerHypothesisId
+    , description: "The old sewer system is causing the mysterious odor"
+    }
+  ]
+
+smellComplaintsFactId :: FactId
+smellComplaintsFactId = FactId "smell-complaints"
+
+salGreaseTrapFactId :: FactId
+salGreaseTrapFactId = FactId "sal-grease-trap"
+
+healthInspectionPostponedFactId :: FactId
+healthInspectionPostponedFactId = FactId "health-inspection-postponed"
+
+sewerVentOpenFactId :: FactId
+sewerVentOpenFactId = FactId "sewer-vent-open"
+
+salBlamesSewerFactId :: FactId
+salBlamesSewerFactId = FactId "sal-blames-sewer"
+
+smellComplaintsFact :: Fact
+smellComplaintsFact =
+  { id: smellComplaintsFactId
+  , description: "Multiple residents have reported a persistent foul odor in the Town Square area. Mabel called it 'an assault on decency.'"
+  , factType: InterviewFact
+  , reliability: 0.7
+  , falseLead: false
+  , restricted: false
+  , source: "Mabel"
+  , sourceDialogueId: Just mabelDialogueId
+  , relatedTo: [ mysterySmellDinerHypothesisId, mysterySmellSewerHypothesisId ]
+  , dimensions: [ WhatDimension, WhereDimension ]
+  , supportsOrRefutes: Supports
+  }
+
+salGreaseTrapFact :: Fact
+salGreaseTrapFact =
+  { id: salGreaseTrapFactId
+  , description: "Sal accidentally admitted the diner's grease trap hasn't been serviced in six months. 'It's not broken, it's seasoned.'"
+  , factType: InterviewFact
+  , reliability: 0.85
+  , falseLead: false
+  , restricted: false
+  , source: "Sal"
+  , sourceDialogueId: Just salDialogueId
+  , relatedTo: [ mysterySmellDinerHypothesisId ]
+  , dimensions: [ WhatDimension, HowDimension, WhereDimension ]
+  , supportsOrRefutes: Supports
+  }
+
+healthInspectionPostponedFact :: Fact
+healthInspectionPostponedFact =
+  { id: healthInspectionPostponedFactId
+  , description: "Timmy's school newspaper source (his mom) says the diner health inspection was postponed twice."
+  , factType: InterviewFact
+  , reliability: 0.6
+  , falseLead: false
+  , restricted: false
+  , source: "Timmy"
+  , sourceDialogueId: Just timmyDialogueId
+  , relatedTo: [ mysterySmellDinerHypothesisId ]
+  , dimensions: [ WhatDimension, WhenDimension ]
+  , supportsOrRefutes: Supports
+  }
+
+sewerVentOpenFact :: Fact
+sewerVentOpenFact =
+  { id: sewerVentOpenFactId
+  , description: "An old sewer vent cover near the park was found propped open with a stick. The smell is stronger nearby."
+  , factType: ObservationFact
+  , reliability: 0.65
+  , falseLead: false
+  , restricted: false
+  , source: "Memorial Park"
+  , sourceDialogueId: Nothing
+  , relatedTo: [ mysterySmellSewerHypothesisId ]
+  , dimensions: [ WhatDimension, WhereDimension, HowDimension ]
+  , supportsOrRefutes: Supports
+  }
+
+salBlamesSewerFact :: Fact
+salBlamesSewerFact =
+  { id: salBlamesSewerFactId
+  , description: "Sal insists the smell is 'one hundred percent the old sewer system' and definitely not his kitchen."
+  , factType: InterviewFact
+  , reliability: 0.25
+  , falseLead: true
+  , restricted: false
+  , source: "Sal"
+  , sourceDialogueId: Just salDialogueId
+  , relatedTo: [ mysterySmellSewerHypothesisId, mysterySmellDinerHypothesisId ]
+  , dimensions: [ WhatDimension, HowDimension ]
+  , supportsOrRefutes: Refutes
+  }
+
+facts :: Array Fact
+facts =
+  [ smellComplaintsFact
+  , salGreaseTrapFact
+  , healthInspectionPostponedFact
+  , sewerVentOpenFact
+  , salBlamesSewerFact
+  ]
+
+mabelSmellOptions :: GameState -> Array PlayerOption
+mabelSmellOptions _ =
+  [ { label: "ask about the smell", action: SpeakAndDiscoverFactAction "The SMELL. Don't get me started. Actually, do get me started. It's been three weeks. Three weeks of breathing through my mouth. I've written fourteen letters to the council. Fourteen! It's an assault on decency is what it is." smellComplaintsFactId }
+  , { label: "ask who she thinks is responsible", action: SpeakAction "Well, I'm not one to point fingers, but have you BEEN to Sal's kitchen? I ordered the meatloaf once in 2019 and I'm still recovering. Emotionally and digestively." }
+  , { label: "back to broader questions", action: ClearDialogueNodeAction "Hmph. What else do you want to know? I know EVERYTHING that happens in this town." }
+  , { label: "leave conversation", action: EndDialogueAction }
+  ]
+
+salKitchenOptions :: GameState -> Array PlayerOption
+salKitchenOptions state =
+  [ { label: "ask about the smell", action: SpeakAndDiscoverFactAction "That smell? That is ONE HUNDRED PERCENT the old sewer system. My kitchen is spotless. Well, mostly spotless. The point is, it's the sewer." salBlamesSewerFactId }
+  ]
+    <> (if trustGate salDialogueId 0.6 state then
+        [ { label: "ask about the grease trap", action: SpeakAndDiscoverFactAction "Look, the grease trap is FINE. It's not 'broken,' it's... seasoned. Six months without service just means it's at peak flavor absorption. That's science." salGreaseTrapFactId } ]
+      else
+        [])
+    <> (if state.insight >= 2 then
+        [ { label: "press Sal on the health inspection (2 IP)", action: SpendIPAndSpeakAction 2 "The inspector came TWICE and both times I was... reorganizing the kitchen. Coincidence! These things happen when you run a tight ship. Which I do. Tightly." } ]
+      else
+        [])
+    <> [ { label: "back to broader questions", action: ClearDialogueNodeAction "Anyway! What else can I get you? Besides health code accusations?" }
+       , { label: "leave conversation", action: EndDialogueAction }
+       ]
+
+salGossipOptions :: GameState -> Array PlayerOption
+salGossipOptions _ =
+  [ { label: "ask what people are saying", action: SpeakAction "Oh, everyone's got theories. Mabel thinks it's the end of civilization. Timmy keeps trying to interview my dishwasher. The mayor hasn't eaten here in weeks, which honestly is suspicious on its own." }
+  , { label: "ask about the mayor", action: SpeakAction "The mayor? He used to come in every Tuesday for the meatloaf special. Stopped about a month ago. Said he was 'too busy.' With what, I ask you? Being mayor isn't THAT hard." }
+  , { label: "back to broader questions", action: ClearDialogueNodeAction "But what do I know? I just cook eggs." }
+  , { label: "leave conversation", action: EndDialogueAction }
+  ]
+
+timmyTipsOptions :: GameState -> Array PlayerOption
+timmyTipsOptions state =
+  (if trustGate timmyDialogueId 0.5 state then
+      [ { label: "ask about the diner health inspection", action: SpeakAndDiscoverFactAction "Okay so my source — and I can't reveal who it is but it's my mom — says the health inspector tried to visit Sal's TWICE and both times Sal said he was 'closed for renovations.' There were customers inside both times." healthInspectionPostponedFactId } ]
+    else
+      [])
+    <> [ { label: "ask about the smell", action: SpeakAction "I've been investigating the smell for my column 'Timmy's Hot Takes.' Current theory: it's either Sal's kitchen or an ancient evil awakening beneath the town. I'm leaning toward the ancient evil but my editor — that's also me — thinks it's less likely." }
+       , { label: "ask about the marina", action: SpeakAction "The marina? Oh yeah, something weird is going on there. I tried to investigate but the dock worker told me to 'go do my homework.' Which, fair, I was behind on fractions." }
+       , { label: "back to broader questions", action: ClearDialogueNodeAction "I've got more scoops if you need them. Metaphorical scoops. And also literal scoops, I have ice cream." }
+       , { label: "leave conversation", action: EndDialogueAction }
+       ]
+
+parkLocationOptions :: GameState -> Array PlayerOption
+parkLocationOptions _ =
+  [ { label: "inspect the old sewer vent", action: SpeakAndDiscoverFactAction "An old iron sewer vent near the gazebo has its cover propped open with a stick. The smell is noticeably worse here. Someone — or something — opened this recently." sewerVentOpenFactId }
+  ]
+
+storyContribution :: StoryContribution
+storyContribution =
+  { hypotheses
+  , facts
+  , dialogueContributions:
+      [ { dialogueId: mabelDialogueId, node: Just "mabel-smell", options: mabelSmellOptions }
+      , { dialogueId: salDialogueId, node: Just "sal-kitchen", options: salKitchenOptions }
+      , { dialogueId: salDialogueId, node: Just "sal-gossip", options: salGossipOptions }
+      , { dialogueId: timmyDialogueId, node: Just "timmy-tips", options: timmyTipsOptions }
+      ]
+  , locationContributions:
+      [ { locationId: parkId, options: parkLocationOptions }
+      ]
+  , noticeboardLeads:
+      [ "Lead: Residents report mysterious smell near Town Square." ]
+  }

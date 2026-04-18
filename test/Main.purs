@@ -9,6 +9,10 @@ import Data.String (Pattern(..))
 import Data.String as String
 import Effect (Effect)
 import Effect.Aff (launchAff_)
+import Game.Data as ProductionData
+import Game.Data.Facts (gnomePhotoFactId, lateNightCrateMovementFactId, sewerVentOpenFactId)
+import Game.Data.Ids (mabelDialogueId, parkId)
+import Game.Data.Stories (allHypotheses, compositeDialogueOptions, compositeFindFact, compositeLocationOptions)
 import Game.API
   ( DialogueId(..)
   , Fact
@@ -207,6 +211,12 @@ initialTestState =
 
 labels :: GameState -> Array String
 labels state = map _.label (currentOptions testGameData state)
+
+setProductionLocation :: LocationId -> GameState -> GameState
+setProductionLocation locationId state =
+  case ProductionData.gameData.findLocation locationId of
+    Just location -> state { location = location }
+    Nothing -> state
 
 main :: Effect Unit
 main = launchAff_ $ runSpec [ consoleReporter ] do
@@ -464,3 +474,39 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       let depleted = initialTestState { npcPatience = [ { dialogueId: witnessDialogueId, patience: 30 } ] }
       let slept = selectOption testGameData 1 depleted
       slept.state.npcPatience `shouldEqual` []
+
+    it "composes base and story location options in production data" do
+      let parkState = setProductionLocation parkId ProductionData.initialState
+      let productionLabels = map _.label (compositeLocationOptions parkState)
+
+      ("head back to Town Square" `elem` productionLabels) `shouldEqual` true
+      ("talk to Mabel" `elem` productionLabels) `shouldEqual` true
+      ("inspect the old sewer vent" `elem` productionLabels) `shouldEqual` true
+      ("look at the wheelbarrow tracks" `elem` productionLabels) `shouldEqual` true
+      ("photograph the empty gnome pedestals" `elem` productionLabels) `shouldEqual` true
+
+    it "keeps shared dialogue nodes isolated by story node key" do
+      let smellState = ProductionData.initialState { activeDialogue = Just mabelDialogueId, activeDialogueNode = Just "mabel-smell" }
+      let smellLabels = map _.label (compositeDialogueOptions smellState mabelDialogueId)
+      smellLabels `shouldEqual`
+        [ "ask about the smell"
+        , "ask who she thinks is responsible"
+        , "back to broader questions"
+        , "leave conversation"
+        ]
+
+      let gnomeState =
+            ProductionData.initialState
+              { activeDialogue = Just mabelDialogueId
+              , activeDialogueNode = Just "mabel-gnomes"
+              , npcTrust = [ { dialogueId: mabelDialogueId, trust: 0.7 } ]
+              }
+      let gnomeLabels = map _.label (compositeDialogueOptions gnomeState mabelDialogueId)
+      ("ask about the smell" `elem` gnomeLabels) `shouldEqual` false
+      ("ask about the missing gnomes" `elem` gnomeLabels) `shouldEqual` true
+
+    it "aggregates hypotheses and facts across all story modules" do
+      Array.length allHypotheses `shouldEqual` 6
+      (compositeFindFact lateNightCrateMovementFactId <#> _.source) `shouldEqual` Just "Dock Worker"
+      (compositeFindFact sewerVentOpenFactId <#> _.source) `shouldEqual` Just "Memorial Park"
+      (compositeFindFact gnomePhotoFactId <#> _.description) `shouldEqual` Just "A photo of the empty gnome pedestals shows fresh scrape marks and a single tiny hat left behind."
