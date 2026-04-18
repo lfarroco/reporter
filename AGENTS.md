@@ -29,15 +29,16 @@ Use this rule for almost every change:
 The game currently includes:
 
 - Day and night cycle toggled by sleep
-- Location movement with connectivity checks
-- Dialogue and NPC schedules
+- Location movement with connectivity checks (7 locations: Player Office, Town Square, Marina, Marina Warehouse, Mayor Office, Sal's Diner, Memorial Park)
+- Dialogue and NPC schedules (5 NPCs: Dock Worker, Mayor, Sal, Mabel, Timmy)
 - Trust system per NPC
-- Fact discovery and evidence tracking
+- Fact discovery and evidence tracking (16 facts across 3 storylines)
 - Inventory and item-gated areas
 - Story builder with truth, coherence, completeness
 - Publish consequences affecting trust and credibility
 - Retraction flow triggered by low-truth publish and applied on next sleep
-- Town Square notice board action with initial lead and retraction posting
+- Town Square notice board action with initial leads and retraction posting
+- Three storylines: Marina Smuggling, Mystery Smell, Gnome Theft
 
 ## Repository Map
 

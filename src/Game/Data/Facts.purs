@@ -4,8 +4,10 @@ import Prelude
 
 import Data.Maybe (Maybe(..))
 import Game.API (Fact, FactId(..), FactType(..), StoryDimension(..), Support(..))
-import Game.Data.Hypotheses (marinaSmugglingHypothesisId, routineMaintenanceHypothesisId)
-import Game.Data.Ids (dockWorkerDialogueId, mayorDialogueId)
+import Game.Data.Hypotheses (marinaSmugglingHypothesisId, routineMaintenanceHypothesisId, mysterySmellDinerHypothesisId, mysterySmellSewerHypothesisId, gnomeTheftHypothesisId)
+import Game.Data.Ids (dockWorkerDialogueId, mayorDialogueId, salDialogueId, mabelDialogueId, timmyDialogueId)
+
+-- Marina smuggling facts
 
 lateNightCrateMovementFactId :: FactId
 lateNightCrateMovementFactId = FactId "late-night-crate-movement"
@@ -27,6 +29,39 @@ publicRecordsClaimFactId = FactId "public-records-claim"
 
 cratesThroughFencePhotoFactId :: FactId
 cratesThroughFencePhotoFactId = FactId "crates-through-fence-photo"
+
+-- Mystery smell facts
+
+smellComplaintsFactId :: FactId
+smellComplaintsFactId = FactId "smell-complaints"
+
+salGreaseTrapFactId :: FactId
+salGreaseTrapFactId = FactId "sal-grease-trap"
+
+healthInspectionPostponedFactId :: FactId
+healthInspectionPostponedFactId = FactId "health-inspection-postponed"
+
+sewerVentOpenFactId :: FactId
+sewerVentOpenFactId = FactId "sewer-vent-open"
+
+salBlamesSewerFactId :: FactId
+salBlamesSewerFactId = FactId "sal-blames-sewer"
+
+-- Gnome theft facts
+
+missingGnomesFactId :: FactId
+missingGnomesFactId = FactId "missing-gnomes"
+
+wheelbarrowTracksFactId :: FactId
+wheelbarrowTracksFactId = FactId "wheelbarrow-tracks"
+
+timmySuspiciousFigureFactId :: FactId
+timmySuspiciousFigureFactId = FactId "timmy-suspicious-figure"
+
+gnomePhotoFactId :: FactId
+gnomePhotoFactId = FactId "gnome-photo"
+
+-- Marina smuggling fact records
 
 lateNightCrateMovementFact :: Fact
 lateNightCrateMovementFact =
@@ -133,6 +168,145 @@ cratesThroughFencePhotoFact =
   , supportsOrRefutes: Supports
   }
 
+-- Mystery smell fact records
+
+smellComplaintsFact :: Fact
+smellComplaintsFact =
+  { id: smellComplaintsFactId
+  , description: "Multiple residents have reported a persistent foul odor in the Town Square area. Mabel called it 'an assault on decency.'"
+  , factType: InterviewFact
+  , reliability: 0.7
+  , falseLead: false
+  , restricted: false
+  , source: "Mabel"
+  , sourceDialogueId: Just mabelDialogueId
+  , relatedTo: [ mysterySmellDinerHypothesisId, mysterySmellSewerHypothesisId ]
+  , dimensions: [ WhatDimension, WhereDimension ]
+  , supportsOrRefutes: Supports
+  }
+
+salGreaseTrapFact :: Fact
+salGreaseTrapFact =
+  { id: salGreaseTrapFactId
+  , description: "Sal accidentally admitted the diner's grease trap hasn't been serviced in six months. 'It's not broken, it's seasoned.'"
+  , factType: InterviewFact
+  , reliability: 0.85
+  , falseLead: false
+  , restricted: false
+  , source: "Sal"
+  , sourceDialogueId: Just salDialogueId
+  , relatedTo: [ mysterySmellDinerHypothesisId ]
+  , dimensions: [ WhatDimension, HowDimension, WhereDimension ]
+  , supportsOrRefutes: Supports
+  }
+
+healthInspectionPostponedFact :: Fact
+healthInspectionPostponedFact =
+  { id: healthInspectionPostponedFactId
+  , description: "Timmy's school newspaper source (his mom) says the diner health inspection was postponed twice."
+  , factType: InterviewFact
+  , reliability: 0.6
+  , falseLead: false
+  , restricted: false
+  , source: "Timmy"
+  , sourceDialogueId: Just timmyDialogueId
+  , relatedTo: [ mysterySmellDinerHypothesisId ]
+  , dimensions: [ WhatDimension, WhenDimension ]
+  , supportsOrRefutes: Supports
+  }
+
+sewerVentOpenFact :: Fact
+sewerVentOpenFact =
+  { id: sewerVentOpenFactId
+  , description: "An old sewer vent cover near the park was found propped open with a stick. The smell is stronger nearby."
+  , factType: ObservationFact
+  , reliability: 0.65
+  , falseLead: false
+  , restricted: false
+  , source: "Memorial Park"
+  , sourceDialogueId: Nothing
+  , relatedTo: [ mysterySmellSewerHypothesisId ]
+  , dimensions: [ WhatDimension, WhereDimension, HowDimension ]
+  , supportsOrRefutes: Supports
+  }
+
+salBlamesSewerFact :: Fact
+salBlamesSewerFact =
+  { id: salBlamesSewerFactId
+  , description: "Sal insists the smell is 'one hundred percent the old sewer system' and definitely not his kitchen."
+  , factType: InterviewFact
+  , reliability: 0.25
+  , falseLead: true
+  , restricted: false
+  , source: "Sal"
+  , sourceDialogueId: Just salDialogueId
+  , relatedTo: [ mysterySmellSewerHypothesisId, mysterySmellDinerHypothesisId ]
+  , dimensions: [ WhatDimension, HowDimension ]
+  , supportsOrRefutes: Refutes
+  }
+
+-- Gnome theft fact records
+
+missingGnomesFact :: Fact
+missingGnomesFact =
+  { id: missingGnomesFactId
+  , description: "Three garden gnomes vanished from Memorial Park overnight. Mabel described the scene as 'a crime against whimsy.'"
+  , factType: InterviewFact
+  , reliability: 0.8
+  , falseLead: false
+  , restricted: false
+  , source: "Mabel"
+  , sourceDialogueId: Just mabelDialogueId
+  , relatedTo: [ gnomeTheftHypothesisId ]
+  , dimensions: [ WhatDimension, WhenDimension, WhereDimension ]
+  , supportsOrRefutes: Supports
+  }
+
+wheelbarrowTracksFact :: Fact
+wheelbarrowTracksFact =
+  { id: wheelbarrowTracksFactId
+  , description: "Fresh wheelbarrow tracks lead away from the empty gnome pedestals, heading toward the marina road."
+  , factType: ObservationFact
+  , reliability: 0.75
+  , falseLead: false
+  , restricted: false
+  , source: "Memorial Park"
+  , sourceDialogueId: Nothing
+  , relatedTo: [ gnomeTheftHypothesisId ]
+  , dimensions: [ HowDimension, WhereDimension ]
+  , supportsOrRefutes: Supports
+  }
+
+timmySuspiciousFigureFact :: Fact
+timmySuspiciousFigureFact =
+  { id: timmySuspiciousFigureFactId
+  , description: "Timmy claims he saw a figure in a trenchcoat wheeling 'something lumpy' past the park at night."
+  , factType: InterviewFact
+  , reliability: 0.4
+  , falseLead: false
+  , restricted: false
+  , source: "Timmy"
+  , sourceDialogueId: Just timmyDialogueId
+  , relatedTo: [ gnomeTheftHypothesisId ]
+  , dimensions: [ WhoDimension, WhenDimension ]
+  , supportsOrRefutes: Supports
+  }
+
+gnomePhotoFact :: Fact
+gnomePhotoFact =
+  { id: gnomePhotoFactId
+  , description: "A photo of the empty gnome pedestals shows fresh scrape marks and a single tiny hat left behind."
+  , factType: PhotoFact
+  , reliability: 0.85
+  , falseLead: false
+  , restricted: false
+  , source: "Memorial Park"
+  , sourceDialogueId: Nothing
+  , relatedTo: [ gnomeTheftHypothesisId ]
+  , dimensions: [ WhatDimension, WhereDimension ]
+  , supportsOrRefutes: Supports
+  }
+
 findFact :: FactId -> Maybe Fact
 findFact factId
   | factId == lateNightCrateMovementFactId = Just lateNightCrateMovementFact
@@ -142,4 +316,13 @@ findFact factId
   | factId == looseWinchFactId = Just looseWinchFact
   | factId == publicRecordsClaimFactId = Just publicRecordsClaimFact
   | factId == cratesThroughFencePhotoFactId = Just cratesThroughFencePhotoFact
+  | factId == smellComplaintsFactId = Just smellComplaintsFact
+  | factId == salGreaseTrapFactId = Just salGreaseTrapFact
+  | factId == healthInspectionPostponedFactId = Just healthInspectionPostponedFact
+  | factId == sewerVentOpenFactId = Just sewerVentOpenFact
+  | factId == salBlamesSewerFactId = Just salBlamesSewerFact
+  | factId == missingGnomesFactId = Just missingGnomesFact
+  | factId == wheelbarrowTracksFactId = Just wheelbarrowTracksFact
+  | factId == timmySuspiciousFigureFactId = Just timmySuspiciousFigureFact
+  | factId == gnomePhotoFactId = Just gnomePhotoFact
   | otherwise = Nothing

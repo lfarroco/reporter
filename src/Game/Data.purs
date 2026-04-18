@@ -24,4 +24,10 @@ gameData =
 initialState :: GameState
 initialState =
   (createInitialState gameData playerOfficeId)
-    { inventory = [ cameraItemId, pressPassItemId ] }
+    { inventory = [ cameraItemId, pressPassItemId ]
+    , noticeBoard =
+        [ "Lead: Noise complaint at the marina last night."
+        , "Lead: Residents report mysterious smell near Town Square."
+        , "Lead: Garden gnomes reported missing from Memorial Park."
+        ]
+    }

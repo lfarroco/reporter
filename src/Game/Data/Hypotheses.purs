@@ -11,6 +11,15 @@ dockWorkerSideOperationHypothesisId = HypothesisId "dock-worker-side-operation"
 routineMaintenanceHypothesisId :: HypothesisId
 routineMaintenanceHypothesisId = HypothesisId "routine-maintenance"
 
+mysterySmellDinerHypothesisId :: HypothesisId
+mysterySmellDinerHypothesisId = HypothesisId "mystery-smell-diner"
+
+mysterySmellSewerHypothesisId :: HypothesisId
+mysterySmellSewerHypothesisId = HypothesisId "mystery-smell-sewer"
+
+gnomeTheftHypothesisId :: HypothesisId
+gnomeTheftHypothesisId = HypothesisId "gnome-theft"
+
 hypotheses :: Array Hypothesis
 hypotheses =
   [ { id: marinaSmugglingHypothesisId
@@ -21,5 +30,14 @@ hypotheses =
     }
   , { id: routineMaintenanceHypothesisId
     , description: "The noise was routine maintenance"
+    }
+  , { id: mysterySmellDinerHypothesisId
+    , description: "Sal's Diner is the source of the mysterious smell"
+    }
+  , { id: mysterySmellSewerHypothesisId
+    , description: "The old sewer system is causing the mysterious odor"
+    }
+  , { id: gnomeTheftHypothesisId
+    , description: "Someone is systematically stealing garden gnomes from the park"
     }
   ]

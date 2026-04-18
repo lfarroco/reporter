@@ -17,8 +17,23 @@ marinaWarehouseId = LocationId "marina-warehouse"
 mayorOfficeId :: LocationId
 mayorOfficeId = LocationId "mayor-office"
 
+dinerId :: LocationId
+dinerId = LocationId "diner"
+
+parkId :: LocationId
+parkId = LocationId "park"
+
 dockWorkerDialogueId :: DialogueId
 dockWorkerDialogueId = DialogueId "dock-worker"
 
 mayorDialogueId :: DialogueId
 mayorDialogueId = DialogueId "mayor"
+
+salDialogueId :: DialogueId
+salDialogueId = DialogueId "sal"
+
+mabelDialogueId :: DialogueId
+mabelDialogueId = DialogueId "mabel"
+
+timmyDialogueId :: DialogueId
+timmyDialogueId = DialogueId "timmy"

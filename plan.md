@@ -252,6 +252,17 @@ Replace placeholder content with the real game world. Establish the time system.
 - Plant 1–2 false leads that are tempting to publish
 - Ensure multiple valid paths to the truth (talk-heavy, photo-heavy, document-heavy)
 
+**7.2 Expanded world content** `[completed]`
+- Added 2 new locations: Sal's Diner (connected to Town Square), Memorial Park (connected to Town Square)
+- Added 3 new NPCs: Sal (diner owner, Day at Diner), Mabel (elderly resident, Day at Park / Night at Town Square), Timmy (kid reporter, Day at Town Square / Night at Park)
+- Added 2 new storylines with hypotheses:
+  - "The Mystery Smell" — mysterious odor plaguing Town Square; two competing hypotheses (Sal's Diner vs old sewer system)
+  - "The Great Gnome Heist" — garden gnomes disappearing from Memorial Park
+- Added 9 new facts across both storylines (5 smell-related, 4 gnome-related) including false leads
+- Each new NPC has branching dialogue trees with trust-gated options, IP pressure branches, and humorous writing
+- Park location includes environmental observation actions (examine pedestals, wheelbarrow tracks, sewer vent, photograph gnomes)
+- Notice board updated with leads for all three storylines
+
 **7.2 Playtesting in text mode**
 - Run through the game manually via CLI
 - Verify all paths lead to either win or game-over
