@@ -4,7 +4,7 @@ import Prelude
 
 import Data.Foldable (elem)
 import Data.Maybe (Maybe(..))
-import Game.API (Fact, FactId(..), FactType(..), GameState, Hypothesis, HypothesisId(..), OptionAction(..), PlayerOption, StoryDimension(..), Support(..), TimeOfDay(..), credibilityGate, trustGate)
+import Game.API (Lead, LeadId(..), LeadType(..), GameState, Hypothesis, HypothesisId(..), OptionAction(..), PlayerOption, StoryDimension(..), Support(..), TimeOfDay(..), credibilityGate, trustGate)
 import Game.Data.Ids (dockWorkerDialogueId, marinaId, mayorDialogueId)
 import Game.Data.Items (cameraItemId, rustyKeyItemId)
 import Game.Data.Types (StoryContribution)
@@ -31,32 +31,32 @@ hypotheses =
     }
   ]
 
-lateNightCrateMovementFactId :: FactId
-lateNightCrateMovementFactId = FactId "late-night-crate-movement"
+lateNightCrateMovementLeadId :: LeadId
+lateNightCrateMovementLeadId = LeadId "late-night-crate-movement"
 
-unmarkedCratesFactId :: FactId
-unmarkedCratesFactId = FactId "unmarked-crates"
+unmarkedCratesLeadId :: LeadId
+unmarkedCratesLeadId = LeadId "unmarked-crates"
 
-mayorInspectsGateFactId :: FactId
-mayorInspectsGateFactId = FactId "mayor-inspects-gate"
+mayorInspectsGateLeadId :: LeadId
+mayorInspectsGateLeadId = LeadId "mayor-inspects-gate"
 
-mayorCarBeforeDawnFactId :: FactId
-mayorCarBeforeDawnFactId = FactId "mayor-car-before-dawn"
+mayorCarBeforeDawnLeadId :: LeadId
+mayorCarBeforeDawnLeadId = LeadId "mayor-car-before-dawn"
 
-looseWinchFactId :: FactId
-looseWinchFactId = FactId "loose-winch"
+looseWinchLeadId :: LeadId
+looseWinchLeadId = LeadId "loose-winch"
 
-publicRecordsClaimFactId :: FactId
-publicRecordsClaimFactId = FactId "public-records-claim"
+publicRecordsClaimLeadId :: LeadId
+publicRecordsClaimLeadId = LeadId "public-records-claim"
 
-cratesThroughFencePhotoFactId :: FactId
-cratesThroughFencePhotoFactId = FactId "crates-through-fence-photo"
+cratesThroughFencePhotoLeadId :: LeadId
+cratesThroughFencePhotoLeadId = LeadId "crates-through-fence-photo"
 
-lateNightCrateMovementFact :: Fact
-lateNightCrateMovementFact =
-  { id: lateNightCrateMovementFactId
+lateNightCrateMovementLead :: Lead
+lateNightCrateMovementLead =
+  { id: lateNightCrateMovementLeadId
   , description: "The dock worker heard chains drag and a truck leave the marina after dark with its lights off."
-  , factType: InterviewFact
+  , leadType: InterviewLead
   , reliability: 0.8
   , falseLead: false
   , restricted: false
@@ -64,14 +64,14 @@ lateNightCrateMovementFact =
   , sourceDialogueId: Just dockWorkerDialogueId
   , relatedTo: [ marinaSmugglingHypothesisId ]
   , dimensions: [ WhoDimension, WhatDimension, WhenDimension, WhereDimension ]
-  , supportsOrRefutes: Supports
+  , supportsOrContradicts: Supports
   }
 
-unmarkedCratesFact :: Fact
-unmarkedCratesFact =
-  { id: unmarkedCratesFactId
+unmarkedCratesLead :: Lead
+unmarkedCratesLead =
+  { id: unmarkedCratesLeadId
   , description: "Unmarked crates arrived at the marina, and workers were told not to ask who signed for them."
-  , factType: InterviewFact
+  , leadType: InterviewLead
   , reliability: 0.75
   , falseLead: false
   , restricted: false
@@ -79,14 +79,14 @@ unmarkedCratesFact =
   , sourceDialogueId: Just dockWorkerDialogueId
   , relatedTo: [ marinaSmugglingHypothesisId ]
   , dimensions: [ WhatDimension, WhereDimension ]
-  , supportsOrRefutes: Supports
+  , supportsOrContradicts: Supports
   }
 
-mayorInspectsGateFact :: Fact
-mayorInspectsGateFact =
-  { id: mayorInspectsGateFactId
+mayorInspectsGateLead :: Lead
+mayorInspectsGateLead =
+  { id: mayorInspectsGateLeadId
   , description: "The mayor has been inspecting the marina gate more often than usual."
-  , factType: InterviewFact
+  , leadType: InterviewLead
   , reliability: 0.7
   , falseLead: false
   , restricted: false
@@ -94,14 +94,14 @@ mayorInspectsGateFact =
   , sourceDialogueId: Just dockWorkerDialogueId
   , relatedTo: [ marinaSmugglingHypothesisId ]
   , dimensions: [ WhoDimension, WhatDimension, WhereDimension ]
-  , supportsOrRefutes: Supports
+  , supportsOrContradicts: Supports
   }
 
-mayorCarBeforeDawnFact :: Fact
-mayorCarBeforeDawnFact =
-  { id: mayorCarBeforeDawnFactId
+mayorCarBeforeDawnLead :: Lead
+mayorCarBeforeDawnLead =
+  { id: mayorCarBeforeDawnLeadId
   , description: "The dock worker saw the mayor's car outside the gate before dawn, near the unmarked crates."
-  , factType: InterviewFact
+  , leadType: InterviewLead
   , reliability: 0.85
   , falseLead: false
   , restricted: false
@@ -109,14 +109,14 @@ mayorCarBeforeDawnFact =
   , sourceDialogueId: Just dockWorkerDialogueId
   , relatedTo: [ marinaSmugglingHypothesisId ]
   , dimensions: [ WhoDimension, WhenDimension, WhereDimension ]
-  , supportsOrRefutes: Supports
+  , supportsOrContradicts: Supports
   }
 
-looseWinchFact :: Fact
-looseWinchFact =
-  { id: looseWinchFactId
+looseWinchLead :: Lead
+looseWinchLead =
+  { id: looseWinchLeadId
   , description: "The mayor claims the marina noise complaint came from a loose winch."
-  , factType: InterviewFact
+  , leadType: InterviewLead
   , reliability: 0.35
   , falseLead: true
   , restricted: false
@@ -124,14 +124,14 @@ looseWinchFact =
   , sourceDialogueId: Just mayorDialogueId
   , relatedTo: [ routineMaintenanceHypothesisId, marinaSmugglingHypothesisId ]
   , dimensions: [ WhatDimension, HowDimension ]
-  , supportsOrRefutes: Refutes
+  , supportsOrContradicts: Refutes
   }
 
-publicRecordsClaimFact :: Fact
-publicRecordsClaimFact =
-  { id: publicRecordsClaimFactId
+publicRecordsClaimLead :: Lead
+publicRecordsClaimLead =
+  { id: publicRecordsClaimLeadId
   , description: "The mayor insists the office records are orderly and available through the proper channel."
-  , factType: InterviewFact
+  , leadType: InterviewLead
   , reliability: 0.5
   , falseLead: false
   , restricted: false
@@ -139,14 +139,14 @@ publicRecordsClaimFact =
   , sourceDialogueId: Just mayorDialogueId
   , relatedTo: [ marinaSmugglingHypothesisId ]
   , dimensions: [ WhoDimension, HowDimension ]
-  , supportsOrRefutes: Neutral
+  , supportsOrContradicts: Neutral
   }
 
-cratesThroughFencePhotoFact :: Fact
-cratesThroughFencePhotoFact =
-  { id: cratesThroughFencePhotoFactId
+cratesThroughFencePhotoLead :: Lead
+cratesThroughFencePhotoLead =
+  { id: cratesThroughFencePhotoLeadId
   , description: "A nighttime photo captures unmarked crates stacked behind the marina fence."
-  , factType: PhotoFact
+  , leadType: PhotoLead
   , reliability: 0.9
   , falseLead: false
   , restricted: true
@@ -154,24 +154,24 @@ cratesThroughFencePhotoFact =
   , sourceDialogueId: Nothing
   , relatedTo: [ marinaSmugglingHypothesisId ]
   , dimensions: [ WhatDimension, WhenDimension, WhereDimension ]
-  , supportsOrRefutes: Supports
+  , supportsOrContradicts: Supports
   }
 
-facts :: Array Fact
-facts =
-  [ lateNightCrateMovementFact
-  , unmarkedCratesFact
-  , mayorInspectsGateFact
-  , mayorCarBeforeDawnFact
-  , looseWinchFact
-  , publicRecordsClaimFact
-  , cratesThroughFencePhotoFact
+leads :: Array Lead
+leads =
+  [ lateNightCrateMovementLead
+  , unmarkedCratesLead
+  , mayorInspectsGateLead
+  , mayorCarBeforeDawnLead
+  , looseWinchLead
+  , publicRecordsClaimLead
+  , cratesThroughFencePhotoLead
   ]
 
 dockWorkerMarinaOptions :: GameState -> Array PlayerOption
 dockWorkerMarinaOptions state =
-  [ { label: "ask about last night", action: SpeakAndDiscoverFactAction "After dark I heard chains drag and a truck leave with its lights off. That's not normal unloading." lateNightCrateMovementFactId }
-  , { label: "ask about the crates", action: SpeakAndDiscoverFactAction "The crates showed up with no shipping marks. Everyone was told not to ask who signed for them." unmarkedCratesFactId }
+  [ { label: "ask about last night", action: SpeakAndDiscoverLeadAction "After dark I heard chains drag and a truck leave with its lights off. That's not normal unloading." lateNightCrateMovementLeadId }
+  , { label: "ask about the crates", action: SpeakAndDiscoverLeadAction "The crates showed up with no shipping marks. Everyone was told not to ask who signed for them." unmarkedCratesLeadId }
   ]
     <> (if state.insight >= 2 then
         [ { label: "push for the truck route (2 IP)", action: SpendIPAndSpeakAction 2 "Fine, fine. The truck took the coast road — not the highway. That's all I'll say." } ]
@@ -183,10 +183,10 @@ dockWorkerMarinaOptions state =
 
 dockWorkerMayorOptions :: GameState -> Array PlayerOption
 dockWorkerMayorOptions state =
-  [ { label: "ask about the mayor", action: SpeakAndDiscoverFactAction "The mayor started visiting the gate more often this week. He never used to care about dock work." mayorInspectsGateFactId }
+  [ { label: "ask about the mayor", action: SpeakAndDiscoverLeadAction "The mayor started visiting the gate more often this week. He never used to care about dock work." mayorInspectsGateLeadId }
   ]
     <> (if trustGate dockWorkerDialogueId 0.7 state then
-        [ { label: "ask who signed for the crates", action: SpeakAndDiscoverFactAction "No manifest listed a sender, but I saw the mayor's car outside the gate before dawn." mayorCarBeforeDawnFactId }
+        [ { label: "ask who signed for the crates", action: SpeakAndDiscoverLeadAction "No manifest listed a sender, but I saw the mayor's car outside the gate before dawn." mayorCarBeforeDawnLeadId }
         , { label: "ask for warehouse access", action: SpeakAndGainItemAction "Fine. Take this rusty key, but if anyone asks, you got it from the lock itself." rustyKeyItemId }
         ]
       else
@@ -198,7 +198,7 @@ dockWorkerMayorOptions state =
 mayorMarinaOptions :: GameState -> Array PlayerOption
 mayorMarinaOptions state =
   [ { label: "ask about the marina", action: SpeakAction "Routine inspections keep this town solvent. That is the only story there." }
-  , { label: "ask about the noise complaint", action: SpeakAndDiscoverFactAction "A loose winch, nothing more. I would hate to see gossip dressed up as reporting." looseWinchFactId }
+  , { label: "ask about the noise complaint", action: SpeakAndDiscoverLeadAction "A loose winch, nothing more. I would hate to see gossip dressed up as reporting." looseWinchLeadId }
   ]
     <> (if credibilityGate 0.7 state then
         [ { label: "cite your published record", action: SpeakAndAdjustTrustAction mayorDialogueId 0.15 "Impressive record. I'll admit the winch story may have been... an oversimplification." } ]
@@ -210,7 +210,7 @@ mayorMarinaOptions state =
 
 mayorRecordsOptions :: GameState -> Array PlayerOption
 mayorRecordsOptions _ =
-  [ { label: "ask about public records", action: SpeakAndDiscoverFactAction "My office keeps orderly books. If you need a statement, ask through the proper channel." publicRecordsClaimFactId }
+  [ { label: "ask about public records", action: SpeakAndDiscoverLeadAction "My office keeps orderly books. If you need a statement, ask through the proper channel." publicRecordsClaimLeadId }
   , { label: "press for immediate access", action: SpeakAction "You can file a formal request. My office does not run on rumors." }
   , { label: "back to broader questions", action: ClearDialogueNodeAction "Very well. Continue." }
   , { label: "leave conversation", action: EndDialogueAction }
@@ -219,7 +219,7 @@ mayorRecordsOptions _ =
 marinaLocationOptions :: GameState -> Array PlayerOption
 marinaLocationOptions state =
   if state.timeOfDay == Night && cameraItemId `elem` state.inventory then
-    [ { label: "photograph the crates through the fence", action: UseCameraAction "You line up a shot through the marina fence and catch the unmarked crates in the frame." cratesThroughFencePhotoFactId } ]
+    [ { label: "photograph the crates through the fence", action: UseCameraAction "You line up a shot through the marina fence and catch the unmarked crates in the frame." cratesThroughFencePhotoLeadId } ]
   else
     []
 
@@ -238,7 +238,7 @@ mayorRootOptions _ =
 storyContribution :: StoryContribution
 storyContribution =
   { hypotheses
-  , facts
+  , leads
   , dialogueContributions:
       [ { dialogueId: dockWorkerDialogueId, node: Just "dockworker-marina", options: dockWorkerMarinaOptions }
       , { dialogueId: dockWorkerDialogueId, node: Just "dockworker-mayor", options: dockWorkerMayorOptions }

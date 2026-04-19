@@ -32,7 +32,7 @@ The game currently includes:
 - Location movement with connectivity checks (7 locations: Player Office, Town Square, Marina, Marina Warehouse, Mayor Office, Sal's Diner, Memorial Park)
 - Dialogue and NPC schedules (5 NPCs: Dock Worker, Mayor, Sal, Mabel, Timmy)
 - Trust system per NPC
-- Fact discovery and evidence tracking (16 facts across 3 storylines)
+- Lead discovery and evidence tracking (16 leads across 3 storylines)
 - Inventory and item-gated areas
 - Story builder with truth, coherence, completeness
 - Publish consequences affecting trust and credibility
@@ -44,13 +44,13 @@ The game currently includes:
 
 - src/Game/API.purs: all state types, actions, transitions, score calculations, and most rendering text helpers
 - src/Game/Data.purs: aggregator for data providers
-- src/Game/Data/Stories.purs: story compositor, story registry, and aggregate fact/hypothesis lookup
-- src/Game/Data/Stories/*: one file per storyline owning hypotheses, facts, dialogue branches, location contributions, and notice board leads
+- src/Game/Data/Stories.purs: story compositor, story registry, and aggregate leads/hypothesis lookup
+- src/Game/Data/Stories/*: one file per storyline owning hypotheses, leads, dialogue branches, location contributions, and notice board leads
 - src/Game/Data/Locations.purs: base location-option routing
 - src/Game/Data/Locations/*: individual location records plus base navigation options
 - src/Game/Data/Characters.purs: NPC presence and base dialogue routing
 - src/Game/Data/Characters/*: dialogue records, schedules, and root-level conversation hooks
-- src/Game/Data/Facts.purs: thin compatibility aggregator over story-owned facts
+- src/Game/Data/Leads.purs: thin compatibility aggregator over story-owned leads
 - src/Game/Data/Hypotheses.purs: thin compatibility aggregator over story-owned hypotheses
 - src/Game/Data/Items.purs: item IDs and names
 - test/Main.purs: scenario-level API tests using isolated fixture data

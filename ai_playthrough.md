@@ -20,7 +20,7 @@ I successfully played through a complete investigation session as an investigati
 
 ### 2. **Evidence and Story Building System**
 - The notebook (people/evidence/stories) was excellent for tracking investigation progress
-- Selecting facts for stories felt rewarding and gave players agency
+- Selecting leads for stories felt rewarding and gave players agency
 - The confidence scoring system (1.0 for the winning story) clearly indicated story quality
 
 ### 3. **Multi-Dimensional Scoring System**
@@ -144,7 +144,7 @@ Note: the retraction system was replaced with the "end of the day report"
 - Makes testing and modification straightforward
 
 ### 2. **Modular Data Organization**
-- Characters, locations, facts, hypotheses are cleanly separated
+- Characters, locations, leads, hypotheses are cleanly separated
 - Adding new NPCs or locations is clearly straightforward
 - Content doesn't bleed into the engine logic
 

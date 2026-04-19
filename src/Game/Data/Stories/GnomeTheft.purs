@@ -4,7 +4,7 @@ import Prelude
 
 import Data.Foldable (elem)
 import Data.Maybe (Maybe(..))
-import Game.API (Fact, FactId(..), FactType(..), GameState, Hypothesis, HypothesisId(..), OptionAction(..), PlayerOption, StoryDimension(..), Support(..), trustGate)
+import Game.API (Lead, LeadId(..), LeadType(..), GameState, Hypothesis, HypothesisId(..), OptionAction(..), PlayerOption, StoryDimension(..), Support(..), trustGate)
 import Game.Data.Ids (mabelDialogueId, parkId, timmyDialogueId)
 import Game.Data.Items (cameraItemId)
 import Game.Data.Types (StoryContribution)
@@ -19,23 +19,23 @@ hypotheses =
     }
   ]
 
-missingGnomesFactId :: FactId
-missingGnomesFactId = FactId "missing-gnomes"
+missingGnomesLeadId :: LeadId
+missingGnomesLeadId = LeadId "missing-gnomes"
 
-wheelbarrowTracksFactId :: FactId
-wheelbarrowTracksFactId = FactId "wheelbarrow-tracks"
+wheelbarrowTracksLeadId :: LeadId
+wheelbarrowTracksLeadId = LeadId "wheelbarrow-tracks"
 
-timmySuspiciousFigureFactId :: FactId
-timmySuspiciousFigureFactId = FactId "timmy-suspicious-figure"
+timmySuspiciousFigureLeadId :: LeadId
+timmySuspiciousFigureLeadId = LeadId "timmy-suspicious-figure"
 
-gnomePhotoFactId :: FactId
-gnomePhotoFactId = FactId "gnome-photo"
+gnomePhotoLeadId :: LeadId
+gnomePhotoLeadId = LeadId "gnome-photo"
 
-missingGnomesFact :: Fact
-missingGnomesFact =
-  { id: missingGnomesFactId
+missingGnomesLead :: Lead
+missingGnomesLead =
+  { id: missingGnomesLeadId
   , description: "Three garden gnomes vanished from Memorial Park overnight. Mabel described the scene as 'a crime against whimsy.'"
-  , factType: InterviewFact
+  , leadType: InterviewLead
   , reliability: 0.8
   , falseLead: false
   , restricted: false
@@ -43,14 +43,14 @@ missingGnomesFact =
   , sourceDialogueId: Just mabelDialogueId
   , relatedTo: [ gnomeTheftHypothesisId ]
   , dimensions: [ WhatDimension, WhenDimension, WhereDimension ]
-  , supportsOrRefutes: Supports
+  , supportsOrContradicts: Supports
   }
 
-wheelbarrowTracksFact :: Fact
-wheelbarrowTracksFact =
-  { id: wheelbarrowTracksFactId
+wheelbarrowTracksLead :: Lead
+wheelbarrowTracksLead =
+  { id: wheelbarrowTracksLeadId
   , description: "Fresh wheelbarrow tracks lead away from the empty gnome pedestals, heading toward the marina road."
-  , factType: ObservationFact
+  , leadType: ObservationLead
   , reliability: 0.75
   , falseLead: false
   , restricted: false
@@ -58,14 +58,14 @@ wheelbarrowTracksFact =
   , sourceDialogueId: Nothing
   , relatedTo: [ gnomeTheftHypothesisId ]
   , dimensions: [ HowDimension, WhereDimension ]
-  , supportsOrRefutes: Supports
+  , supportsOrContradicts: Supports
   }
 
-timmySuspiciousFigureFact :: Fact
-timmySuspiciousFigureFact =
-  { id: timmySuspiciousFigureFactId
+timmySuspiciousFigureLead :: Lead
+timmySuspiciousFigureLead =
+  { id: timmySuspiciousFigureLeadId
   , description: "Timmy claims he saw a figure in a trenchcoat wheeling 'something lumpy' past the park at night."
-  , factType: InterviewFact
+  , leadType: InterviewLead
   , reliability: 0.4
   , falseLead: false
   , restricted: false
@@ -73,14 +73,14 @@ timmySuspiciousFigureFact =
   , sourceDialogueId: Just timmyDialogueId
   , relatedTo: [ gnomeTheftHypothesisId ]
   , dimensions: [ WhoDimension, WhenDimension ]
-  , supportsOrRefutes: Supports
+  , supportsOrContradicts: Supports
   }
 
-gnomePhotoFact :: Fact
-gnomePhotoFact =
-  { id: gnomePhotoFactId
+gnomePhotoLead :: Lead
+gnomePhotoLead =
+  { id: gnomePhotoLeadId
   , description: "A photo of the empty gnome pedestals shows fresh scrape marks and a single tiny hat left behind."
-  , factType: PhotoFact
+  , leadType: PhotoLead
   , reliability: 0.85
   , falseLead: false
   , restricted: false
@@ -88,21 +88,21 @@ gnomePhotoFact =
   , sourceDialogueId: Nothing
   , relatedTo: [ gnomeTheftHypothesisId ]
   , dimensions: [ WhatDimension, WhereDimension ]
-  , supportsOrRefutes: Supports
+  , supportsOrContradicts: Supports
   }
 
-facts :: Array Fact
-facts =
-  [ missingGnomesFact
-  , wheelbarrowTracksFact
-  , timmySuspiciousFigureFact
-  , gnomePhotoFact
+leads :: Array Lead
+leads =
+  [ missingGnomesLead
+  , wheelbarrowTracksLead
+  , timmySuspiciousFigureLead
+  , gnomePhotoLead
   ]
 
 mabelGnomesOptions :: GameState -> Array PlayerOption
 mabelGnomesOptions state =
   (if trustGate mabelDialogueId 0.6 state then
-      [ { label: "ask about the missing gnomes", action: SpeakAndDiscoverFactAction "Three gnomes. GONE. Gerald, Beatrice, and Little Felipe. They were the heart and soul of this park. I've filed a police report, but Officer Dan just laughed. LAUGHED. This is a crime against whimsy and I will NOT rest until justice is served." missingGnomesFactId } ]
+      [ { label: "ask about the missing gnomes", action: SpeakAndDiscoverLeadAction "Three gnomes. GONE. Gerald, Beatrice, and Little Felipe. They were the heart and soul of this park. I've filed a police report, but Officer Dan just laughed. LAUGHED. This is a crime against whimsy and I will NOT rest until justice is served." missingGnomesLeadId } ]
     else
       [])
     <> [ { label: "ask about the park", action: SpeakAction "This park used to be the jewel of the community. Now look at it. Empty pedestals everywhere. It's like a tiny crime scene. A TINY crime scene!" }
@@ -113,7 +113,7 @@ mabelGnomesOptions state =
 
 timmyGnomesOptions :: GameState -> Array PlayerOption
 timmyGnomesOptions _ =
-  [ { label: "ask what he saw at the park", action: SpeakAndDiscoverFactAction "Okay so I was doing late-night surveillance — my mom thinks I'm at astronomy club — and I SAW someone. Trenchcoat. Wheelbarrow. Something lumpy in it. I couldn't see their face but they were definitely up to something. My journalistic instincts were TINGLING." timmySuspiciousFigureFactId }
+  [ { label: "ask what he saw at the park", action: SpeakAndDiscoverLeadAction "Okay so I was doing late-night surveillance — my mom thinks I'm at astronomy club — and I SAW someone. Trenchcoat. Wheelbarrow. Something lumpy in it. I couldn't see their face but they were definitely up to something. My journalistic instincts were TINGLING." timmySuspiciousFigureLeadId }
   , { label: "ask about his investigation", action: SpeakAction "I've been building a case. I call it 'Operation: Gnome Alone.' I have a suspect board in my room with yarn connecting things. My mom says it's 'concerning' but she doesn't understand investigative journalism." }
   , { label: "back to broader questions", action: ClearDialogueNodeAction "The gnome story is going to be HUGE. Front page of the Gazette for sure." }
   , { label: "leave conversation", action: EndDialogueAction }
@@ -122,10 +122,10 @@ timmyGnomesOptions _ =
 parkLocationOptions :: GameState -> Array PlayerOption
 parkLocationOptions state =
   [ { label: "examine the empty gnome pedestals", action: SpeakAction "Three stone pedestals sit in a row. Each has a clean outline where a gnome once stood, surrounded by a thin ring of undisturbed moss. Whoever took them was surprisingly careful — or had a lot of practice." }
-  , { label: "look at the wheelbarrow tracks", action: SpeakAndDiscoverFactAction "Fresh tracks cut through the grass, leading from the empty pedestals toward the marina road. The ruts are deep — whatever was in that wheelbarrow was heavier than it looked." wheelbarrowTracksFactId }
+  , { label: "look at the wheelbarrow tracks", action: SpeakAndDiscoverLeadAction "Fresh tracks cut through the grass, leading from the empty pedestals toward the marina road. The ruts are deep — whatever was in that wheelbarrow was heavier than it looked." wheelbarrowTracksLeadId }
   ]
     <> (if cameraItemId `elem` state.inventory then
-        [ { label: "photograph the empty gnome pedestals", action: UseCameraAction "You snap a photo of the empty pedestals. The scrape marks and a single tiny gnome hat left behind tell a sad, absurd story." gnomePhotoFactId } ]
+        [ { label: "photograph the empty gnome pedestals", action: UseCameraAction "You snap a photo of the empty pedestals. The scrape marks and a single tiny gnome hat left behind tell a sad, absurd story." gnomePhotoLeadId } ]
       else
         [])
 
@@ -142,7 +142,7 @@ timmyRootOptions _ =
 storyContribution :: StoryContribution
 storyContribution =
   { hypotheses
-  , facts
+  , leads
   , dialogueContributions:
       [ { dialogueId: mabelDialogueId, node: Just "mabel-gnomes", options: mabelGnomesOptions }
       , { dialogueId: timmyDialogueId, node: Just "timmy-gnomes", options: timmyGnomesOptions }

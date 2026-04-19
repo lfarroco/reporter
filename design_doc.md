@@ -24,13 +24,13 @@ All discoveries are recorded in your Notebook.
 
 Build Understanding
 
-Facts automatically update hypothesis confidence.
+Leads automatically update hypothesis confidence.
 
 The player sees which theories are gaining or losing support in the Theories tab.
 
 Compose Story
 
-Return to your Office, sit at the typewriter, and select 2–4 facts to publish.
+Return to your Office, sit at the typewriter, and select 2–4 leads to publish.
 
 Optionally aim for Completeness (covering Who/What/When/Where/How) for extra rewards.
 
@@ -49,7 +49,7 @@ Credibility reaches zero → fired (Game Over).
 Successfully uncover the truth → career advances (Win state).
 
 3. Core Systems (Abridged)
-(See v2 for full details on Fact, Hypothesis, Notebook, and Evaluation systems. Only changes and additions are detailed below.)
+(See v2 for full details on Lead, Hypothesis, Notebook, and Evaluation systems. Only changes and additions are detailed below.)
 
 3.1 Camera Item
 Item Name: Reporter's Camera
@@ -60,7 +60,7 @@ Usage: Press the Action button while facing an interesting scene.
 
 Result:
 
-A new Fact is generated (Type: photo).
+A new Lead is generated (Type: photo).
 
 Reliability is high (0.9), but the photo may carry a "Restricted" tag if taken in a private area (e.g., peeking through the marina fence at night).
 

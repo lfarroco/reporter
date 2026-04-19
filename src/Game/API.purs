@@ -33,9 +33,9 @@ derive instance eqDialogueId :: Eq DialogueId
 instance showDialogueId :: Show DialogueId where
   show (DialogueId id) = "DialogueId(" <> id <> ")"
 
-newtype FactId = FactId String
+newtype LeadId = LeadId String
 
-derive instance eqFactId :: Eq FactId
+derive instance eqLeadId :: Eq LeadId
 
 newtype ItemId = ItemId String
 
@@ -45,11 +45,11 @@ newtype HypothesisId = HypothesisId String
 
 derive instance eqHypothesisId :: Eq HypothesisId
 
-data FactType
-  = InterviewFact
-  | ObservationFact
-  | PhotoFact
-  | DocumentFact
+data LeadType
+  = InterviewLead
+  | ObservationLead
+  | PhotoLead
+  | DocumentLead
 
 data Support
   = Supports
@@ -67,10 +67,10 @@ data StoryDimension
 
 derive instance eqStoryDimension :: Eq StoryDimension
 
-type Fact =
-  { id :: FactId
+type Lead =
+  { id :: LeadId
   , description :: String
-  , factType :: FactType
+  , leadType :: LeadType
   , reliability :: Number
   , falseLead :: Boolean
   , restricted :: Boolean
@@ -78,7 +78,7 @@ type Fact =
   , sourceDialogueId :: Maybe DialogueId
   , relatedTo :: Array HypothesisId
   , dimensions :: Array StoryDimension
-  , supportsOrRefutes :: Support
+  , supportsOrContradicts :: Support
   }
 
 type Hypothesis =
@@ -94,15 +94,15 @@ data OptionAction
   | SetDialogueNodeAction String String
   | ClearDialogueNodeAction String
   | SpeakAction String
-  | SpeakAndDiscoverFactAction String FactId
+  | SpeakAndDiscoverLeadAction String LeadId
   | SpeakAndGainItemAction String ItemId
   | SpeakAndAdjustTrustAction DialogueId Number String
   | SpeakAdjustTrustAndGainItemAction DialogueId Number String ItemId
-  | SpeakAdjustTrustAndDiscoverFactAction DialogueId Number String FactId
-  | UseCameraAction String FactId
+  | SpeakAdjustTrustAndDiscoverLeadAction DialogueId Number String LeadId
+  | UseCameraAction String LeadId
   | OpenStoryBuilderAction
-  | SelectStoryFactAction FactId
-  | DeselectStoryFactAction FactId
+  | SelectStoryLeadAction LeadId
+  | DeselectStoryLeadAction LeadId
   | PublishStoryAction
   | CloseStoryBuilderAction
   | EndDialogueAction
@@ -121,7 +121,7 @@ type PlayerOption =
 
 type GameData =
   { findLocation :: LocationId -> Maybe Location
-  , findFact :: FactId -> Maybe Fact
+  , findLead :: LeadId -> Maybe Lead
   , hypotheses :: Array Hypothesis
   , itemName :: ItemId -> String
   , locationOptions :: GameState -> Array PlayerOption
@@ -137,7 +137,7 @@ type NPCTrust =
   }
 
 type PublishedStory =
-  { facts :: Array FactId
+  { leads :: Array LeadId
   , truth :: Number
   , coherence :: Number
   , completeness :: Number
@@ -152,8 +152,8 @@ type GameState =
   , storyBuilderOpen :: Boolean
   , metDialogues :: Array DialogueId
   , npcTrust :: Array NPCTrust
-  , discoveredFacts :: Array FactId
-  , selectedStoryFacts :: Array FactId
+  , discoveredLeads :: Array LeadId
+  , selectedStoryLeads :: Array LeadId
   , inventory :: Array ItemId
   , credibility :: Number
   , insight :: Int
@@ -181,8 +181,8 @@ createInitialState gameData startLocationId =
   , storyBuilderOpen: false
   , metDialogues: []
   , npcTrust: []
-  , discoveredFacts: []
-  , selectedStoryFacts: []
+  , discoveredLeads: []
+  , selectedStoryLeads: []
   , inventory: []
   , credibility: 0.8
   , insight: 3
@@ -271,21 +271,21 @@ addMetDialogue :: DialogueId -> Array DialogueId -> Array DialogueId
 addMetDialogue dialogueId metDialogues =
   if elem dialogueId metDialogues then metDialogues else metDialogues <> [ dialogueId ]
 
-addDiscoveredFact :: FactId -> Array FactId -> Array FactId
-addDiscoveredFact factId discoveredFacts =
-  if elem factId discoveredFacts then discoveredFacts else discoveredFacts <> [ factId ]
+addDiscoveredLead :: LeadId -> Array LeadId -> Array LeadId
+addDiscoveredLead leadId discoveredLeads =
+  if elem leadId discoveredLeads then discoveredLeads else discoveredLeads <> [ leadId ]
 
 addItem :: ItemId -> Array ItemId -> Array ItemId
 addItem itemId inventory =
   if elem itemId inventory then inventory else inventory <> [ itemId ]
 
-addSelectedStoryFact :: FactId -> Array FactId -> Array FactId
-addSelectedStoryFact factId selectedStoryFacts =
-  if elem factId selectedStoryFacts then selectedStoryFacts else selectedStoryFacts <> [ factId ]
+addSelectedStoryLead :: LeadId -> Array LeadId -> Array LeadId
+addSelectedStoryLead leadId selectedStoryLeads =
+  if elem leadId selectedStoryLeads then selectedStoryLeads else selectedStoryLeads <> [ leadId ]
 
-removeSelectedStoryFact :: FactId -> Array FactId -> Array FactId
-removeSelectedStoryFact factId selectedStoryFacts =
-  Array.filter (_ /= factId) selectedStoryFacts
+removeSelectedStoryLead :: LeadId -> Array LeadId -> Array LeadId
+removeSelectedStoryLead leadId selectedStoryLeads =
+  Array.filter (_ /= leadId) selectedStoryLeads
 
 clampTrust :: Number -> Number
 clampTrust trust = max 0.0 (min 1.0 trust)
@@ -337,16 +337,16 @@ addUniqueDialogueId :: DialogueId -> Array DialogueId -> Array DialogueId
 addUniqueDialogueId dialogueId dialogueIds =
   if elem dialogueId dialogueIds then dialogueIds else dialogueIds <> [ dialogueId ]
 
-sourceDialogueIds :: Array Fact -> Array DialogueId
-sourceDialogueIds facts =
+sourceDialogueIds :: Array Lead -> Array DialogueId
+sourceDialogueIds leads =
   Array.foldl
-    (\acc fact ->
-      case fact.sourceDialogueId of
+    (\acc lead ->
+      case lead.sourceDialogueId of
         Just dialogueId -> addUniqueDialogueId dialogueId acc
         Nothing -> acc
     )
     []
-    facts
+    leads
 
 -- | Returns starting patience for an NPC based on current trust level.
 startingPatience :: Number -> Int
@@ -386,18 +386,18 @@ trustGate dialogueId minTrust state = trustFor dialogueId state >= minTrust
 credibilityGate :: Number -> GameState -> Boolean
 credibilityGate minCredibility state = state.credibility >= minCredibility
 
--- | Returns true when the player has discovered the given fact.
-factGate :: FactId -> GameState -> Boolean
-factGate factId state = elem factId state.discoveredFacts
+-- | Returns true when the player has discovered the given lead.
+leadGate :: LeadId -> GameState -> Boolean
+leadGate leadId state = elem leadId state.discoveredLeads
 
 -- | Returns true when the current time of day matches.
 timeGate :: TimeOfDay -> GameState -> Boolean
 timeGate requiredTime state = state.timeOfDay == requiredTime
 
-applyPublishConsequences :: Number -> Array Fact -> GameState -> GameState
-applyPublishConsequences truth facts state =
+applyPublishConsequences :: Number -> Array Lead -> GameState -> GameState
+applyPublishConsequences truth leads state =
   let
-    sourceIds = sourceDialogueIds facts
+    sourceIds = sourceDialogueIds leads
 
     trustDelta =
       if truth >= 0.7 then
@@ -416,7 +416,7 @@ applyPublishConsequences truth facts state =
     withTrust = Array.foldl (\nextState dialogueId -> adjustTrust dialogueId trustDelta nextState) state sourceIds
     withWinFlag =
       withTrust
-        { winPending = truth >= 0.9 && completenessScore facts >= 0.8
+        { winPending = truth >= 0.9 && completenessScore leads >= 0.8
         }
   in
     adjustCredibility credibilityDelta withWinFlag
@@ -435,58 +435,58 @@ renderPeopleNotebook gameData { metDialogues } =
   else
     intercalate " | " (map gameData.notebookEntryForDialogue metDialogues)
 
-describeFactType :: FactType -> String
-describeFactType factType =
-  case factType of
-    InterviewFact -> "interview"
-    ObservationFact -> "observation"
-    PhotoFact -> "photo"
-    DocumentFact -> "document"
+describeLeadType :: LeadType -> String
+describeLeadType leadType =
+  case leadType of
+    InterviewLead -> "interview"
+    ObservationLead -> "observation"
+    PhotoLead -> "photo"
+    DocumentLead -> "document"
 
 renderEvidenceNotebook :: GameData -> GameState -> String
-renderEvidenceNotebook gameData { discoveredFacts } =
-  if Array.null discoveredFacts then
+renderEvidenceNotebook gameData { discoveredLeads } =
+  if Array.null discoveredLeads then
     "none"
   else
     intercalate " | "
       (Array.mapMaybe
-        (\factId -> do
-          fact <- gameData.findFact factId
-          pure (describeFactType fact.factType <> ": " <> fact.description)
+        (\leadId -> do
+          lead <- gameData.findLead leadId
+          pure (describeLeadType lead.leadType <> ": " <> lead.description)
         )
-        discoveredFacts
+        discoveredLeads
       )
 
 hypothesisConfidence :: GameData -> GameState -> HypothesisId -> Number
-hypothesisConfidence gameData { discoveredFacts } hypothesisId =
+hypothesisConfidence gameData { discoveredLeads } hypothesisId =
   let
-    relatedFacts =
+    relatedLeads =
       Array.mapMaybe
-        (\factId -> do
-          fact <- gameData.findFact factId
-          if elem hypothesisId fact.relatedTo then Just fact else Nothing
+        (\leadId -> do
+          lead <- gameData.findLead leadId
+          if elem hypothesisId lead.relatedTo then Just lead else Nothing
         )
-        discoveredFacts
+        discoveredLeads
 
     supportSum =
       Array.foldl
-        (\acc fact ->
-          case fact.supportsOrRefutes of
-            Supports -> acc + fact.reliability
+        (\acc lead ->
+          case lead.supportsOrContradicts of
+            Supports -> acc + lead.reliability
             _ -> acc
         )
         0.0
-        relatedFacts
+        relatedLeads
 
     refuteSum =
       Array.foldl
-        (\acc fact ->
-          case fact.supportsOrRefutes of
-            Refutes -> acc + fact.reliability
+        (\acc lead ->
+          case lead.supportsOrContradicts of
+            Refutes -> acc + lead.reliability
             _ -> acc
         )
         0.0
-        relatedFacts
+        relatedLeads
 
     denominator = supportSum + refuteSum
   in
@@ -509,20 +509,20 @@ renderStoriesNotebook gameData state =
       )
 
 storyBuilderOptions :: GameData -> GameState -> Array PlayerOption
-storyBuilderOptions gameData { discoveredFacts, selectedStoryFacts } =
+storyBuilderOptions gameData { discoveredLeads, selectedStoryLeads } =
   let
-    factOptions =
+    leadOptions =
       Array.mapMaybe
-        (\factId -> do
-          fact <- gameData.findFact factId
-          if elem factId selectedStoryFacts then
-            Just { label: "[x] - " <> fact.description, action: DeselectStoryFactAction factId }
+        (\leadId -> do
+          lead <- gameData.findLead leadId
+          if elem leadId selectedStoryLeads then
+            Just { label: "[x] - " <> lead.description, action: DeselectStoryLeadAction leadId }
           else
-            Just { label: "[ ] - " <> fact.description, action: SelectStoryFactAction factId }
+            Just { label: "[ ] - " <> lead.description, action: SelectStoryLeadAction leadId }
         )
-        discoveredFacts
+        discoveredLeads
   in
-    factOptions
+    leadOptions
       <> [ { label: "publish story", action: PublishStoryAction }
          , { label: "close story builder", action: CloseStoryBuilderAction }
          ]
@@ -537,26 +537,26 @@ renderNotebook gameData state =
 speechLine :: String -> String
 speechLine line = "💬 " <> line
 
-discoverFactReply :: GameData -> FactId -> String -> GameState -> String
-discoverFactReply gameData factId baseReply state =
-  if elem factId state.discoveredFacts then
+discoverLeadReply :: GameData -> LeadId -> String -> GameState -> String
+discoverLeadReply gameData leadId baseReply state =
+  if elem leadId state.discoveredLeads then
     baseReply
   else
-    case gameData.findFact factId of
-      Just fact -> baseReply <> "\nNew fact discovered: " <> fact.description
+    case gameData.findLead leadId of
+      Just lead -> baseReply <> "\nNew lead discovered: " <> lead.description
       Nothing -> baseReply
 
-discoverFact :: GameData -> FactId -> String -> GameState -> StepResult
-discoverFact gameData factId baseReply state =
+discoverLead :: GameData -> LeadId -> String -> GameState -> StepResult
+discoverLead gameData leadId baseReply state =
   let
-    isNew = not (elem factId state.discoveredFacts)
+    isNew = not (elem leadId state.discoveredLeads)
     nextState = state
-      { discoveredFacts = addDiscoveredFact factId state.discoveredFacts
+      { discoveredLeads = addDiscoveredLead leadId state.discoveredLeads
       , insight = if isNew then min state.maxInsight (state.insight + 1) else state.insight
       }
   in
     { state: nextState
-    , reply: discoverFactReply gameData factId baseReply state
+    , reply: discoverLeadReply gameData leadId baseReply state
     }
 
 gainItemReply :: GameData -> ItemId -> String -> GameState -> String
@@ -572,79 +572,79 @@ gainItem gameData itemId baseReply state =
   , reply: gainItemReply gameData itemId baseReply state
   }
 
-selectedFacts :: GameData -> GameState -> Array Fact
-selectedFacts gameData { selectedStoryFacts } =
-  Array.mapMaybe gameData.findFact selectedStoryFacts
+selectedLeads :: GameData -> GameState -> Array Lead
+selectedLeads gameData { selectedStoryLeads } =
+  Array.mapMaybe gameData.findLead selectedStoryLeads
 
-truthScore :: Array Fact -> Number
-truthScore facts =
-  if Array.null facts then
+truthScore :: Array Lead -> Number
+truthScore leads =
+  if Array.null leads then
     0.0
   else
     let
       total =
         Array.foldl
-          (\acc fact ->
-            if fact.falseLead then
+          (\acc lead ->
+            if lead.falseLead then
               acc
             else
-              acc + fact.reliability
+              acc + lead.reliability
           )
           0.0
-          facts
+          leads
     in
-      total / Int.toNumber (Array.length facts)
+      total / Int.toNumber (Array.length leads)
 
-coherenceScore :: Array Fact -> Number
-coherenceScore facts =
-  if Array.null facts then
+coherenceScore :: Array Lead -> Number
+coherenceScore leads =
+  if Array.null leads then
     0.0
   else
     let
       allHypotheses =
         Array.foldl
-          (\acc fact ->
+          (\acc lead ->
             Array.foldl
               (\accInner hypothesisId ->
                 if elem hypothesisId accInner then accInner else accInner <> [ hypothesisId ]
               )
               acc
-              fact.relatedTo
+              lead.relatedTo
           )
           []
-          facts
+          leads
 
       maxCount =
         Array.foldl
           (\acc hypothesisId ->
             let
-              count = Array.length (Array.filter (\fact -> elem hypothesisId fact.relatedTo) facts)
+              count = Array.length (Array.filter (\lead -> elem hypothesisId lead.relatedTo) leads)
             in
               if count > acc then count else acc
           )
           0
           allHypotheses
     in
-      Int.toNumber maxCount / Int.toNumber (Array.length facts)
+      Int.toNumber maxCount / Int.toNumber (Array.length leads)
 
-completenessScore :: Array Fact -> Number
-completenessScore facts =
-  if Array.null facts then
+completenessScore :: Array Lead -> Number
+completenessScore leads =
+  if Array.null leads then
     0.0
   else
     let
       coveredDimensions =
         Array.foldl
-          (\acc fact ->
+          (\acc lead ->
             Array.foldl
               (\accInner dimension ->
                 if elem dimension accInner then accInner else accInner <> [ dimension ]
               )
               acc
-              fact.dimensions
+              lead.dimensions
           )
           []
-          facts
+          leads
     in
       Int.toNumber (Array.length coveredDimensions) / 5.0
 
@@ -665,15 +665,15 @@ renderDayEndReport gameData state =
             "— Story " <> show (idx + 1) <> "\n"
               <> intercalate "\n"
                 (Array.mapMaybe
-                  (\factId -> do
-                    fact <- gameData.findFact factId
+                  (\leadId -> do
+                    lead <- gameData.findLead leadId
                     let
-                      isTrue = elem primaryHypId fact.relatedTo && fact.supportsOrRefutes == Supports
+                      isTrue = elem primaryHypId lead.relatedTo && lead.supportsOrContradicts == Supports
                       verdict = if isTrue then "TRUE!" else "FALSE!"
-                      impact = show (Int.round (fact.reliability * 10.0))
-                    pure ("- " <> fact.description <> " | " <> verdict <> " " <> (if isTrue then "+" else "-") <> impact)
+                      impact = show (Int.round (lead.reliability * 10.0))
+                    pure ("- " <> lead.description <> " | " <> verdict <> " " <> (if isTrue then "+" else "-") <> impact)
                   )
-                  story.facts
+                  story.leads
                 )
           )
           stories
@@ -682,23 +682,23 @@ renderDayEndReport gameData state =
 publishStory :: GameData -> GameState -> StepResult
 publishStory gameData state =
   let
-    facts = selectedFacts gameData state
+    leads = selectedLeads gameData state
   in
-    if Array.null facts then
+    if Array.null leads then
       { state
-      , reply: "Select at least one fact before publishing."
+      , reply: "Select at least one lead before publishing."
       }
     else
       let
-        truth = truthScore facts
-        coherence = coherenceScore facts
-        completeness = completenessScore facts
-        story = { facts: map (\fact -> fact.id) facts, truth, coherence, completeness }
-        withConsequences = applyPublishConsequences truth facts state
+        truth = truthScore leads
+        coherence = coherenceScore leads
+        completeness = completenessScore leads
+        story = { leads: map (\lead -> lead.id) leads, truth, coherence, completeness }
+        withConsequences = applyPublishConsequences truth leads state
         withStorageState = withConsequences
           { dailyPublishedStories = state.dailyPublishedStories <> [ story ]
           , storyBuilderOpen = false
-          , selectedStoryFacts = []
+          , selectedStoryLeads = []
           }
       in
         { state: withStorageState
@@ -727,8 +727,8 @@ applyAction gameData action state =
               , storyBuilderOpen: false
               , metDialogues: state.metDialogues
               , npcTrust: state.npcTrust
-              , discoveredFacts: state.discoveredFacts
-              , selectedStoryFacts: state.selectedStoryFacts
+              , discoveredLeads: state.discoveredLeads
+              , selectedStoryLeads: state.selectedStoryLeads
               , inventory: state.inventory
               , credibility: state.credibility
               , insight: state.insight
@@ -853,8 +853,8 @@ applyAction gameData action state =
       , reply: speechLine line
       }
 
-    SpeakAndDiscoverFactAction line factId ->
-      discoverFact gameData factId (speechLine line) state
+    SpeakAndDiscoverLeadAction line leadId ->
+      discoverLead gameData leadId (speechLine line) state
 
     SpeakAndGainItemAction line itemId ->
       gainItem gameData itemId (speechLine line) state
@@ -870,40 +870,40 @@ applyAction gameData action state =
       in
         gainItem gameData itemId (speechLine line) nextState
 
-    SpeakAdjustTrustAndDiscoverFactAction dialogueId delta line factId ->
+    SpeakAdjustTrustAndDiscoverLeadAction dialogueId delta line leadId ->
       let
         nextState = adjustTrust dialogueId delta state
       in
-        discoverFact gameData factId (speechLine line) nextState
+        discoverLead gameData leadId (speechLine line) nextState
 
-    UseCameraAction line factId ->
-      discoverFact gameData factId line state
+    UseCameraAction line leadId ->
+      discoverLead gameData leadId line state
 
     OpenStoryBuilderAction ->
       { state: state { storyBuilderOpen = true, notebookOpen = false }
-      , reply: "Story builder opened. Select facts to include."
+      , reply: "Story builder opened. Select leads to include."
       }
 
-    SelectStoryFactAction factId ->
-      if elem factId state.discoveredFacts then
-        { state: state { selectedStoryFacts = addSelectedStoryFact factId state.selectedStoryFacts }
-        , reply: "Fact selected for story."
+    SelectStoryLeadAction leadId ->
+      if elem leadId state.discoveredLeads then
+        { state: state { selectedStoryLeads = addSelectedStoryLead leadId state.selectedStoryLeads }
+        , reply: "Lead selected for story."
         }
       else
         { state
-        , reply: "You cannot select a fact you have not discovered."
+        , reply: "You cannot select a lead you have not discovered."
         }
 
-    DeselectStoryFactAction factId ->
-      { state: state { selectedStoryFacts = removeSelectedStoryFact factId state.selectedStoryFacts }
-      , reply: "Fact removed from story."
+    DeselectStoryLeadAction leadId ->
+      { state: state { selectedStoryLeads = removeSelectedStoryLead leadId state.selectedStoryLeads }
+      , reply: "Lead removed from story."
       }
 
     PublishStoryAction ->
       publishStory gameData state
 
     CloseStoryBuilderAction ->
-      { state: state { storyBuilderOpen = false, selectedStoryFacts = [] }
+      { state: state { storyBuilderOpen = false, selectedStoryLeads = [] }
       , reply: "You step away from the typewriter."
       }
 

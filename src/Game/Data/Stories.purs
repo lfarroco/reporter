@@ -4,7 +4,7 @@ import Prelude
 
 import Data.Array as Array
 import Data.Maybe (Maybe(..))
-import Game.API (DialogueId, Fact, FactId, GameState, Hypothesis, PlayerOption)
+import Game.API (DialogueId, Lead, LeadId, GameState, Hypothesis, PlayerOption)
 import Game.Data.Characters (baseDialogueOptions)
 import Game.Data.Locations (baseLocationOptions)
 import Game.Data.Stories.GnomeTheft as GnomeTheft
@@ -22,14 +22,14 @@ allStories =
 allHypotheses :: Array Hypothesis
 allHypotheses = Array.concatMap _.hypotheses allStories
 
-allFacts :: Array Fact
-allFacts = Array.concatMap _.facts allStories
+allLeads :: Array Lead
+allLeads = Array.concatMap _.leads allStories
 
 allNoticeboardLeads :: Array String
 allNoticeboardLeads = Array.concatMap _.noticeboardLeads allStories
 
-compositeFindFact :: FactId -> Maybe Fact
-compositeFindFact factId = Array.find (\fact -> fact.id == factId) allFacts
+compositeFindLead :: LeadId -> Maybe Lead
+compositeFindLead leadId = Array.find (\lead -> lead.id == leadId) allLeads
 
 storyDialogueContributions :: Array DialogueContribution
 storyDialogueContributions = Array.concatMap _.dialogueContributions allStories

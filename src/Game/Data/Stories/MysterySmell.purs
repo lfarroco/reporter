@@ -3,7 +3,7 @@ module Game.Data.Stories.MysterySmell where
 import Prelude
 
 import Data.Maybe (Maybe(..))
-import Game.API (Fact, FactId(..), FactType(..), GameState, Hypothesis, HypothesisId(..), OptionAction(..), PlayerOption, StoryDimension(..), Support(..), trustGate)
+import Game.API (Lead, LeadId(..), LeadType(..), GameState, Hypothesis, HypothesisId(..), OptionAction(..), PlayerOption, StoryDimension(..), Support(..), trustGate)
 import Game.Data.Ids (mabelDialogueId, parkId, salDialogueId, timmyDialogueId)
 import Game.Data.Types (StoryContribution)
 
@@ -23,26 +23,26 @@ hypotheses =
     }
   ]
 
-smellComplaintsFactId :: FactId
-smellComplaintsFactId = FactId "smell-complaints"
+smellComplaintsLeadId :: LeadId
+smellComplaintsLeadId = LeadId "smell-complaints"
 
-salGreaseTrapFactId :: FactId
-salGreaseTrapFactId = FactId "sal-grease-trap"
+salGreaseTrapLeadId :: LeadId
+salGreaseTrapLeadId = LeadId "sal-grease-trap"
 
-healthInspectionPostponedFactId :: FactId
-healthInspectionPostponedFactId = FactId "health-inspection-postponed"
+healthInspectionPostponedLeadId :: LeadId
+healthInspectionPostponedLeadId = LeadId "health-inspection-postponed"
 
-sewerVentOpenFactId :: FactId
-sewerVentOpenFactId = FactId "sewer-vent-open"
+sewerVentOpenLeadId :: LeadId
+sewerVentOpenLeadId = LeadId "sewer-vent-open"
 
-salBlamesSewerFactId :: FactId
-salBlamesSewerFactId = FactId "sal-blames-sewer"
+salBlamesSewerLeadId :: LeadId
+salBlamesSewerLeadId = LeadId "sal-blames-sewer"
 
-smellComplaintsFact :: Fact
-smellComplaintsFact =
-  { id: smellComplaintsFactId
+smellComplaintsLead :: Lead
+smellComplaintsLead =
+  { id: smellComplaintsLeadId
   , description: "Multiple residents have reported a persistent foul odor in the Town Square area. Mabel called it 'an assault on decency.'"
-  , factType: InterviewFact
+  , leadType: InterviewLead
   , reliability: 0.7
   , falseLead: false
   , restricted: false
@@ -50,14 +50,14 @@ smellComplaintsFact =
   , sourceDialogueId: Just mabelDialogueId
   , relatedTo: [ mysterySmellDinerHypothesisId, mysterySmellSewerHypothesisId ]
   , dimensions: [ WhatDimension, WhereDimension ]
-  , supportsOrRefutes: Supports
+  , supportsOrContradicts: Supports
   }
 
-salGreaseTrapFact :: Fact
-salGreaseTrapFact =
-  { id: salGreaseTrapFactId
+salGreaseTrapLead :: Lead
+salGreaseTrapLead =
+  { id: salGreaseTrapLeadId
   , description: "Sal accidentally admitted the diner's grease trap hasn't been serviced in six months. 'It's not broken, it's seasoned.'"
-  , factType: InterviewFact
+  , leadType: InterviewLead
   , reliability: 0.85
   , falseLead: false
   , restricted: false
@@ -65,14 +65,14 @@ salGreaseTrapFact =
   , sourceDialogueId: Just salDialogueId
   , relatedTo: [ mysterySmellDinerHypothesisId ]
   , dimensions: [ WhatDimension, HowDimension, WhereDimension ]
-  , supportsOrRefutes: Supports
+  , supportsOrContradicts: Supports
   }
 
-healthInspectionPostponedFact :: Fact
-healthInspectionPostponedFact =
-  { id: healthInspectionPostponedFactId
+healthInspectionPostponedLead :: Lead
+healthInspectionPostponedLead =
+  { id: healthInspectionPostponedLeadId
   , description: "Timmy's school newspaper source (his mom) says the diner health inspection was postponed twice."
-  , factType: InterviewFact
+  , leadType: InterviewLead
   , reliability: 0.6
   , falseLead: false
   , restricted: false
@@ -80,14 +80,14 @@ healthInspectionPostponedFact =
   , sourceDialogueId: Just timmyDialogueId
   , relatedTo: [ mysterySmellDinerHypothesisId ]
   , dimensions: [ WhatDimension, WhenDimension ]
-  , supportsOrRefutes: Supports
+  , supportsOrContradicts: Supports
   }
 
-sewerVentOpenFact :: Fact
-sewerVentOpenFact =
-  { id: sewerVentOpenFactId
+sewerVentOpenLead :: Lead
+sewerVentOpenLead =
+  { id: sewerVentOpenLeadId
   , description: "An old sewer vent cover near the park was found propped open with a stick. The smell is stronger nearby."
-  , factType: ObservationFact
+  , leadType: ObservationLead
   , reliability: 0.65
   , falseLead: false
   , restricted: false
@@ -95,14 +95,14 @@ sewerVentOpenFact =
   , sourceDialogueId: Nothing
   , relatedTo: [ mysterySmellSewerHypothesisId ]
   , dimensions: [ WhatDimension, WhereDimension, HowDimension ]
-  , supportsOrRefutes: Supports
+  , supportsOrContradicts: Supports
   }
 
-salBlamesSewerFact :: Fact
-salBlamesSewerFact =
-  { id: salBlamesSewerFactId
+salBlamesSewerLead :: Lead
+salBlamesSewerLead =
+  { id: salBlamesSewerLeadId
   , description: "Sal insists the smell is 'one hundred percent the old sewer system' and definitely not his kitchen."
-  , factType: InterviewFact
+  , leadType: InterviewLead
   , reliability: 0.25
   , falseLead: true
   , restricted: false
@@ -110,21 +110,21 @@ salBlamesSewerFact =
   , sourceDialogueId: Just salDialogueId
   , relatedTo: [ mysterySmellSewerHypothesisId, mysterySmellDinerHypothesisId ]
   , dimensions: [ WhatDimension, HowDimension ]
-  , supportsOrRefutes: Refutes
+  , supportsOrContradicts: Refutes
   }
 
-facts :: Array Fact
-facts =
-  [ smellComplaintsFact
-  , salGreaseTrapFact
-  , healthInspectionPostponedFact
-  , sewerVentOpenFact
-  , salBlamesSewerFact
+leads :: Array Lead
+leads =
+  [ smellComplaintsLead
+  , salGreaseTrapLead
+  , healthInspectionPostponedLead
+  , sewerVentOpenLead
+  , salBlamesSewerLead
   ]
 
 mabelSmellOptions :: GameState -> Array PlayerOption
 mabelSmellOptions _ =
-  [ { label: "ask about the smell", action: SpeakAndDiscoverFactAction "The SMELL. Don't get me started. Actually, do get me started. It's been three weeks. Three weeks of breathing through my mouth. I've written fourteen letters to the council. Fourteen! It's an assault on decency is what it is." smellComplaintsFactId }
+  [ { label: "ask about the smell", action: SpeakAndDiscoverLeadAction "The SMELL. Don't get me started. Actually, do get me started. It's been three weeks. Three weeks of breathing through my mouth. I've written fourteen letters to the council. Fourteen! It's an assault on decency is what it is." smellComplaintsLeadId }
   , { label: "ask who she thinks is responsible", action: SpeakAction "Well, I'm not one to point fingers, but have you BEEN to Sal's kitchen? I ordered the meatloaf once in 2019 and I'm still recovering. Emotionally and digestively." }
   , { label: "back to broader questions", action: ClearDialogueNodeAction "Hmph. What else do you want to know? I know EVERYTHING that happens in this town." }
   , { label: "leave conversation", action: EndDialogueAction }
@@ -132,10 +132,10 @@ mabelSmellOptions _ =
 
 salKitchenOptions :: GameState -> Array PlayerOption
 salKitchenOptions state =
-  [ { label: "ask about the smell", action: SpeakAndDiscoverFactAction "That smell? That is ONE HUNDRED PERCENT the old sewer system. My kitchen is spotless. Well, mostly spotless. The point is, it's the sewer." salBlamesSewerFactId }
+  [ { label: "ask about the smell", action: SpeakAndDiscoverLeadAction "That smell? That is ONE HUNDRED PERCENT the old sewer system. My kitchen is spotless. Well, mostly spotless. The point is, it's the sewer." salBlamesSewerLeadId }
   ]
     <> (if trustGate salDialogueId 0.6 state then
-        [ { label: "ask about the grease trap", action: SpeakAndDiscoverFactAction "Look, the grease trap is FINE. It's not 'broken,' it's... seasoned. Six months without service just means it's at peak flavor absorption. That's science." salGreaseTrapFactId } ]
+        [ { label: "ask about the grease trap", action: SpeakAndDiscoverLeadAction "Look, the grease trap is FINE. It's not 'broken,' it's... seasoned. Six months without service just means it's at peak flavor absorption. That's science." salGreaseTrapLeadId } ]
       else
         [])
     <> (if state.insight >= 2 then
@@ -157,7 +157,7 @@ salGossipOptions _ =
 timmyTipsOptions :: GameState -> Array PlayerOption
 timmyTipsOptions state =
   (if trustGate timmyDialogueId 0.5 state then
-      [ { label: "ask about the diner health inspection", action: SpeakAndDiscoverFactAction "Okay so my source — and I can't reveal who it is but it's my mom — says the health inspector tried to visit Sal's TWICE and both times Sal said he was 'closed for renovations.' There were customers inside both times." healthInspectionPostponedFactId } ]
+      [ { label: "ask about the diner health inspection", action: SpeakAndDiscoverLeadAction "Okay so my source — and I can't reveal who it is but it's my mom — says the health inspector tried to visit Sal's TWICE and both times Sal said he was 'closed for renovations.' There were customers inside both times." healthInspectionPostponedLeadId } ]
     else
       [])
     <> [ { label: "ask about the smell", action: SpeakAction "I've been investigating the smell for my column 'Timmy's Hot Takes.' Current theory: it's either Sal's kitchen or an ancient evil awakening beneath the town. I'm leaning toward the ancient evil but my editor — that's also me — thinks it's less likely." }
@@ -168,7 +168,7 @@ timmyTipsOptions state =
 
 parkLocationOptions :: GameState -> Array PlayerOption
 parkLocationOptions _ =
-  [ { label: "inspect the old sewer vent", action: SpeakAndDiscoverFactAction "An old iron sewer vent near the gazebo has its cover propped open with a stick. The smell is noticeably worse here. Someone — or something — opened this recently." sewerVentOpenFactId }
+  [ { label: "inspect the old sewer vent", action: SpeakAndDiscoverLeadAction "An old iron sewer vent near the gazebo has its cover propped open with a stick. The smell is noticeably worse here. Someone — or something — opened this recently." sewerVentOpenLeadId }
   ]
 
 salRootOptions :: GameState -> Array PlayerOption
@@ -184,7 +184,7 @@ mabelRootOptions _ =
 storyContribution :: StoryContribution
 storyContribution =
   { hypotheses
-  , facts
+  , leads
   , dialogueContributions:
       [ { dialogueId: mabelDialogueId, node: Just "mabel-smell", options: mabelSmellOptions }
       , { dialogueId: salDialogueId, node: Just "sal-kitchen", options: salKitchenOptions }

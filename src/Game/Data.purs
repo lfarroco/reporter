@@ -5,12 +5,12 @@ import Game.Data.Characters (describeDialogue, dialogueGreeting, notebookEntryFo
 import Game.Data.Ids (playerOfficeId)
 import Game.Data.Items (cameraItemId, itemName, pressPassItemId)
 import Game.Data.Locations (findLocation)
-import Game.Data.Stories (allNoticeboardLeads, allHypotheses, compositeDialogueOptions, compositeFindFact, compositeLocationOptions)
+import Game.Data.Stories (allNoticeboardLeads, allHypotheses, compositeDialogueOptions, compositeFindLead, compositeLocationOptions)
 
 gameData :: GameData
 gameData =
   { findLocation
-  , findFact: compositeFindFact
+  , findLead: compositeFindLead
   , hypotheses: allHypotheses
   , itemName
   , locationOptions: compositeLocationOptions

@@ -10,14 +10,14 @@ import Data.String as String
 import Effect (Effect)
 import Effect.Aff (launchAff_)
 import Game.Data as ProductionData
-import Game.Data.Facts (gnomePhotoFactId, lateNightCrateMovementFactId, sewerVentOpenFactId)
+import Game.Data.Leads (gnomePhotoLeadId, lateNightCrateMovementLeadId, sewerVentOpenLeadId)
 import Game.Data.Ids (mabelDialogueId, parkId)
-import Game.Data.Stories (allHypotheses, compositeDialogueOptions, compositeFindFact, compositeLocationOptions)
+import Game.Data.Stories (allHypotheses, compositeDialogueOptions, compositeFindLead, compositeLocationOptions)
 import Game.API
   ( DialogueId(..)
-  , Fact
-  , FactId(..)
-  , FactType(..)
+  , Lead
+  , LeadId(..)
+  , LeadType(..)
   , GameData
   , GameState
   , Hypothesis
@@ -53,14 +53,14 @@ witnessDialogueId = DialogueId "witness"
 mainHypothesisId :: HypothesisId
 mainHypothesisId = HypothesisId "main-theory"
 
-supportFactId :: FactId
-supportFactId = FactId "support-fact"
+supportLeadId :: LeadId
+supportLeadId = LeadId "support-lead"
 
-refuteFactId :: FactId
-refuteFactId = FactId "refute-fact"
+refuteLeadId :: LeadId
+refuteLeadId = LeadId "refute-lead"
 
-photoFactId :: FactId
-photoFactId = FactId "photo-fact"
+photoLeadId :: LeadId
+photoLeadId = LeadId "photo-lead"
 
 cameraItemId :: ItemId
 cameraItemId = ItemId "camera"
@@ -92,11 +92,11 @@ mainHypothesis =
   , description: "Main theory"
   }
 
-supportFact :: Fact
-supportFact =
-  { id: supportFactId
+supportLead :: Lead
+supportLead =
+  { id: supportLeadId
   , description: "Support clue from scene."
-  , factType: InterviewFact
+  , leadType: InterviewLead
   , reliability: 1.0
   , falseLead: false
   , restricted: false
@@ -104,14 +104,14 @@ supportFact =
   , sourceDialogueId: Just witnessDialogueId
   , relatedTo: [ mainHypothesisId ]
   , dimensions: [ WhoDimension, WhatDimension ]
-  , supportsOrRefutes: Supports
+  , supportsOrContradicts: Supports
   }
 
-refuteFact :: Fact
-refuteFact =
-  { id: refuteFactId
+refuteLead :: Lead
+refuteLead =
+  { id: refuteLeadId
   , description: "Refuting statement from witness."
-  , factType: InterviewFact
+  , leadType: InterviewLead
   , reliability: 1.0
   , falseLead: true
   , restricted: false
@@ -119,14 +119,14 @@ refuteFact =
   , sourceDialogueId: Just witnessDialogueId
   , relatedTo: [ mainHypothesisId ]
   , dimensions: [ HowDimension ]
-  , supportsOrRefutes: Refutes
+  , supportsOrContradicts: Refutes
   }
 
-photoFact :: Fact
-photoFact =
-  { id: photoFactId
+photoLead :: Lead
+photoLead =
+  { id: photoLeadId
   , description: "Photo of suspicious crates."
-  , factType: PhotoFact
+  , leadType: PhotoLead
   , reliability: 0.9
   , falseLead: false
   , restricted: true
@@ -134,7 +134,7 @@ photoFact =
   , sourceDialogueId: Nothing
   , relatedTo: [ mainHypothesisId ]
   , dimensions: [ WhereDimension, WhenDimension ]
-  , supportsOrRefutes: Supports
+  , supportsOrContradicts: Supports
   }
 
 findLocationForTest :: LocationId -> Maybe Location
@@ -143,11 +143,11 @@ findLocationForTest locationId
   | locationId == betaId = Just betaLocation
   | otherwise = Nothing
 
-findFactForTest :: FactId -> Maybe Fact
-findFactForTest factId
-  | factId == supportFactId = Just supportFact
-  | factId == refuteFactId = Just refuteFact
-  | factId == photoFactId = Just photoFact
+findLeadForTest :: LeadId -> Maybe Lead
+findLeadForTest leadId
+  | leadId == supportLeadId = Just supportLead
+  | leadId == refuteLeadId = Just refuteLead
+  | leadId == photoLeadId = Just photoLead
   | otherwise = Nothing
 
 hasItem :: ItemId -> GameState -> Boolean
@@ -161,14 +161,14 @@ locationOptionsForTest state
   , { label: "read board", action: ReadNoticeBoardAction }
       , { label: "talk to witness", action: StartDialogueAction witnessDialogueId }
       , { label: "get key", action: SpeakAndGainItemAction "Taking the key." rustyKeyItemId }
-      , { label: "discover support", action: SpeakAndDiscoverFactAction "Found support." supportFactId }
+      , { label: "discover support", action: SpeakAndDiscoverLeadAction "Found support." supportLeadId }
       , { label: "compose story", action: OpenStoryBuilderAction }
       ]
   | state.location.id == betaId =
       [ { label: "to A", action: MoveToAction alphaId }
       ]
       <> if state.timeOfDay == Night && hasItem cameraItemId state then
-          [ { label: "snap photo", action: UseCameraAction "Snap." photoFactId } ]
+          [ { label: "snap photo", action: UseCameraAction "Snap." photoLeadId } ]
         else
           []
   | otherwise = []
@@ -178,7 +178,7 @@ dialogueOptionsForTest state dialogueId
   | dialogueId == witnessDialogueId =
       case state.activeDialogueNode of
         Just "timeline" ->
-          [ { label: "confirm timing", action: SpeakAndDiscoverFactAction "Found refute." refuteFactId }
+          [ { label: "confirm timing", action: SpeakAndDiscoverLeadAction "Found refute." refuteLeadId }
           , { label: "back", action: ClearDialogueNodeAction "Back to main questions." }
           , { label: "leave", action: EndDialogueAction }
           ]
@@ -195,7 +195,7 @@ dialogueOptionsForTest state dialogueId
 testGameData :: GameData
 testGameData =
   { findLocation: findLocationForTest
-  , findFact: findFactForTest
+  , findLead: findLeadForTest
   , hypotheses: [ mainHypothesis ]
   , itemName: \itemId -> if itemId == rustyKeyItemId then "Rusty Key" else "Unknown"
   , locationOptions: locationOptionsForTest
@@ -262,14 +262,14 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       trustUp.reply `shouldEqual` "💬 Trust up."
       (Array.index trustUp.state.npcTrust 0 <#> _.trust) `shouldEqual` Just 0.8
 
-    it "discovers facts once and stores evidence" do
+    it "discovers leads once and stores evidence" do
       let first = selectOption testGameData 6 initialTestState
-      first.reply `shouldEqual` "💬 Found support.\nNew fact discovered: Support clue from scene."
+      first.reply `shouldEqual` "💬 Found support.\nNew lead discovered: Support clue from scene."
 
       let duplicate = selectOption testGameData 6 first.state
       duplicate.reply `shouldEqual` "💬 Found support."
-      Array.length duplicate.state.discoveredFacts `shouldEqual` 1
-      (supportFactId `elem` duplicate.state.discoveredFacts) `shouldEqual` true
+      Array.length duplicate.state.discoveredLeads `shouldEqual` 1
+      (supportLeadId `elem` duplicate.state.discoveredLeads) `shouldEqual` true
 
     it "shows notebook tabs and evidence content" do
       let discovered = selectOption testGameData 6 initialTestState
@@ -281,7 +281,7 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       let evidence = selectOption testGameData 2 opened.state
       evidence.reply `shouldEqual` "Evidence\ninterview: Support clue from scene."
 
-    it "computes story confidence from support and refute facts" do
+    it "computes story confidence from support and refute leads" do
       let support = selectOption testGameData 6 initialTestState
       let openNotebook = selectOption testGameData 8 support.state
       let storiesAfterSupport = selectOption testGameData 3 openNotebook.state
@@ -295,15 +295,15 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       let storiesAfterRefute = selectOption testGameData 3 openAgain.state
       storiesAfterRefute.reply `shouldEqual` "Stories\nMain theory (confidence: 0.5)"
 
-    it "opens story builder, selects facts, and publishes a story evaluation" do
+    it "opens story builder, selects leads, and publishes a story evaluation" do
       let support = selectOption testGameData 6 initialTestState
       let builder = selectOption testGameData 7 support.state
-      builder.reply `shouldEqual` "Story builder opened. Select facts to include."
+      builder.reply `shouldEqual` "Story builder opened. Select leads to include."
       labels builder.state `shouldEqual` [ "[ ] - Support clue from scene.", "publish story", "close story builder" ]
       optionsText testGameData builder.state `shouldEqual` "1 [ ] - Support clue from scene.\n2 publish story\n3 close story builder"
 
       let selected = selectOption testGameData 1 builder.state
-      selected.reply `shouldEqual` "Fact selected for story."
+      selected.reply `shouldEqual` "Lead selected for story."
       labels selected.state `shouldEqual` [ "[x] - Support clue from scene.", "publish story", "close story builder" ]
       optionsText testGameData selected.state `shouldEqual` "1 [x] - Support clue from scene.\n2 publish story\n3 close story builder"
 
@@ -401,7 +401,7 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
 
       let sleep = selectOption testGameData 1 publish.state
       sleep.state.victoryAchieved `shouldEqual` true
-      -- The reply now includes the end-of-day report with fact verdicts before the win message
+      -- The reply now includes the end-of-day report with lead verdicts before the win message
       String.contains (Pattern "story breaks the case") sleep.reply `shouldEqual` true
 
     it "handles item acquisition and camera photo evidence at night" do
@@ -419,7 +419,7 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       labels atBeta.state `shouldEqual` [ "to A", "snap photo", "view notebook" ]
 
       let photo = selectOption testGameData 2 atBeta.state
-      photo.reply `shouldEqual` "Snap.\nNew fact discovered: Photo of suspicious crates."
+      photo.reply `shouldEqual` "Snap.\nNew lead discovered: Photo of suspicious crates."
 
       let notebook = selectOption testGameData 3 photo.state
       let evidence = selectOption testGameData 2 notebook.state
@@ -447,7 +447,7 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       blocked.reply `shouldEqual` "You don't feel you have enough leverage to ask that right now."
       blocked.state.insight `shouldEqual` 1
 
-    it "discovering a new fact grants +1 insight" do
+    it "discovering a new lead grants +1 insight" do
       let lowInsight = initialTestState { insight = 1 }
       let discoverNew = selectOption testGameData 6 lowInsight
       discoverNew.state.insight `shouldEqual` 2
@@ -508,8 +508,8 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       ("ask about the smell" `elem` gnomeLabels) `shouldEqual` false
       ("ask about the missing gnomes" `elem` gnomeLabels) `shouldEqual` true
 
-    it "aggregates hypotheses and facts across all story modules" do
+    it "aggregates hypotheses and leads across all story modules" do
       Array.length allHypotheses `shouldEqual` 6
-      (compositeFindFact lateNightCrateMovementFactId <#> _.source) `shouldEqual` Just "Dock Worker"
-      (compositeFindFact sewerVentOpenFactId <#> _.source) `shouldEqual` Just "Memorial Park"
-      (compositeFindFact gnomePhotoFactId <#> _.description) `shouldEqual` Just "A photo of the empty gnome pedestals shows fresh scrape marks and a single tiny hat left behind."
+      (compositeFindLead lateNightCrateMovementLeadId <#> _.source) `shouldEqual` Just "Dock Worker"
+      (compositeFindLead sewerVentOpenLeadId <#> _.source) `shouldEqual` Just "Memorial Park"
+      (compositeFindLead gnomePhotoLeadId <#> _.description) `shouldEqual` Just "A photo of the empty gnome pedestals shows fresh scrape marks and a single tiny hat left behind."
