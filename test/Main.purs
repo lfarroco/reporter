@@ -529,6 +529,13 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       let rootLabelsBefore = map _.label (compositeDialogueOptions timmyRootBeforeStart timmyDialogueId)
       ("ask about the gnome theft" `elem` rootLabelsBefore) `shouldEqual` false
 
+      let timmyRootHighTrust =
+            timmyRootBeforeStart
+              { npcTrust = [ { dialogueId: timmyDialogueId, trust: 0.7 } ]
+              }
+      let rootLabelsHighTrust = map _.label (compositeDialogueOptions timmyRootHighTrust timmyDialogueId)
+      ("ask about the gnome theft" `elem` rootLabelsHighTrust) `shouldEqual` true
+
       let timmyRootAfterStart =
             timmyRootBeforeStart
               { discoveredLeads = [ missingGnomesLeadId ]
@@ -543,7 +550,7 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
               , activeDialogueNode = Just "timmy-tips"
               }
       let tipsLabelsBefore = map _.label (compositeDialogueOptions timmyTipsBeforeStart timmyDialogueId)
-      ("ask about the smell" `elem` tipsLabelsBefore) `shouldEqual` false
+      ("ask about the smell" `elem` tipsLabelsBefore) `shouldEqual` true
       ("ask about the diner health inspection" `elem` tipsLabelsBefore) `shouldEqual` false
       ("ask about the marina" `elem` tipsLabelsBefore) `shouldEqual` false
 

@@ -136,7 +136,7 @@ mabelRootOptions _ =
 
 timmyRootOptions :: GameState -> Array PlayerOption
 timmyRootOptions state =
-  if leadGate missingGnomesLeadId state then
+  if leadGate missingGnomesLeadId state || trustGate timmyDialogueId 0.6 state then
     [ { label: "ask about the gnome theft", action: SetDialogueNodeAction "timmy-gnomes" "THE GNOMES! Finally someone is taking this case as seriously as I am. I've been on this since day one. Well, day three. I was sick on days one and two." }
     ]
   else
