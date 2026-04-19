@@ -200,6 +200,7 @@ testGameData =
   , stories: [ { name: "Test Story", leadIds: [ supportLeadId, refuteLeadId, photoLeadId ] } ]
   , itemName: \itemId -> if itemId == rustyKeyItemId then "Rusty Key" else "Unknown"
   , locationOptions: locationOptionsForTest
+  , locationPeopleOptions: \_ -> []
   , dialogueOptions: dialogueOptionsForTest
   , describeDialogue: \dialogueId -> if dialogueId == witnessDialogueId then "witness" else "someone"
   , dialogueGreeting: \dialogueId -> if dialogueId == witnessDialogueId then "Hello, reporter." else "..."
@@ -513,11 +514,17 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       let parkState = setProductionLocation parkId ProductionData.initialState
       let productionLabels = map _.label (compositeLocationOptions parkState)
 
-      ("head back to Town Square" `elem` productionLabels) `shouldEqual` true
-      ("talk to Mabel" `elem` productionLabels) `shouldEqual` true
-      ("inspect the old sewer vent" `elem` productionLabels) `shouldEqual` true
-      ("look at the wheelbarrow tracks" `elem` productionLabels) `shouldEqual` true
-      ("photograph the empty gnome pedestals" `elem` productionLabels) `shouldEqual` true
+      ("head back" `elem` productionLabels) `shouldEqual` true
+      ("people" `elem` productionLabels) `shouldEqual` true
+      ("investigate (1 IP)" `elem` productionLabels) `shouldEqual` true
+      ("inspect the old sewer vent" `elem` productionLabels) `shouldEqual` false
+
+      let investigatedState = parkState { investigatedLocations = [ parkId ] }
+      let investigatedLabels = map _.label (compositeLocationOptions investigatedState)
+      ("investigate (1 IP)" `elem` investigatedLabels) `shouldEqual` false
+      ("inspect the old sewer vent" `elem` investigatedLabels) `shouldEqual` true
+      ("look at the wheelbarrow tracks" `elem` investigatedLabels) `shouldEqual` true
+      ("photograph the empty gnome pedestals" `elem` investigatedLabels) `shouldEqual` true
 
     it "keeps shared dialogue nodes isolated by story node key" do
       let smellState = ProductionData.initialState { activeDialogue = Just mabelDialogueId, activeDialogueNode = Just "mabel-smell" }

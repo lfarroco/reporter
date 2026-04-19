@@ -4,7 +4,7 @@ import Prelude
 
 import Data.Array as Array
 import Data.Maybe (Maybe(..))
-import Game.API (DialogueId, GameState, LocationId, PlayerOption, TimeOfDay)
+import Game.API (DialogueId, GameState, LocationId, OptionAction(..), PlayerOption, TimeOfDay)
 import Game.Data.Characters.DockWorker (dockWorker, dockWorkerDialogue, dockWorkerRootOptions)
 import Game.Data.Characters.Mabel (mabel, mabelDialogue, mabelRootOptions)
 import Game.Data.Characters.Mayor (mayor, mayorDialogue, mayorRootOptions)
@@ -34,6 +34,11 @@ npcIsPresent timeOfDay locationId npc =
 presentNpcs :: GameState -> Array NPC
 presentNpcs state =
   Array.filter (npcIsPresent state.timeOfDay state.location.id) npcs
+
+locationPeopleOptions :: GameState -> Array PlayerOption
+locationPeopleOptions state =
+  map (\npc -> { label: "talk to " <> npc.dialogue.name, action: StartDialogueAction npc.dialogue.id }) (presentNpcs state)
+    <> [ { label: "back", action: CloseLocationPeopleAction } ]
 
 baseDialogueOptions :: GameState -> DialogueId -> Array PlayerOption
 baseDialogueOptions state dialogueId

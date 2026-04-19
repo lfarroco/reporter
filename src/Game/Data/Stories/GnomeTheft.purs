@@ -121,13 +121,16 @@ timmyGnomesOptions _ =
 
 parkLocationOptions :: GameState -> Array PlayerOption
 parkLocationOptions state =
-  [ { label: "examine the empty gnome pedestals", action: SpeakAction "Three stone pedestals sit in a row. Each has a clean outline where a gnome once stood, surrounded by a thin ring of undisturbed moss. Whoever took them was surprisingly careful — or had a lot of practice." }
-  , { label: "look at the wheelbarrow tracks", action: SpeakAndDiscoverLeadAction "Fresh tracks cut through the grass, leading from the empty pedestals toward the marina road. The ruts are deep — whatever was in that wheelbarrow was heavier than it looked." wheelbarrowTracksLeadId }
-  ]
+  if elem parkId state.investigatedLocations then
+    [ { label: "examine the empty gnome pedestals", action: SpeakAction "Three stone pedestals sit in a row. Each has a clean outline where a gnome once stood, surrounded by a thin ring of undisturbed moss. Whoever took them was surprisingly careful — or had a lot of practice." }
+    , { label: "look at the wheelbarrow tracks", action: SpeakAndDiscoverLeadAction "Fresh tracks cut through the grass, leading from the empty pedestals toward the marina road. The ruts are deep — whatever was in that wheelbarrow was heavier than it looked." wheelbarrowTracksLeadId }
+    ]
     <> (if cameraItemId `elem` state.inventory then
         [ { label: "photograph the empty gnome pedestals", action: UseCameraAction "You snap a photo of the empty pedestals. The scrape marks and a single tiny gnome hat left behind tell a sad, absurd story." gnomePhotoLeadId } ]
       else
         [])
+  else
+    []
 
 mabelRootOptions :: GameState -> Array PlayerOption
 mabelRootOptions _ =

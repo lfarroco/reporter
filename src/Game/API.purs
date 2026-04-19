@@ -118,6 +118,9 @@ data OptionAction
   | CloseNotebookAction
   | SpendIPAndSpeakAction Int String
   | SpendPatienceAndSpeakAction DialogueId Int String
+  | OpenLocationPeopleAction
+  | CloseLocationPeopleAction
+  | InvestigateLocationAction
 
 data NotebookSection
   = NotebookSections
@@ -144,6 +147,7 @@ type GameData =
   , itemName :: ItemId -> String
   , locationOptions :: GameState -> Array PlayerOption
   , dialogueOptions :: GameState -> DialogueId -> Array PlayerOption
+  , locationPeopleOptions :: GameState -> Array PlayerOption
   , describeDialogue :: DialogueId -> String
   , dialogueGreeting :: DialogueId -> String
   , notebookEntryForDialogue :: DialogueId -> String
@@ -185,6 +189,8 @@ type GameState =
   , noticeBoard :: Array String
   , activeStoryId :: Maybe String
   , askedInsightQuestions :: Array String
+  , locationPeopleOpen :: Boolean
+  , investigatedLocations :: Array LocationId
   }
 
 type StepResult =
@@ -217,6 +223,8 @@ createInitialState gameData startLocationId =
   , noticeBoard: [ "Lead: Noise complaint at the marina last night." ]
   , activeStoryId: Nothing
   , askedInsightQuestions: []
+  , locationPeopleOpen: false
+  , investigatedLocations: []
   }
 
 resolveLocation :: GameData -> LocationId -> Location
@@ -261,7 +269,7 @@ canMoveTo :: LocationId -> GameState -> Boolean
 canMoveTo destination { location } = elem destination location.connectsTo
 
 currentOptions :: GameData -> GameState -> Array PlayerOption
-currentOptions gameData state@{ activeDialogue, notebookOpen, notebookSection, storyBuilderOpen, gameOver, victoryAchieved } =
+currentOptions gameData state@{ activeDialogue, notebookOpen, notebookSection, storyBuilderOpen, locationPeopleOpen, gameOver, victoryAchieved } =
   if gameOver || victoryAchieved then
     []
   else
@@ -297,8 +305,11 @@ currentOptions gameData state@{ activeDialogue, notebookOpen, notebookSection, s
         storyBuilderOptions gameData state
 
       Nothing, false, false ->
-        gameData.locationOptions state
-          <> [ { label: "view notebook", action: ViewNotebookAction } ]
+        if locationPeopleOpen then
+          gameData.locationPeopleOptions state
+        else
+          gameData.locationOptions state
+            <> [ { label: "view notebook", action: ViewNotebookAction } ]
 
 optionsText :: GameData -> GameState -> String
 optionsText gameData state =
@@ -870,6 +881,8 @@ applyAction gameData selectedLabel action state =
               , noticeBoard: state.noticeBoard
               , activeStoryId: Nothing
               , askedInsightQuestions: state.askedInsightQuestions
+              , locationPeopleOpen: false
+              , investigatedLocations: state.investigatedLocations
               }
           , reply: "You move to " <> destinationLocation.name <> "."
           }
@@ -992,6 +1005,33 @@ applyAction gameData selectedLabel action state =
           { state: nextState
           , reply: speechLine line
           }
+
+    OpenLocationPeopleAction ->
+      { state: state { locationPeopleOpen = true }
+      , reply: "Who would you like to speak to?"
+      }
+
+    CloseLocationPeopleAction ->
+      { state: state { locationPeopleOpen = false }
+      , reply: "Back to the area."
+      }
+
+    InvestigateLocationAction ->
+      if elem state.location.id state.investigatedLocations then
+        { state
+        , reply: "You've already investigated this area thoroughly."
+        }
+      else if state.insight >= 1 then
+        { state: state
+            { insight = state.insight - 1
+            , investigatedLocations = state.investigatedLocations <> [ state.location.id ]
+            }
+        , reply: "You look around carefully. Several things catch your eye."
+        }
+      else
+        { state
+        , reply: "You don't have enough insight to investigate right now."
+        }
 
     SpeakAction line ->
       { state

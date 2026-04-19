@@ -2,10 +2,9 @@ module Game.Data.Locations.Park where
 
 import Prelude
 
+import Data.Foldable (elem)
 import Game.API (GameState, Location, OptionAction(..), PlayerOption)
-import Game.Data.Characters (presentNpcs)
 import Game.Data.Ids (parkId, townSquareId)
-import Game.Data.Types (NPC)
 
 parkLocation :: Location
 parkLocation =
@@ -16,13 +15,12 @@ parkLocation =
   , nightDescription: "The park is still and dark. The empty gnome pedestals cast eerie little shadows under the streetlight. Somewhere nearby, a sewer vent gurgles ominously."
   }
 
-npcOption :: NPC -> PlayerOption
-npcOption npc =
-  { label: "talk to " <> npc.dialogue.name
-  , action: StartDialogueAction npc.dialogue.id
-  }
-
 parkBaseOptions :: GameState -> Array PlayerOption
 parkBaseOptions state =
-  [ { label: "head back to Town Square", action: MoveToAction townSquareId }
-  ] <> map npcOption (presentNpcs state)
+  [ { label: "head back", action: MoveToAction townSquareId }
+  , { label: "people", action: OpenLocationPeopleAction }
+  ]
+  <> (if not (elem parkId state.investigatedLocations) then
+      [ { label: "investigate (1 IP)", action: InvestigateLocationAction } ]
+    else
+      [])
