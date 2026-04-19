@@ -534,6 +534,9 @@ renderNotebook gameData state =
     <> "evidence: " <> renderEvidenceNotebook gameData state <> "\n"
     <> "stories: " <> renderStoriesNotebook gameData state
 
+speechLine :: String -> String
+speechLine line = "💬 " <> line
+
 discoverFactReply :: GameData -> FactId -> String -> GameState -> String
 discoverFactReply gameData factId baseReply state =
   if elem factId state.discoveredFacts then
@@ -808,23 +811,23 @@ applyAction gameData action state =
             , notebookOpen = false
             , metDialogues = addMetDialogue dialogueId state.metDialogues
             }
-      , reply: gameData.dialogueGreeting dialogueId
+      , reply: speechLine (gameData.dialogueGreeting dialogueId)
       }
 
     SetDialogueNodeAction nodeId line ->
       { state: state { activeDialogueNode = Just nodeId }
-      , reply: line
+      , reply: speechLine line
       }
 
     ClearDialogueNodeAction line ->
       { state: state { activeDialogueNode = Nothing }
-      , reply: line
+      , reply: speechLine line
       }
 
     SpendIPAndSpeakAction cost line ->
       if state.insight >= cost then
         { state: state { insight = state.insight - cost }
-        , reply: line
+        , reply: speechLine line
         }
       else
         { state
@@ -838,40 +841,40 @@ applyAction gameData action state =
       in
         if remaining <= 0 then
           { state: nextState { activeDialogue = Nothing, activeDialogueNode = Nothing }
-          , reply: line <> "\nThey've had enough questions for now."
+          , reply: speechLine line <> "\nThey've had enough questions for now."
           }
         else
           { state: nextState
-          , reply: line
+          , reply: speechLine line
           }
 
     SpeakAction line ->
       { state
-      , reply: line
+      , reply: speechLine line
       }
 
     SpeakAndDiscoverFactAction line factId ->
-      discoverFact gameData factId line state
+      discoverFact gameData factId (speechLine line) state
 
     SpeakAndGainItemAction line itemId ->
-      gainItem gameData itemId line state
+      gainItem gameData itemId (speechLine line) state
 
     SpeakAndAdjustTrustAction dialogueId delta line ->
       { state: adjustTrust dialogueId delta state
-      , reply: line
+      , reply: speechLine line
       }
 
     SpeakAdjustTrustAndGainItemAction dialogueId delta line itemId ->
       let
         nextState = adjustTrust dialogueId delta state
       in
-        gainItem gameData itemId line nextState
+        gainItem gameData itemId (speechLine line) nextState
 
     SpeakAdjustTrustAndDiscoverFactAction dialogueId delta line factId ->
       let
         nextState = adjustTrust dialogueId delta state
       in
-        discoverFact gameData factId line nextState
+        discoverFact gameData factId (speechLine line) nextState
 
     UseCameraAction line factId ->
       discoverFact gameData factId line state

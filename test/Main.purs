@@ -237,7 +237,7 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       let start = initialTestState
       let talk = selectOption testGameData 4 start
 
-      talk.reply `shouldEqual` "Hello, reporter."
+      talk.reply `shouldEqual` "💬 Hello, reporter."
       labels talk.state `shouldEqual` [ "build trust", "follow timeline", "ask for leads", "press harder", "leave" ]
 
       let leave = selectOption testGameData 5 talk.state
@@ -248,26 +248,26 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       let talk = selectOption testGameData 4 initialTestState
       let enterBranch = selectOption testGameData 2 talk.state
 
-      enterBranch.reply `shouldEqual` "Let's walk through the timing."
+      enterBranch.reply `shouldEqual` "💬 Let's walk through the timing."
       labels enterBranch.state `shouldEqual` [ "confirm timing", "back", "leave" ]
 
       let back = selectOption testGameData 2 enterBranch.state
-      back.reply `shouldEqual` "Back to main questions."
+      back.reply `shouldEqual` "💬 Back to main questions."
       labels back.state `shouldEqual` [ "build trust", "follow timeline", "ask for leads", "press harder", "leave" ]
 
     it "updates trust when a trust action is selected" do
       let talk = selectOption testGameData 4 initialTestState
       let trustUp = selectOption testGameData 1 talk.state
 
-      trustUp.reply `shouldEqual` "Trust up."
+      trustUp.reply `shouldEqual` "💬 Trust up."
       (Array.index trustUp.state.npcTrust 0 <#> _.trust) `shouldEqual` Just 0.8
 
     it "discovers facts once and stores evidence" do
       let first = selectOption testGameData 6 initialTestState
-      first.reply `shouldEqual` "Found support.\nNew fact discovered: Support clue from scene."
+      first.reply `shouldEqual` "💬 Found support.\nNew fact discovered: Support clue from scene."
 
       let duplicate = selectOption testGameData 6 first.state
-      duplicate.reply `shouldEqual` "Found support."
+      duplicate.reply `shouldEqual` "💬 Found support."
       Array.length duplicate.state.discoveredFacts `shouldEqual` 1
       (supportFactId `elem` duplicate.state.discoveredFacts) `shouldEqual` true
 
@@ -406,10 +406,10 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
 
     it "handles item acquisition and camera photo evidence at night" do
       let getKey = selectOption testGameData 5 initialTestState
-      getKey.reply `shouldEqual` "Taking the key.\nNew item acquired: Rusty Key"
+      getKey.reply `shouldEqual` "💬 Taking the key.\nNew item acquired: Rusty Key"
 
       let duplicateKey = selectOption testGameData 5 getKey.state
-      duplicateKey.reply `shouldEqual` "Taking the key."
+      duplicateKey.reply `shouldEqual` "💬 Taking the key."
 
       let keyCount = Array.length (Array.filter (_ == rustyKeyItemId) duplicateKey.state.inventory)
       keyCount `shouldEqual` 1
@@ -439,7 +439,7 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       let talk = selectOption testGameData 4 initialTestState
       -- option 3 is "ask for leads" (costs 2 IP); initial insight = 3
       let ipAsk = selectOption testGameData 3 talk.state
-      ipAsk.reply `shouldEqual` "Got a lead."
+      ipAsk.reply `shouldEqual` "💬 Got a lead."
       ipAsk.state.insight `shouldEqual` 1
 
       -- insight = 1, cost = 2, should be blocked
@@ -471,7 +471,7 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       -- option 4 is "press harder" (costs 20 patience); remaining = 20 - 20 = 0
       let pressed = selectOption testGameData 4 talk.state
       pressed.state.activeDialogue `shouldEqual` Nothing
-      pressed.reply `shouldEqual` "They reluctantly share more.\nThey've had enough questions for now."
+      pressed.reply `shouldEqual` "💬 They reluctantly share more.\nThey've had enough questions for now."
 
     it "patience resets after sleep" do
       let depleted = initialTestState { npcPatience = [ { dialogueId: witnessDialogueId, patience: 30 } ] }
