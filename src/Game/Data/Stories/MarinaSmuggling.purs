@@ -5,7 +5,7 @@ import Prelude
 import Data.Foldable (elem)
 import Data.Maybe (Maybe(..))
 import Game.API (Lead, LeadId(..), LeadType(..), GameState, Hypothesis, HypothesisId(..), OptionAction(..), PlayerOption, StoryDimension(..), Support(..), TimeOfDay(..), credibilityGate, trustGate)
-import Game.Data.Ids (dockWorkerDialogueId, marinaId, mayorDialogueId)
+import Game.Data.Ids (dockWorkerDialogueId, marinaId, marinaWarehouseId, mayorDialogueId, mayorOfficeId)
 import Game.Data.Items (cameraItemId, rustyKeyItemId)
 import Game.Data.Types (StoryContribution)
 
@@ -223,6 +223,16 @@ marinaLocationOptions state =
   else
     []
 
+mayorOfficeLocationOptions :: GameState -> Array PlayerOption
+mayorOfficeLocationOptions _ =
+  [ { label: "scan the mayor's visitor ledger", action: SpeakAndDiscoverLeadAction "A half-covered visitor ledger shows repeated after-hours marina entries signed with the mayor's initials." mayorCarBeforeDawnLeadId }
+  ]
+
+marinaWarehouseLocationOptions :: GameState -> Array PlayerOption
+marinaWarehouseLocationOptions _ =
+  [ { label: "check crate markings up close", action: SpeakAndDiscoverLeadAction "Up close, several crate sides show sanded-off stencil marks where shipping identifiers should be." unmarkedCratesLeadId }
+  ]
+
 dockWorkerRootOptions :: GameState -> Array PlayerOption
 dockWorkerRootOptions _ =
   [ { label: "dig into marina operations", action: SetDialogueNodeAction "dockworker-marina" "Keep it focused then. Ask me about the docks." }
@@ -252,6 +262,8 @@ storyContribution =
       ]
   , locationContributions:
       [ { locationId: marinaId, options: marinaLocationOptions }
+      , { locationId: mayorOfficeId, options: mayorOfficeLocationOptions }
+      , { locationId: marinaWarehouseId, options: marinaWarehouseLocationOptions }
       ]
   , noticeboardLeads:
       [ "Lead: Noise complaint at the marina last night." ]

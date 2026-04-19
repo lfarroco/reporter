@@ -5,7 +5,7 @@ import Prelude
 import Data.Foldable (elem)
 import Data.Maybe (Maybe(..))
 import Game.API (Lead, LeadId(..), LeadType(..), GameState, Hypothesis, HypothesisId(..), OptionAction(..), PlayerOption, StoryDimension(..), Support(..), leadGate, trustGate)
-import Game.Data.Ids (dockWorkerDialogueId, mabelDialogueId, parkId, salDialogueId, timmyDialogueId)
+import Game.Data.Ids (dinerId, dockWorkerDialogueId, mabelDialogueId, parkId, salDialogueId, timmyDialogueId, townSquareId)
 import Game.Data.Types (StoryContribution)
 
 mysterySmellDinerHypothesisId :: HypothesisId
@@ -192,6 +192,16 @@ parkLocationOptions _ =
   [ { label: "inspect the old sewer vent", action: SpeakAndDiscoverLeadAction "An old iron sewer vent near the gazebo has its cover propped open with a stick. The smell is noticeably worse here. Someone — or something — opened this recently." sewerVentOpenLeadId }
   ]
 
+townSquareLocationOptions :: GameState -> Array PlayerOption
+townSquareLocationOptions _ =
+  [ { label: "track odor reports around the square", action: SpeakAndDiscoverLeadAction "You compare handwritten complaints pinned near the notice board. Most reports cluster around the diner corner and spread outward with the wind." smellComplaintsLeadId }
+  ]
+
+dinerLocationOptions :: GameState -> Array PlayerOption
+dinerLocationOptions _ =
+  [ { label: "inspect the diner back drain", action: SpeakAndDiscoverLeadAction "Behind the diner, a clogged drain and a neglected grease trap vent are doing no favors for the neighborhood air." salGreaseTrapLeadId }
+  ]
+
 salRootOptions :: GameState -> Array PlayerOption
 salRootOptions state =
   [ { label: if mysterySmellResolved state then "ask about kitchen cleanup" else "ask about the kitchen"
@@ -229,6 +239,8 @@ storyContribution =
       ]
   , locationContributions:
       [ { locationId: parkId, options: parkLocationOptions }
+      , { locationId: townSquareId, options: townSquareLocationOptions }
+      , { locationId: dinerId, options: dinerLocationOptions }
       ]
   , noticeboardLeads:
       [ "Lead: Residents report mysterious smell near Town Square." ]

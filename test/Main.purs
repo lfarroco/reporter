@@ -11,7 +11,7 @@ import Effect (Effect)
 import Effect.Aff (launchAff_)
 import Game.Data as ProductionData
 import Game.Data.Leads (gnomePhotoLeadId, lateNightCrateMovementLeadId, missingGnomesLeadId, smellComplaintsLeadId, sewerVentOpenLeadId)
-import Game.Data.Ids (dockWorkerDialogueId, mabelDialogueId, parkId, timmyDialogueId)
+import Game.Data.Ids (dockWorkerDialogueId, dinerId, mabelDialogueId, marinaWarehouseId, mayorOfficeId, parkId, playerOfficeId, timmyDialogueId, townSquareId)
 import Game.Data.Stories (allHypotheses, compositeDialogueOptions, compositeFindLead, compositeLocationOptions, compositeLocationSecrets)
 import Game.API
   ( DialogueId(..)
@@ -517,12 +517,22 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       let parkState = setProductionLocation parkId ProductionData.initialState
       let productionLabels = map _.label (compositeLocationOptions parkState)
       let parkSecrets = map _.option.label (compositeLocationSecrets parkState)
+      let townSquareSecrets = map _.option.label (compositeLocationSecrets (setProductionLocation townSquareId ProductionData.initialState))
+      let dinerSecrets = map _.option.label (compositeLocationSecrets (setProductionLocation dinerId ProductionData.initialState))
+      let mayorOfficeSecrets = map _.option.label (compositeLocationSecrets (setProductionLocation mayorOfficeId ProductionData.initialState))
+      let marinaWarehouseSecrets = map _.option.label (compositeLocationSecrets (setProductionLocation marinaWarehouseId ProductionData.initialState))
+      let playerOfficeSecrets = map _.option.label (compositeLocationSecrets (setProductionLocation playerOfficeId ProductionData.initialState))
 
       ("head back" `elem` productionLabels) `shouldEqual` true
       ("people" `elem` productionLabels) `shouldEqual` true
       ("inspect the old sewer vent" `elem` parkSecrets) `shouldEqual` true
       ("look at the wheelbarrow tracks" `elem` parkSecrets) `shouldEqual` true
       ("photograph the empty gnome pedestals" `elem` parkSecrets) `shouldEqual` true
+      ("track odor reports around the square" `elem` townSquareSecrets) `shouldEqual` true
+      ("inspect the diner back drain" `elem` dinerSecrets) `shouldEqual` true
+      ("scan the mayor's visitor ledger" `elem` mayorOfficeSecrets) `shouldEqual` true
+      ("check crate markings up close" `elem` marinaWarehouseSecrets) `shouldEqual` true
+      ("sort old tip envelopes" `elem` playerOfficeSecrets) `shouldEqual` true
 
     it "investigate reveals one random secret at a time and then disappears" do
       let secretA = { key: "alpha|secret clue A", option: { label: "secret clue A", action: SpeakAction "Found clue A." } }

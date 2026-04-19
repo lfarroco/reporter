@@ -5,7 +5,7 @@ import Prelude
 import Data.Foldable (elem)
 import Data.Maybe (Maybe(..))
 import Game.API (Lead, LeadId(..), LeadType(..), GameState, Hypothesis, HypothesisId(..), OptionAction(..), PlayerOption, StoryDimension(..), Support(..), leadGate, trustGate)
-import Game.Data.Ids (mabelDialogueId, parkId, timmyDialogueId)
+import Game.Data.Ids (mabelDialogueId, parkId, playerOfficeId, timmyDialogueId)
 import Game.Data.Items (cameraItemId)
 import Game.Data.Types (StoryContribution)
 
@@ -129,6 +129,11 @@ parkLocationOptions state =
       else
         [])
 
+playerOfficeLocationOptions :: GameState -> Array PlayerOption
+playerOfficeLocationOptions _ =
+  [ { label: "sort old tip envelopes", action: SpeakAndDiscoverLeadAction "An unsigned envelope on your desk mentions 'late-night wheelbarrow traffic near Memorial Park' in all-caps red ink." missingGnomesLeadId }
+  ]
+
 mabelRootOptions :: GameState -> Array PlayerOption
 mabelRootOptions _ =
   [ { label: "ask about the garden gnomes", action: SetDialogueNodeAction "mabel-gnomes" "The gnomes! Oh, the poor gnomes. Sit down, this is going to take a while." }
@@ -157,6 +162,7 @@ storyContribution =
       ]
   , locationContributions:
       [ { locationId: parkId, options: parkLocationOptions }
+      , { locationId: playerOfficeId, options: playerOfficeLocationOptions }
       ]
   , noticeboardLeads:
       [ "Lead: Garden gnomes reported missing from Memorial Park." ]
