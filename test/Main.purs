@@ -282,19 +282,31 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       let evidence = selectOption testGameData 2 opened.state
       evidence.reply `shouldEqual` "Evidence\ninterview: Support clue from scene."
 
-    it "computes story confidence from support and refute leads" do
-      let support = selectOption testGameData 6 initialTestState
-      let openNotebook = selectOption testGameData 8 support.state
-      let storiesAfterSupport = selectOption testGameData 3 openNotebook.state
-      storiesAfterSupport.reply `shouldEqual` "Stories\nMain theory (confidence: 1.0)"
+    it "shows discovered stories only and opens notebook story details" do
+      let notebookStoryData =
+            testGameData
+              { stories =
+                  [ { name: "Test Story", leadIds: [ supportLeadId, refuteLeadId ] }
+                  , { name: "Side Story", leadIds: [ photoLeadId ] }
+                  ]
+              }
 
-      let talk = selectOption testGameData 4 support.state
-      let enterBranch = selectOption testGameData 2 talk.state
-      let refute = selectOption testGameData 1 enterBranch.state
-      let leave = selectOption testGameData 3 refute.state
-      let openAgain = selectOption testGameData 8 leave.state
-      let storiesAfterRefute = selectOption testGameData 3 openAgain.state
-      storiesAfterRefute.reply `shouldEqual` "Stories\nMain theory (confidence: 0.5)"
+      let support = selectOption notebookStoryData 6 initialTestState
+      let openNotebook = selectOption notebookStoryData 8 support.state
+      let storiesAfterSupport = selectOption notebookStoryData 3 openNotebook.state
+      storiesAfterSupport.reply `shouldEqual` "Stories\nTest Story: Support clue from scene."
+      labels storiesAfterSupport.state `shouldEqual` [ "Test Story", "back", "close notebook" ]
+
+      let openStory = selectOption notebookStoryData 1 storiesAfterSupport.state
+      openStory.reply `shouldEqual` "Story\nTest Story\n- Support clue from scene."
+      labels openStory.state `shouldEqual` [ "back to stories", "back", "close notebook" ]
+
+      let sleepToNight = selectOption notebookStoryData 1 support.state
+      let toBeta = selectOption notebookStoryData 2 sleepToNight.state
+      let photo = selectOption notebookStoryData 2 toBeta.state
+      let notebookAtBeta = selectOption notebookStoryData 3 photo.state
+      let storiesAfterPhoto = selectOption notebookStoryData 3 notebookAtBeta.state
+      String.contains (Pattern "Test Story: Support clue from scene.\nSide Story: Photo of suspicious crates.") storiesAfterPhoto.reply `shouldEqual` true
 
     it "opens story builder, selects leads, and publishes a story evaluation" do
       let support = selectOption testGameData 6 initialTestState

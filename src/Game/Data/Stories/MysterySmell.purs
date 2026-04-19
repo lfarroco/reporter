@@ -42,7 +42,7 @@ salBlamesSewerLeadId = LeadId "sal-blames-sewer"
 smellComplaintsLead :: Lead
 smellComplaintsLead =
   { id: smellComplaintsLeadId
-  , description: "Multiple residents have reported a persistent foul odor in the Town Square area. Mabel called it 'an assault on decency.'"
+  , description: "Multiple residents have reported a persistent foul odor in the Town Square area."
   , leadType: InterviewLead
   , reliability: 0.7
   , falseLead: false

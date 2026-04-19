@@ -112,9 +112,19 @@ data OptionAction
   | ShowPeopleNotebookAction
   | ShowEvidenceNotebookAction
   | ShowStoriesNotebookAction
+  | OpenNotebookStoryAction String
+  | BackToNotebookSectionsAction
+  | BackToNotebookStoriesAction
   | CloseNotebookAction
   | SpendIPAndSpeakAction Int String
   | SpendPatienceAndSpeakAction DialogueId Int String
+
+data NotebookSection
+  = NotebookSections
+  | NotebookPeople
+  | NotebookEvidence
+  | NotebookStories
+  | NotebookStory String
 
 type PlayerOption =
   { label :: String
@@ -157,6 +167,7 @@ type GameState =
   , activeDialogue :: Maybe DialogueId
   , activeDialogueNode :: Maybe String
   , notebookOpen :: Boolean
+  , notebookSection :: NotebookSection
   , storyBuilderOpen :: Boolean
   , metDialogues :: Array DialogueId
   , npcTrust :: Array NPCTrust
@@ -187,6 +198,7 @@ createInitialState gameData startLocationId =
   , activeDialogue: Nothing
   , activeDialogueNode: Nothing
   , notebookOpen: false
+  , notebookSection: NotebookSections
   , storyBuilderOpen: false
   , metDialogues: []
   , npcTrust: []
@@ -247,7 +259,7 @@ canMoveTo :: LocationId -> GameState -> Boolean
 canMoveTo destination { location } = elem destination location.connectsTo
 
 currentOptions :: GameData -> GameState -> Array PlayerOption
-currentOptions gameData state@{ activeDialogue, notebookOpen, storyBuilderOpen, gameOver, victoryAchieved } =
+currentOptions gameData state@{ activeDialogue, notebookOpen, notebookSection, storyBuilderOpen, gameOver, victoryAchieved } =
   if gameOver || victoryAchieved then
     []
   else
@@ -256,11 +268,28 @@ currentOptions gameData state@{ activeDialogue, notebookOpen, storyBuilderOpen, 
         gameData.dialogueOptions state dialogueId
 
       Nothing, true, _ ->
-        [ { label: "people", action: ShowPeopleNotebookAction }
-        , { label: "evidence", action: ShowEvidenceNotebookAction }
-        , { label: "stories", action: ShowStoriesNotebookAction }
-        , { label: "close notebook", action: CloseNotebookAction }
-        ]
+        case notebookSection of
+          NotebookSections ->
+            [ { label: "people", action: ShowPeopleNotebookAction }
+            , { label: "evidence", action: ShowEvidenceNotebookAction }
+            , { label: "stories", action: ShowStoriesNotebookAction }
+            , { label: "close notebook", action: CloseNotebookAction }
+            ]
+          NotebookPeople ->
+            [ { label: "back", action: BackToNotebookSectionsAction }
+            , { label: "close notebook", action: CloseNotebookAction }
+            ]
+          NotebookEvidence ->
+            [ { label: "back", action: BackToNotebookSectionsAction }
+            , { label: "close notebook", action: CloseNotebookAction }
+            ]
+          NotebookStories ->
+            notebookStoryOptions gameData state
+          NotebookStory _ ->
+            [ { label: "back to stories", action: BackToNotebookStoriesAction }
+            , { label: "back", action: BackToNotebookSectionsAction }
+            , { label: "close notebook", action: CloseNotebookAction }
+            ]
 
       Nothing, false, true ->
         storyBuilderOptions gameData state
@@ -507,16 +536,72 @@ hypothesisConfidence gameData { discoveredLeads } hypothesisId =
 
 renderStoriesNotebook :: GameData -> GameState -> String
 renderStoriesNotebook gameData state =
-  if Array.null gameData.hypotheses then
-    "none"
-  else
-    intercalate " | "
-      (map
-        (\hypothesis ->
-          hypothesis.description <> " (confidence: " <> show (hypothesisConfidence gameData state hypothesis.id) <> ")"
-        )
-        gameData.hypotheses
-      )
+  let
+    discoveredStories = discoveredStorySummaries gameData state
+  in
+    if Array.null discoveredStories then
+      "none"
+    else
+      intercalate "\n" (map _.summary discoveredStories)
+
+discoveredStorySummaries :: GameData -> GameState -> Array { name :: String, summary :: String }
+discoveredStorySummaries gameData { discoveredLeads } =
+  Array.mapMaybe
+    (\story ->
+      let
+        discoveredStoryLeadIds =
+          Array.filter (\leadId -> elem leadId discoveredLeads) story.leadIds
+      in
+        if Array.null discoveredStoryLeadIds then
+          Nothing
+        else
+          Just
+            { name: story.name
+            , summary:
+                story.name <> ": "
+                  <> intercalate " | "
+                      (Array.mapMaybe
+                        (\leadId -> do
+                          lead <- gameData.findLead leadId
+                          pure lead.description
+                        )
+                        discoveredStoryLeadIds
+                      )
+            }
+    )
+    gameData.stories
+
+renderNotebookStory :: GameData -> GameState -> String -> String
+renderNotebookStory gameData { discoveredLeads } storyName =
+  case Array.find (\story -> story.name == storyName) gameData.stories of
+    Nothing ->
+      "Story not found."
+    Just story ->
+      let
+        discoveredStoryLeads =
+          Array.mapMaybe
+            (\leadId -> do
+              if elem leadId discoveredLeads then gameData.findLead leadId else Nothing
+            )
+            story.leadIds
+      in
+        if Array.null discoveredStoryLeads then
+          "No discovered leads yet for this story."
+        else
+          story.name <> "\n" <> intercalate "\n" (map (\lead -> "- " <> lead.description) discoveredStoryLeads)
+
+notebookStoryOptions :: GameData -> GameState -> Array PlayerOption
+notebookStoryOptions gameData state =
+  let
+    storyOptions =
+      map
+        (\story -> { label: story.name, action: OpenNotebookStoryAction story.name })
+        (discoveredStorySummaries gameData state)
+  in
+    storyOptions
+      <> [ { label: "back", action: BackToNotebookSectionsAction }
+         , { label: "close notebook", action: CloseNotebookAction }
+         ]
 
 storyBuilderOptions :: GameData -> GameState -> Array PlayerOption
 storyBuilderOptions gameData { discoveredLeads, selectedStoryLeads, activeStoryId } =
@@ -745,6 +830,7 @@ applyAction gameData action state =
               , activeDialogue: Nothing
               , activeDialogueNode: Nothing
               , notebookOpen: false
+              , notebookSection: NotebookSections
               , storyBuilderOpen: false
               , metDialogues: state.metDialogues
               , npcTrust: state.npcTrust
@@ -902,7 +988,7 @@ applyAction gameData action state =
       discoverLead gameData leadId line state
 
     OpenStoryBuilderAction ->
-      { state: state { storyBuilderOpen = true, notebookOpen = false, activeStoryId = Nothing }
+      { state: state { storyBuilderOpen = true, notebookOpen = false, notebookSection = NotebookSections, activeStoryId = Nothing }
       , reply: "Notebook opened. Select a story to work on."
       }
 
@@ -945,27 +1031,42 @@ applyAction gameData action state =
       }
 
     ViewNotebookAction ->
-      { state: state { notebookOpen = true }
+      { state: state { notebookOpen = true, notebookSection = NotebookSections }
       , reply: "Notebook opened. Choose a section."
       }
 
     ShowPeopleNotebookAction ->
-      { state
+      { state: state { notebookSection = NotebookPeople }
       , reply: "People\n" <> renderPeopleNotebook gameData state
       }
 
     ShowEvidenceNotebookAction ->
-      { state
+      { state: state { notebookSection = NotebookEvidence }
       , reply: "Evidence\n" <> renderEvidenceNotebook gameData state
       }
 
     ShowStoriesNotebookAction ->
-      { state
+      { state: state { notebookSection = NotebookStories }
+      , reply: "Stories\n" <> renderStoriesNotebook gameData state
+      }
+
+    OpenNotebookStoryAction storyName ->
+      { state: state { notebookSection = NotebookStory storyName }
+      , reply: "Story\n" <> renderNotebookStory gameData state storyName
+      }
+
+    BackToNotebookSectionsAction ->
+      { state: state { notebookSection = NotebookSections }
+      , reply: "Notebook sections. Choose a section."
+      }
+
+    BackToNotebookStoriesAction ->
+      { state: state { notebookSection = NotebookStories }
       , reply: "Stories\n" <> renderStoriesNotebook gameData state
       }
 
     CloseNotebookAction ->
-      { state: state { notebookOpen = false }
+      { state: state { notebookOpen = false, notebookSection = NotebookSections }
       , reply: "You close the notebook."
       }
 
