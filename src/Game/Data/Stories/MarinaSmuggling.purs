@@ -237,7 +237,8 @@ mayorRootOptions _ =
 
 storyContribution :: StoryContribution
 storyContribution =
-  { hypotheses
+  { name: "Marina Smuggling"
+  , hypotheses
   , leads
   , dialogueContributions:
       [ { dialogueId: dockWorkerDialogueId, node: Just "dockworker-marina", options: dockWorkerMarinaOptions }

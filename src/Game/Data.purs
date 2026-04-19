@@ -1,17 +1,20 @@
 module Game.Data where
 
+import Prelude
+
 import Game.API (GameData, GameState, createInitialState)
 import Game.Data.Characters (describeDialogue, dialogueGreeting, notebookEntryForDialogue)
 import Game.Data.Ids (playerOfficeId)
 import Game.Data.Items (cameraItemId, itemName, pressPassItemId)
 import Game.Data.Locations (findLocation)
-import Game.Data.Stories (allNoticeboardLeads, allHypotheses, compositeDialogueOptions, compositeFindLead, compositeLocationOptions)
+import Game.Data.Stories (allNoticeboardLeads, allHypotheses, allStories, compositeDialogueOptions, compositeFindLead, compositeLocationOptions)
 
 gameData :: GameData
 gameData =
   { findLocation
   , findLead: compositeFindLead
   , hypotheses: allHypotheses
+  , stories: map (\s -> { name: s.name, leadIds: map _.id s.leads }) allStories
   , itemName
   , locationOptions: compositeLocationOptions
   , dialogueOptions: compositeDialogueOptions

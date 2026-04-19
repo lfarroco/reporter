@@ -141,7 +141,8 @@ timmyRootOptions _ =
 
 storyContribution :: StoryContribution
 storyContribution =
-  { hypotheses
+  { name: "Gnome Theft"
+  , hypotheses
   , leads
   , dialogueContributions:
       [ { dialogueId: mabelDialogueId, node: Just "mabel-gnomes", options: mabelGnomesOptions }

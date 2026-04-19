@@ -101,6 +101,8 @@ data OptionAction
   | SpeakAdjustTrustAndDiscoverLeadAction DialogueId Number String LeadId
   | UseCameraAction String LeadId
   | OpenStoryBuilderAction
+  | OpenStoryForEditingAction String
+  | BackToStoryListAction
   | SelectStoryLeadAction LeadId
   | DeselectStoryLeadAction LeadId
   | PublishStoryAction
@@ -119,10 +121,16 @@ type PlayerOption =
   , action :: OptionAction
   }
 
+type StoryInfo =
+  { name :: String
+  , leadIds :: Array LeadId
+  }
+
 type GameData =
   { findLocation :: LocationId -> Maybe Location
   , findLead :: LeadId -> Maybe Lead
   , hypotheses :: Array Hypothesis
+  , stories :: Array StoryInfo
   , itemName :: ItemId -> String
   , locationOptions :: GameState -> Array PlayerOption
   , dialogueOptions :: GameState -> DialogueId -> Array PlayerOption
@@ -164,6 +172,7 @@ type GameState =
   , gameOver :: Boolean
   , victoryAchieved :: Boolean
   , noticeBoard :: Array String
+  , activeStoryId :: Maybe String
   }
 
 type StepResult =
@@ -193,6 +202,7 @@ createInitialState gameData startLocationId =
   , gameOver: false
   , victoryAchieved: false
   , noticeBoard: [ "Lead: Noise complaint at the marina last night." ]
+  , activeStoryId: Nothing
   }
 
 resolveLocation :: GameData -> LocationId -> Location
@@ -509,23 +519,33 @@ renderStoriesNotebook gameData state =
       )
 
 storyBuilderOptions :: GameData -> GameState -> Array PlayerOption
-storyBuilderOptions gameData { discoveredLeads, selectedStoryLeads } =
-  let
-    leadOptions =
-      Array.mapMaybe
-        (\leadId -> do
-          lead <- gameData.findLead leadId
-          if elem leadId selectedStoryLeads then
-            Just { label: "[x] - " <> lead.description, action: DeselectStoryLeadAction leadId }
-          else
-            Just { label: "[ ] - " <> lead.description, action: SelectStoryLeadAction leadId }
-        )
-        discoveredLeads
-  in
-    leadOptions
-      <> [ { label: "publish story", action: PublishStoryAction }
-         , { label: "close story builder", action: CloseStoryBuilderAction }
-         ]
+storyBuilderOptions gameData { discoveredLeads, selectedStoryLeads, activeStoryId } =
+  case activeStoryId of
+    Nothing ->
+      map (\story -> { label: story.name, action: OpenStoryForEditingAction story.name }) gameData.stories
+        <> [ { label: "close notebook", action: CloseStoryBuilderAction } ]
+    Just storyName ->
+      let
+        storyLeadIds =
+          case Array.find (\s -> s.name == storyName) gameData.stories of
+            Just story -> story.leadIds
+            Nothing -> []
+        leadOptions =
+          Array.mapMaybe
+            (\leadId -> do
+              lead <- gameData.findLead leadId
+              if not (elem leadId discoveredLeads) then Nothing
+              else if elem leadId selectedStoryLeads then
+                Just { label: "[x] - " <> lead.description, action: DeselectStoryLeadAction leadId }
+              else
+                Just { label: "[ ] - " <> lead.description, action: SelectStoryLeadAction leadId }
+            )
+            storyLeadIds
+      in
+        leadOptions
+          <> [ { label: "publish story", action: PublishStoryAction }
+             , { label: "back to stories", action: BackToStoryListAction }
+             ]
 
 renderNotebook :: GameData -> GameState -> String
 renderNotebook gameData state =
@@ -699,6 +719,7 @@ publishStory gameData state =
           { dailyPublishedStories = state.dailyPublishedStories <> [ story ]
           , storyBuilderOpen = false
           , selectedStoryLeads = []
+          , activeStoryId = Nothing
           }
       in
         { state: withStorageState
@@ -739,6 +760,7 @@ applyAction gameData action state =
               , gameOver: state.gameOver
               , victoryAchieved: state.victoryAchieved
               , noticeBoard: state.noticeBoard
+              , activeStoryId: Nothing
               }
           , reply: "You move to " <> destinationLocation.name <> "."
           }
@@ -880,8 +902,18 @@ applyAction gameData action state =
       discoverLead gameData leadId line state
 
     OpenStoryBuilderAction ->
-      { state: state { storyBuilderOpen = true, notebookOpen = false }
-      , reply: "Story builder opened. Select leads to include."
+      { state: state { storyBuilderOpen = true, notebookOpen = false, activeStoryId = Nothing }
+      , reply: "Notebook opened. Select a story to work on."
+      }
+
+    OpenStoryForEditingAction storyName ->
+      { state: state { activeStoryId = Just storyName, selectedStoryLeads = [] }
+      , reply: "Editing story: " <> storyName <> ". Select leads to include."
+      }
+
+    BackToStoryListAction ->
+      { state: state { activeStoryId = Nothing, selectedStoryLeads = [] }
+      , reply: "Back to story list."
       }
 
     SelectStoryLeadAction leadId ->
@@ -903,8 +935,8 @@ applyAction gameData action state =
       publishStory gameData state
 
     CloseStoryBuilderAction ->
-      { state: state { storyBuilderOpen = false, selectedStoryLeads = [] }
-      , reply: "You step away from the typewriter."
+      { state: state { storyBuilderOpen = false, selectedStoryLeads = [], activeStoryId = Nothing }
+      , reply: "You close the notebook."
       }
 
     EndDialogueAction ->

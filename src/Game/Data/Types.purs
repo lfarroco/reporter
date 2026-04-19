@@ -37,7 +37,8 @@ type RootDialogueContribution =
   }
 
 type StoryContribution =
-  { hypotheses :: Array Hypothesis
+  { name :: String
+  , hypotheses :: Array Hypothesis
   , leads :: Array Lead
   , dialogueContributions :: Array DialogueContribution
   , rootDialogueContributions :: Array RootDialogueContribution

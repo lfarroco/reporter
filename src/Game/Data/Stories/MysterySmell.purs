@@ -183,7 +183,8 @@ mabelRootOptions _ =
 
 storyContribution :: StoryContribution
 storyContribution =
-  { hypotheses
+  { name: "Mystery Smell"
+  , hypotheses
   , leads
   , dialogueContributions:
       [ { dialogueId: mabelDialogueId, node: Just "mabel-smell", options: mabelSmellOptions }

@@ -197,6 +197,7 @@ testGameData =
   { findLocation: findLocationForTest
   , findLead: findLeadForTest
   , hypotheses: [ mainHypothesis ]
+  , stories: [ { name: "Test Story", leadIds: [ supportLeadId, refuteLeadId, photoLeadId ] } ]
   , itemName: \itemId -> if itemId == rustyKeyItemId then "Rusty Key" else "Unknown"
   , locationOptions: locationOptionsForTest
   , dialogueOptions: dialogueOptionsForTest
@@ -298,14 +299,19 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
     it "opens story builder, selects leads, and publishes a story evaluation" do
       let support = selectOption testGameData 6 initialTestState
       let builder = selectOption testGameData 7 support.state
-      builder.reply `shouldEqual` "Story builder opened. Select leads to include."
-      labels builder.state `shouldEqual` [ "[ ] - Support clue from scene.", "publish story", "close story builder" ]
-      optionsText testGameData builder.state `shouldEqual` "1 [ ] - Support clue from scene.\n2 publish story\n3 close story builder"
+      builder.reply `shouldEqual` "Notebook opened. Select a story to work on."
+      labels builder.state `shouldEqual` [ "Test Story", "close notebook" ]
+      optionsText testGameData builder.state `shouldEqual` "1 Test Story\n2 close notebook"
 
-      let selected = selectOption testGameData 1 builder.state
+      let openStory = selectOption testGameData 1 builder.state
+      openStory.reply `shouldEqual` "Editing story: Test Story. Select leads to include."
+      labels openStory.state `shouldEqual` [ "[ ] - Support clue from scene.", "publish story", "back to stories" ]
+      optionsText testGameData openStory.state `shouldEqual` "1 [ ] - Support clue from scene.\n2 publish story\n3 back to stories"
+
+      let selected = selectOption testGameData 1 openStory.state
       selected.reply `shouldEqual` "Lead selected for story."
-      labels selected.state `shouldEqual` [ "[x] - Support clue from scene.", "publish story", "close story builder" ]
-      optionsText testGameData selected.state `shouldEqual` "1 [x] - Support clue from scene.\n2 publish story\n3 close story builder"
+      labels selected.state `shouldEqual` [ "[x] - Support clue from scene.", "publish story", "back to stories" ]
+      optionsText testGameData selected.state `shouldEqual` "1 [x] - Support clue from scene.\n2 publish story\n3 back to stories"
 
       let published = selectOption testGameData 2 selected.state
       published.reply `shouldEqual`
@@ -315,7 +321,8 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
     it "applies publish consequences to source trust and credibility" do
       let discovered = selectOption testGameData 6 initialTestState
       let openBuilder = selectOption testGameData 7 discovered.state
-      let selectSupport = selectOption testGameData 1 openBuilder.state
+      let openStory = selectOption testGameData 1 openBuilder.state
+      let selectSupport = selectOption testGameData 1 openStory.state
       let publishTrue = selectOption testGameData 2 selectSupport.state
 
       (Array.index publishTrue.state.npcTrust 0 <#> _.trust) `shouldEqual` Just 0.6
@@ -326,7 +333,8 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       let discoverRefute = selectOption testGameData 1 enterBranch.state
       let leave = selectOption testGameData 3 discoverRefute.state
       let openBuilderAgain = selectOption testGameData 7 leave.state
-      let selectRefute = selectOption testGameData 2 openBuilderAgain.state
+      let openStoryAgain = selectOption testGameData 1 openBuilderAgain.state
+      let selectRefute = selectOption testGameData 2 openStoryAgain.state
       let publishFalse = selectOption testGameData 3 selectRefute.state
 
       (Array.index publishFalse.state.npcTrust 0 <#> _.trust) `shouldEqual` Just 0.5
@@ -339,7 +347,8 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       let refute = selectOption testGameData 1 enterBranch.state
       let leave = selectOption testGameData 3 refute.state
       let openBuilder = selectOption testGameData 7 leave.state
-      let selectRefute = selectOption testGameData 2 openBuilder.state
+      let openStory = selectOption testGameData 1 openBuilder.state
+      let selectRefute = selectOption testGameData 2 openStory.state
       let publishLowTruth = selectOption testGameData 3 selectRefute.state
 
       publishLowTruth.state.credibility `shouldEqual` 0.7000000000000001
@@ -357,7 +366,8 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       let refute = selectOption testGameData 1 enterBranch.state
       let leave = selectOption testGameData 3 refute.state
       let openBuilder = selectOption testGameData 7 leave.state
-      let selectRefute = selectOption testGameData 2 openBuilder.state
+      let openStory = selectOption testGameData 1 openBuilder.state
+      let selectRefute = selectOption testGameData 2 openStory.state
       let publishStory = selectOption testGameData 3 selectRefute.state
 
       Array.length publishStory.state.dailyPublishedStories `shouldEqual` 1
@@ -375,7 +385,8 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       let refute = selectOption testGameData 1 enterBranch.state
       let leave = selectOption testGameData 3 refute.state
       let openBuilder = selectOption testGameData 7 leave.state
-      let selectRefute = selectOption testGameData 2 openBuilder.state
+      let openStory = selectOption testGameData 1 openBuilder.state
+      let selectRefute = selectOption testGameData 2 openStory.state
 
       let publishOne = selectOption testGameData 3 selectRefute.state
       -- First publish lowers credibility by 0.1 (low truth: 0.4)
@@ -393,7 +404,8 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       let photo = selectOption testGameData 2 toBeta.state
       let toAlpha = selectOption testGameData 1 photo.state
       let openBuilder = selectOption testGameData 7 toAlpha.state
-      let selectSupport = selectOption testGameData 1 openBuilder.state
+      let openStory = selectOption testGameData 1 openBuilder.state
+      let selectSupport = selectOption testGameData 1 openStory.state
       let selectPhoto = selectOption testGameData 2 selectSupport.state
       let publish = selectOption testGameData 3 selectPhoto.state
 
