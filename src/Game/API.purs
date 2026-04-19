@@ -832,9 +832,6 @@ renderDayEndReport :: GameData -> GameState -> String
 renderDayEndReport gameData state =
   let
     stories = state.dailyPublishedStories
-    primaryHypId = case Array.head gameData.hypotheses of
-      Just hyp -> hyp.id
-      Nothing -> HypothesisId ""
   in
     if Array.null stories then
       ""
@@ -848,7 +845,7 @@ renderDayEndReport gameData state =
                   (\leadId -> do
                     lead <- gameData.findLead leadId
                     let
-                      isTrue = elem primaryHypId lead.relatedTo && lead.supportsOrContradicts == Supports
+                      isTrue = not lead.falseLead && lead.supportsOrContradicts == Supports
                       verdict = if isTrue then "TRUE!" else "FALSE!"
                       impact = show (Int.round (lead.reliability * 10.0))
                     pure ("- " <> lead.description <> " | " <> verdict <> " " <> (if isTrue then "+" else "-") <> impact)
