@@ -22,7 +22,6 @@ mayor =
 
 mayorRootOptions :: GameState -> Array PlayerOption
 mayorRootOptions _ =
-  [ { label: "question marina operations", action: SetDialogueNodeAction "mayor-marina" "If this is about the marina, keep your questions precise." }
-  , { label: "question office records", action: SetDialogueNodeAction "mayor-records" "Records are handled through proper channels. Ask directly if you must." }
+  [ { label: "ask what's new in town", action: SpeakAction "Nothing that requires press attention. I run a tight ship." }
   , { label: "leave conversation", action: EndDialogueAction }
   ]

@@ -52,10 +52,18 @@ matchingLocationContributions :: GameState -> Array LocationContribution
 matchingLocationContributions state =
   Array.filter (\contribution -> contribution.locationId == state.location.id) storyLocationContributions
 
+storyRootDialogueContributions :: Array { dialogueId :: DialogueId, options :: GameState -> Array PlayerOption }
+storyRootDialogueContributions = Array.concatMap _.rootDialogueContributions allStories
+
+matchingRootDialogueContributions :: DialogueId -> Array { dialogueId :: DialogueId, options :: GameState -> Array PlayerOption }
+matchingRootDialogueContributions dialogueId =
+  Array.filter (\contribution -> contribution.dialogueId == dialogueId) storyRootDialogueContributions
+
 compositeDialogueOptions :: GameState -> DialogueId -> Array PlayerOption
 compositeDialogueOptions state dialogueId =
   case state.activeDialogueNode of
-    Nothing -> baseDialogueOptions state dialogueId
+    Nothing -> 
+      baseDialogueOptions state dialogueId <> Array.concatMap (\contribution -> contribution.options state) (matchingRootDialogueContributions dialogueId)
     Just _ -> Array.concatMap (\contribution -> contribution.options state) (matchingDialogueContributions state dialogueId)
 
 compositeLocationOptions :: GameState -> Array PlayerOption

@@ -25,6 +25,5 @@ timmyRootOptions :: GameState -> Array PlayerOption
 timmyRootOptions _ =
   [ { label: "introduce yourself", action: SpeakAndAdjustTrustAction timmyDialogueId 0.15 "You work for an ACTUAL newspaper? That's so cool! I mean, I'm also basically a professional journalist but on a slightly smaller scale. Can we be colleagues? I've never had a colleague before." }
   , { label: "ask for tips", action: SetDialogueNodeAction "timmy-tips" "Oh, I've got TIPS. I've got so many tips. Let me check my notebook. It's mostly drawings but there are tips in there too." }
-  , { label: "ask about the gnome theft", action: SetDialogueNodeAction "timmy-gnomes" "THE GNOMES! Finally someone is taking this case as seriously as I am. I've been on this since day one. Well, day three. I was sick on days one and two." }
   , { label: "leave conversation", action: EndDialogueAction }
   ]

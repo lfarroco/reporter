@@ -31,10 +31,16 @@ type LocationContribution =
   , options :: GameState -> Array PlayerOption
   }
 
+type RootDialogueContribution =
+  { dialogueId :: DialogueId
+  , options :: GameState -> Array PlayerOption
+  }
+
 type StoryContribution =
   { hypotheses :: Array Hypothesis
   , facts :: Array Fact
   , dialogueContributions :: Array DialogueContribution
+  , rootDialogueContributions :: Array RootDialogueContribution
   , locationContributions :: Array LocationContribution
   , noticeboardLeads :: Array String
   }

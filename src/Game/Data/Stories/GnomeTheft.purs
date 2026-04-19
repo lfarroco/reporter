@@ -129,6 +129,16 @@ parkLocationOptions state =
       else
         [])
 
+mabelRootOptions :: GameState -> Array PlayerOption
+mabelRootOptions _ =
+  [ { label: "ask about the garden gnomes", action: SetDialogueNodeAction "mabel-gnomes" "The gnomes! Oh, the poor gnomes. Sit down, this is going to take a while." }
+  ]
+
+timmyRootOptions :: GameState -> Array PlayerOption
+timmyRootOptions _ =
+  [ { label: "ask about the gnome theft", action: SetDialogueNodeAction "timmy-gnomes" "THE GNOMES! Finally someone is taking this case as seriously as I am. I've been on this since day one. Well, day three. I was sick on days one and two." }
+  ]
+
 storyContribution :: StoryContribution
 storyContribution =
   { hypotheses
@@ -136,6 +146,10 @@ storyContribution =
   , dialogueContributions:
       [ { dialogueId: mabelDialogueId, node: Just "mabel-gnomes", options: mabelGnomesOptions }
       , { dialogueId: timmyDialogueId, node: Just "timmy-gnomes", options: timmyGnomesOptions }
+      ]
+  , rootDialogueContributions:
+      [ { dialogueId: mabelDialogueId, options: mabelRootOptions }
+      , { dialogueId: timmyDialogueId, options: timmyRootOptions }
       ]
   , locationContributions:
       [ { locationId: parkId, options: parkLocationOptions }

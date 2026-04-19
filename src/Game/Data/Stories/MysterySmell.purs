@@ -171,6 +171,16 @@ parkLocationOptions _ =
   [ { label: "inspect the old sewer vent", action: SpeakAndDiscoverFactAction "An old iron sewer vent near the gazebo has its cover propped open with a stick. The smell is noticeably worse here. Someone — or something — opened this recently." sewerVentOpenFactId }
   ]
 
+salRootOptions :: GameState -> Array PlayerOption
+salRootOptions _ =
+  [ { label: "ask about the kitchen", action: SetDialogueNodeAction "sal-kitchen" "The kitchen? My kitchen is a TEMPLE. But fine, ask your questions." }
+  ]
+
+mabelRootOptions :: GameState -> Array PlayerOption
+mabelRootOptions _ =
+  [ { label: "ask about the mysterious smell", action: SetDialogueNodeAction "mabel-smell" "THE SMELL. Yes. Let me tell you about THE SMELL." }
+  ]
+
 storyContribution :: StoryContribution
 storyContribution =
   { hypotheses
@@ -180,6 +190,10 @@ storyContribution =
       , { dialogueId: salDialogueId, node: Just "sal-kitchen", options: salKitchenOptions }
       , { dialogueId: salDialogueId, node: Just "sal-gossip", options: salGossipOptions }
       , { dialogueId: timmyDialogueId, node: Just "timmy-tips", options: timmyTipsOptions }
+      ]
+  , rootDialogueContributions:
+      [ { dialogueId: salDialogueId, options: salRootOptions }
+      , { dialogueId: mabelDialogueId, options: mabelRootOptions }
       ]
   , locationContributions:
       [ { locationId: parkId, options: parkLocationOptions }

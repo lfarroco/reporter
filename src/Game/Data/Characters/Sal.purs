@@ -23,7 +23,6 @@ sal =
 salRootOptions :: GameState -> Array PlayerOption
 salRootOptions _ =
   [ { label: "show your press credentials", action: SpeakAndAdjustTrustAction salDialogueId 0.15 "A reporter! Finally, someone to set the record straight. My diner is NOT the source of anything except excellent food and community spirit." }
-  , { label: "ask about the kitchen", action: SetDialogueNodeAction "sal-kitchen" "The kitchen? My kitchen is a TEMPLE. But fine, ask your questions." }
   , { label: "ask for local gossip", action: SetDialogueNodeAction "sal-gossip" "Oh, you want gossip? Pull up a stool. I hear everything in this place." }
   , { label: "leave conversation", action: EndDialogueAction }
   ]

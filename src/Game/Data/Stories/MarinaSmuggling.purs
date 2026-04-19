@@ -223,6 +223,18 @@ marinaLocationOptions state =
   else
     []
 
+dockWorkerRootOptions :: GameState -> Array PlayerOption
+dockWorkerRootOptions _ =
+  [ { label: "dig into marina operations", action: SetDialogueNodeAction "dockworker-marina" "Keep it focused then. Ask me about the docks." }
+  , { label: "dig into mayor involvement", action: SetDialogueNodeAction "dockworker-mayor" "Careful with that line. I'll answer what I can." }
+  ]
+
+mayorRootOptions :: GameState -> Array PlayerOption
+mayorRootOptions _ =
+  [ { label: "question marina operations", action: SetDialogueNodeAction "mayor-marina" "If this is about the marina, keep your questions precise." }
+  , { label: "question office records", action: SetDialogueNodeAction "mayor-records" "Records are handled through proper channels. Ask directly if you must." }
+  ]
+
 storyContribution :: StoryContribution
 storyContribution =
   { hypotheses
@@ -232,6 +244,10 @@ storyContribution =
       , { dialogueId: dockWorkerDialogueId, node: Just "dockworker-mayor", options: dockWorkerMayorOptions }
       , { dialogueId: mayorDialogueId, node: Just "mayor-marina", options: mayorMarinaOptions }
       , { dialogueId: mayorDialogueId, node: Just "mayor-records", options: mayorRecordsOptions }
+      ]
+  , rootDialogueContributions:
+      [ { dialogueId: dockWorkerDialogueId, options: dockWorkerRootOptions }
+      , { dialogueId: mayorDialogueId, options: mayorRootOptions }
       ]
   , locationContributions:
       [ { locationId: marinaId, options: marinaLocationOptions }

@@ -24,7 +24,5 @@ dockWorker =
 dockWorkerRootOptions :: GameState -> Array PlayerOption
 dockWorkerRootOptions _ =
   [ { label: "show your press credentials", action: SpeakAndAdjustTrustAction dockWorkerDialogueId 0.2 "All right, maybe you're serious about this. I'll tell you what I heard if you don't burn me in print." }
-  , { label: "dig into marina operations", action: SetDialogueNodeAction "dockworker-marina" "Keep it focused then. Ask me about the docks." }
-  , { label: "dig into mayor involvement", action: SetDialogueNodeAction "dockworker-mayor" "Careful with that line. I'll answer what I can." }
   , { label: "leave conversation", action: EndDialogueAction }
   ]
