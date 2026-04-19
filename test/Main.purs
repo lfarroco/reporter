@@ -33,6 +33,7 @@ import Game.API
   , TimeOfDay(..)
   , createInitialState
   , currentOptions
+  , optionsText
   , selectOption
   )
 import Test.Spec (describe, it)
@@ -230,7 +231,7 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       moved.state.location.name `shouldEqual` "Beta"
 
       let invalid = selectOption testGameData 99 moved.state
-      invalid.reply `shouldEqual` "Invalid option. Available options: 1. to A, 2. view notebook"
+      invalid.reply `shouldEqual` "Invalid option. Available options:\n1 to A\n2 view notebook"
 
     it "enters and exits dialogue with dialogue-specific options" do
       let start = initialTestState
@@ -298,11 +299,13 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       let support = selectOption testGameData 6 initialTestState
       let builder = selectOption testGameData 7 support.state
       builder.reply `shouldEqual` "Story builder opened. Select facts to include."
-      labels builder.state `shouldEqual` [ "[ ] Support clue from scene.", "publish story", "close story builder" ]
+      labels builder.state `shouldEqual` [ "[ ] - Support clue from scene.", "publish story", "close story builder" ]
+      optionsText testGameData builder.state `shouldEqual` "1 [ ] - Support clue from scene.\n2 publish story\n3 close story builder"
 
       let selected = selectOption testGameData 1 builder.state
       selected.reply `shouldEqual` "Fact selected for story."
-      labels selected.state `shouldEqual` [ "[x] Support clue from scene.", "publish story", "close story builder" ]
+      labels selected.state `shouldEqual` [ "[x] - Support clue from scene.", "publish story", "close story builder" ]
+      optionsText testGameData selected.state `shouldEqual` "1 [x] - Support clue from scene.\n2 publish story\n3 close story builder"
 
       let published = selectOption testGameData 2 selected.state
       published.reply `shouldEqual`
@@ -425,12 +428,12 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
     it "rejects moves between locations that are not connected" do
       let start = initialTestState
       let invalidMove = selectOption testGameData 99 start
-      invalidMove.reply `shouldEqual` "Invalid option. Available options: 1. rest, 2. to B, 3. read board, 4. talk to witness, 5. get key, 6. discover support, 7. compose story, 8. view notebook"
+      invalidMove.reply `shouldEqual` "Invalid option. Available options:\n1 rest\n2 to B\n3 read board\n4 talk to witness\n5 get key\n6 discover support\n7 compose story\n8 view notebook"
 
     it "text command parsing is disabled" do
       let start = initialTestState
       let result = handleTextInput testGameData "exit" start
-      result.reply `shouldEqual` "Text parsing is disabled. Pick one of the available options instead: 1. rest, 2. to B, 3. read board, 4. talk to witness, 5. get key, 6. discover support, 7. compose story, 8. view notebook"
+      result.reply `shouldEqual` "Text parsing is disabled. Pick one of the available options instead:\n1 rest\n2 to B\n3 read board\n4 talk to witness\n5 get key\n6 discover support\n7 compose story\n8 view notebook"
 
     it "spending insight points reduces insight and blocks when insufficient" do
       let talk = selectOption testGameData 4 initialTestState

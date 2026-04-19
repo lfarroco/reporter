@@ -16,7 +16,7 @@ printState :: GameState -> Effect Unit
 printState state = do
   log ("Status: credibility " <> show state.credibility <> " | insight " <> show state.insight)
   log (describeLocation gameData state)
-  log ("Available options: " <> optionsText gameData state)
+  log ("Available options:\n" <> optionsText gameData state)
   log "0. quit"
 
 runChoice :: Int -> GameState -> Effect Unit

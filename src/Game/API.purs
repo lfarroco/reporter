@@ -261,9 +261,9 @@ currentOptions gameData state@{ activeDialogue, notebookOpen, storyBuilderOpen, 
 
 optionsText :: GameData -> GameState -> String
 optionsText gameData state =
-  intercalate ", "
+  intercalate "\n"
     (Array.mapWithIndex
-      (\index option -> show (index + 1) <> ". " <> option.label)
+      (\index option -> show (index + 1) <> " " <> option.label)
       (currentOptions gameData state)
     )
 
@@ -516,9 +516,9 @@ storyBuilderOptions gameData { discoveredFacts, selectedStoryFacts } =
         (\factId -> do
           fact <- gameData.findFact factId
           if elem factId selectedStoryFacts then
-            Just { label: "[x] " <> fact.description, action: DeselectStoryFactAction factId }
+            Just { label: "[x] - " <> fact.description, action: DeselectStoryFactAction factId }
           else
-            Just { label: "[ ] " <> fact.description, action: SelectStoryFactAction factId }
+            Just { label: "[ ] - " <> fact.description, action: SelectStoryFactAction factId }
         )
         discoveredFacts
   in
@@ -939,7 +939,7 @@ selectOption gameData pickedIndex state =
   case Array.index (currentOptions gameData state) (pickedIndex - 1) of
     Nothing ->
       { state
-      , reply: "Invalid option. Available options: " <> optionsText gameData state
+      , reply: "Invalid option. Available options:\n" <> optionsText gameData state
       }
 
     Just selected ->
@@ -951,5 +951,5 @@ handleChoiceInput = selectOption
 handleTextInput :: GameData -> String -> GameState -> StepResult
 handleTextInput gameData _ state =
   { state
-  , reply: "Text parsing is disabled. Pick one of the available options instead: " <> optionsText gameData state
+  , reply: "Text parsing is disabled. Pick one of the available options instead:\n" <> optionsText gameData state
   }
