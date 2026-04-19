@@ -184,6 +184,7 @@ type GameState =
   , victoryAchieved :: Boolean
   , noticeBoard :: Array String
   , activeStoryId :: Maybe String
+  , askedInsightQuestions :: Array String
   }
 
 type StepResult =
@@ -215,6 +216,7 @@ createInitialState gameData startLocationId =
   , victoryAchieved: false
   , noticeBoard: [ "Lead: Noise complaint at the marina last night." ]
   , activeStoryId: Nothing
+  , askedInsightQuestions: []
   }
 
 resolveLocation :: GameData -> LocationId -> Location
@@ -459,6 +461,26 @@ applyPublishConsequences truth leads state =
         }
   in
     adjustCredibility credibilityDelta withWinFlag
+
+insightQuestionKey :: GameState -> String -> String
+insightQuestionKey state label =
+  let
+    dialogueKey = case state.activeDialogue of
+      Just (DialogueId dialogueId) -> dialogueId
+      Nothing -> ""
+
+    nodeKey = case state.activeDialogueNode of
+      Just nodeId -> nodeId
+      Nothing -> ""
+  in
+    dialogueKey <> "|" <> nodeKey <> "|" <> label
+
+hasAskedInsightQuestion :: String -> GameState -> Boolean
+hasAskedInsightQuestion key state = elem key state.askedInsightQuestions
+
+addAskedInsightQuestion :: String -> Array String -> Array String
+addAskedInsightQuestion key askedInsightQuestions =
+  if elem key askedInsightQuestions then askedInsightQuestions else askedInsightQuestions <> [ key ]
 
 renderNoticeBoard :: GameState -> String
 renderNoticeBoard { noticeBoard } =
@@ -816,8 +838,8 @@ publishStory gameData state =
               <> "credibility: " <> show withConsequences.credibility
         }
 
-applyAction :: GameData -> OptionAction -> GameState -> StepResult
-applyAction gameData action state =
+applyAction :: GameData -> Maybe String -> OptionAction -> GameState -> StepResult
+applyAction gameData selectedLabel action state =
   case action of
     MoveToAction destination ->
       if canMoveTo destination state then
@@ -847,6 +869,7 @@ applyAction gameData action state =
               , victoryAchieved: state.victoryAchieved
               , noticeBoard: state.noticeBoard
               , activeStoryId: Nothing
+              , askedInsightQuestions: state.askedInsightQuestions
               }
           , reply: "You move to " <> destinationLocation.name <> "."
           }
@@ -933,10 +956,24 @@ applyAction gameData action state =
       }
 
     SpendIPAndSpeakAction cost line ->
-      if state.insight >= cost then
-        { state: state { insight = state.insight - cost }
-        , reply: speechLine line
-        }
+      let
+        questionWasAsked = case selectedLabel of
+          Just label -> hasAskedInsightQuestion (insightQuestionKey state label) state
+          Nothing -> false
+      in
+        if questionWasAsked then
+          { state
+          , reply: speechLine line
+          }
+      else if state.insight >= cost then
+        let
+          nextAskedQuestions = case selectedLabel of
+            Just label -> addAskedInsightQuestion (insightQuestionKey state label) state.askedInsightQuestions
+            Nothing -> state.askedInsightQuestions
+        in
+          { state: state { insight = state.insight - cost, askedInsightQuestions = nextAskedQuestions }
+          , reply: speechLine line
+          }
       else
         { state
         , reply: "You don't feel you have enough leverage to ask that right now."
@@ -1079,7 +1116,7 @@ selectOption gameData pickedIndex state =
       }
 
     Just selected ->
-      applyAction gameData selected.action state
+      applyAction gameData (Just selected.label) selected.action state
 
 handleChoiceInput :: GameData -> Int -> GameState -> StepResult
 handleChoiceInput = selectOption

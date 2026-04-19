@@ -459,15 +459,22 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       let result = handleTextInput testGameData "exit" start
       result.reply `shouldEqual` "Text parsing is disabled. Pick one of the available options instead:\n1 rest\n2 to B\n3 read board\n4 talk to witness\n5 get key\n6 discover support\n7 compose story\n8 view notebook"
 
-    it "spending insight points reduces insight and blocks when insufficient" do
+    it "spending insight points once makes repeating the same question free" do
       let talk = selectOption testGameData 4 initialTestState
       -- option 3 is "ask for leads" (costs 2 IP); initial insight = 3
       let ipAsk = selectOption testGameData 3 talk.state
       ipAsk.reply `shouldEqual` "💬 Got a lead."
       ipAsk.state.insight `shouldEqual` 1
 
-      -- insight = 1, cost = 2, should be blocked
-      let blocked = selectOption testGameData 3 ipAsk.state
+      -- asking the same question again should be free
+      let repeatAsk = selectOption testGameData 3 ipAsk.state
+      repeatAsk.reply `shouldEqual` "💬 Got a lead."
+      repeatAsk.state.insight `shouldEqual` 1
+
+    it "unasked insight questions still block when insight is insufficient" do
+      let lowInsight = initialTestState { insight = 1 }
+      let talk = selectOption testGameData 4 lowInsight
+      let blocked = selectOption testGameData 3 talk.state
       blocked.reply `shouldEqual` "You don't feel you have enough leverage to ask that right now."
       blocked.state.insight `shouldEqual` 1
 
