@@ -123,17 +123,30 @@ leads =
   , salBlamesSewerLead
   ]
 
+mysterySmellResolved :: GameState -> Boolean
+mysterySmellResolved state = "Mystery Smell" `elem` state.resolvedStories
+
 mabelSmellOptions :: GameState -> Array PlayerOption
-mabelSmellOptions _ =
-  [ { label: "ask about the smell", action: SpeakAndDiscoverLeadAction "The SMELL. Don't get me started. Actually, do get me started. It's been three weeks. Three weeks of breathing through my mouth. I've written fourteen letters to the council. Fourteen! It's an assault on decency is what it is." smellComplaintsLeadId }
-  , { label: "ask who she thinks is responsible", action: SpeakAction "Well, I'm not one to point fingers, but have you BEEN to Sal's kitchen? I ordered the meatloaf once in 2019 and I'm still recovering. Emotionally and digestively." }
-  , { label: "back to broader questions", action: ClearDialogueNodeAction "Hmph. What else do you want to know? I know EVERYTHING that happens in this town." }
-  , { label: "leave conversation", action: EndDialogueAction }
-  ]
+mabelSmellOptions state =
+  if mysterySmellResolved state then
+    [ { label: "ask about the smell", action: SpeakAction "I can finally stand in the square without clutching a handkerchief. I never thought I'd miss plain old town air this much." }
+    , { label: "ask who she credits", action: SpeakAction "You did the legwork, and the town had to act. Miracles DO happen. I already wrote the mayor a thank-you note and a complaint about response time." }
+    , { label: "back to broader questions", action: ClearDialogueNodeAction "Hmph. What else do you want to know? I know EVERYTHING that happens in this town." }
+    , { label: "leave conversation", action: EndDialogueAction }
+    ]
+  else
+    [ { label: "ask about the smell", action: SpeakAndDiscoverLeadAction "The SMELL. Don't get me started. Actually, do get me started. It's been three weeks. Three weeks of breathing through my mouth. I've written fourteen letters to the council. Fourteen! It's an assault on decency is what it is." smellComplaintsLeadId }
+    , { label: "ask who she thinks is responsible", action: SpeakAction "Well, I'm not one to point fingers, but have you BEEN to Sal's kitchen? I ordered the meatloaf once in 2019 and I'm still recovering. Emotionally and digestively." }
+    , { label: "back to broader questions", action: ClearDialogueNodeAction "Hmph. What else do you want to know? I know EVERYTHING that happens in this town." }
+    , { label: "leave conversation", action: EndDialogueAction }
+    ]
 
 salKitchenOptions :: GameState -> Array PlayerOption
 salKitchenOptions state =
-  [ { label: "ask about the smell", action: SpeakAndDiscoverLeadAction "That smell? That is ONE HUNDRED PERCENT the old sewer system. My kitchen is spotless. Well, mostly spotless. The point is, it's the sewer." salBlamesSewerLeadId }
+  [ if mysterySmellResolved state then
+      { label: "ask about the smell", action: SpeakAction "Yeah, okay, the kitchen needed work. The grease trap is getting serviced on schedule now. You can quote me as saying I run a cleaner ship." }
+    else
+      { label: "ask about the smell", action: SpeakAndDiscoverLeadAction "That smell? That is ONE HUNDRED PERCENT the old sewer system. My kitchen is spotless. Well, mostly spotless. The point is, it's the sewer." salBlamesSewerLeadId }
   ]
     <> (if trustGate salDialogueId 0.6 state then
         [ { label: "ask about the grease trap", action: SpeakAndDiscoverLeadAction "Look, the grease trap is FINE. It's not 'broken,' it's... seasoned. Six months without service just means it's at peak flavor absorption. That's science." salGreaseTrapLeadId } ]
@@ -157,7 +170,11 @@ salGossipOptions _ =
 
 timmyTipsOptions :: GameState -> Array PlayerOption
 timmyTipsOptions state =
-  (if trustGate timmyDialogueId 0.5 state && leadGate smellComplaintsLeadId state then
+  (if mysterySmellResolved state then
+      [ { label: "ask for a follow-up column", action: SpeakAction "New headline: 'Town Finally Smells Normal, Thanks To Journalism.' Subheadline: 'Reporter refuses to comment on whether this counts as investigative fragrance work.'" } ]
+    else
+      [])
+    <> (if trustGate timmyDialogueId 0.5 state && leadGate smellComplaintsLeadId state then
       [ { label: "ask about the diner health inspection", action: SpeakAndDiscoverLeadAction "Okay so my source — and I can't reveal who it is but it's my mom — says the health inspector tried to visit Sal's TWICE and both times Sal said he was 'closed for renovations.' There were customers inside both times." healthInspectionPostponedLeadId } ]
     else
       [])
@@ -176,13 +193,23 @@ parkLocationOptions _ =
   ]
 
 salRootOptions :: GameState -> Array PlayerOption
-salRootOptions _ =
-  [ { label: "ask about the kitchen", action: SetDialogueNodeAction "sal-kitchen" "The kitchen? My kitchen is a TEMPLE. But fine, ask your questions." }
+salRootOptions state =
+  [ { label: if mysterySmellResolved state then "ask about kitchen cleanup" else "ask about the kitchen"
+    , action:
+        SetDialogueNodeAction
+          "sal-kitchen"
+          (if mysterySmellResolved state then "Yeah, yeah, cleanup. Ask." else "The kitchen? My kitchen is a TEMPLE. But fine, ask your questions.")
+    }
   ]
 
 mabelRootOptions :: GameState -> Array PlayerOption
-mabelRootOptions _ =
-  [ { label: "ask about the mysterious smell", action: SetDialogueNodeAction "mabel-smell" "THE SMELL. Yes. Let me tell you about THE SMELL." }
+mabelRootOptions state =
+  [ { label: if mysterySmellResolved state then "ask if the square smells better" else "ask about the mysterious smell"
+    , action:
+        SetDialogueNodeAction
+          "mabel-smell"
+          (if mysterySmellResolved state then "Finally, a sensible question." else "THE SMELL. Yes. Let me tell you about THE SMELL.")
+    }
   ]
 
 storyContribution :: StoryContribution

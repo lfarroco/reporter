@@ -33,6 +33,7 @@ import Game.API
   , TimeOfDay(..)
   , createInitialState
   , currentOptions
+  , describeLocation
   , optionsText
   , selectOption
   )
@@ -330,6 +331,7 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       let published = selectOption testGameData 2 selected.state
       published.reply `shouldEqual`
         "Story published.\ntruth: 1.0\ncoherence: 1.0\ncompleteness: 0.4\ncredibility: 0.9"
+      published.state.resolvedStories `shouldEqual` [ "Test Story" ]
       labels published.state `shouldEqual` [ "rest", "to B", "read board", "talk to witness", "get key", "discover support", "compose story", "view notebook" ]
 
     it "applies publish consequences to source trust and credibility" do
@@ -623,3 +625,18 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       (compositeFindLead lateNightCrateMovementLeadId <#> _.source) `shouldEqual` Just "Dock Worker"
       (compositeFindLead sewerVentOpenLeadId <#> _.source) `shouldEqual` Just "Memorial Park"
       (compositeFindLead gnomePhotoLeadId <#> _.description) `shouldEqual` Just "A photo of the empty gnome pedestals shows fresh scrape marks and a single tiny hat left behind."
+
+    it "updates mystery smell root dialogue labels after the story is resolved" do
+      let resolved = ProductionData.initialState { resolvedStories = [ "Mystery Smell" ] }
+      let mabelDialogueState = resolved { activeDialogue = Just mabelDialogueId }
+      let optionLabels = map _.label (currentOptions ProductionData.gameData mabelDialogueState)
+
+      ("ask if the square smells better" `elem` optionLabels) `shouldEqual` true
+
+    it "uses resolved smell location descriptions after the story is resolved" do
+      let resolved = ProductionData.initialState { resolvedStories = [ "Mystery Smell" ] }
+      let atSquare = setProductionLocation (LocationId "town-square") resolved
+      let atPark = setProductionLocation parkId resolved
+
+      String.contains (Pattern "air smells cleaner") (describeLocation ProductionData.gameData atSquare) `shouldEqual` true
+      String.contains (Pattern "air is finally fresh") (describeLocation ProductionData.gameData atPark) `shouldEqual` true

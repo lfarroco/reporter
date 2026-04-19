@@ -198,6 +198,7 @@ type GameState =
   , locationPeopleOpen :: Boolean
   , unlockedLocationSecrets :: Array String
   , investigationSeed :: Int
+  , resolvedStories :: Array String
   }
 
 type StepResult =
@@ -233,6 +234,7 @@ createInitialState gameData startLocationId =
   , locationPeopleOpen: false
   , unlockedLocationSecrets: []
   , investigationSeed: 17
+  , resolvedStories: []
   }
 
 resolveLocation :: GameData -> LocationId -> Location
@@ -253,14 +255,37 @@ describeTimeOfDay timeOfDay =
     Day -> "Day"
     Night -> "Night"
 
-locationDescription :: Location -> TimeOfDay -> String
-locationDescription location timeOfDay =
-  case timeOfDay of
-    Day -> location.dayDescription
-    Night -> location.nightDescription
+mysterySmellStoryName :: String
+mysterySmellStoryName = "Mystery Smell"
+
+isMysterySmellResolved :: GameState -> Boolean
+isMysterySmellResolved state = elem mysterySmellStoryName state.resolvedStories
+
+locationDescription :: GameState -> String
+locationDescription state@{ location, timeOfDay } =
+  case location.id, isMysterySmellResolved state of
+    LocationId "town-square", true ->
+      case timeOfDay of
+        Day -> "The square is busy enough to hide a rumor in plain sight. The public notice board faces the crossroads between the marina, town hall, and your office. The air smells cleaner now that the source has been dealt with. Sal's Diner sits on the corner, and the path to Memorial Park winds off to the right."
+        Night -> "The square empties out after dark. The notice board creaks in the wind, and the streetlamp throws long shadows across the bench. For once, the night air is clear."
+
+    LocationId "park", true ->
+      case timeOfDay of
+        Day -> "A modest park with a gazebo, two benches, and a row of pedestals where garden gnomes once stood in cheerful formation. Three pedestals are conspicuously empty. The air is finally fresh instead of sour."
+        Night -> "The park is still and dark. The empty gnome pedestals cast eerie little shadows under the streetlight. The sewer vent is quiet now, and the worst of the odor is gone."
+
+    LocationId "diner", true ->
+      case timeOfDay of
+        Day -> "The diner still smells like burnt coffee, but the greasy stench that used to leak into the square has eased. A handwritten sign reads 'VOTED BEST EGGS 1987.' The once-hidden health inspection certificate now hangs in plain sight."
+        Night -> "The diner is closed, but the neon 'OPEN' sign still flickers uncertainly. The heavy odor that used to cling to the doorway is mostly gone."
+
+    _, _ ->
+      case timeOfDay of
+        Day -> location.dayDescription
+        Night -> location.nightDescription
 
 describeLocation :: GameData -> GameState -> String
-describeLocation gameData { location, timeOfDay, activeDialogue, notebookOpen } =
+describeLocation gameData state@{ location, timeOfDay, activeDialogue, notebookOpen } =
   case activeDialogue, notebookOpen of
     Just dialogueId, _ ->
       "You are talking to the " <> gameData.describeDialogue dialogueId <> " in the " <> String.toLower location.name <> "."
@@ -271,7 +296,7 @@ describeLocation gameData { location, timeOfDay, activeDialogue, notebookOpen } 
     Nothing, false ->
       "Time: " <> describeTimeOfDay timeOfDay <> "\n"
         <> "Location: " <> location.name <> "\n"
-        <> locationDescription location timeOfDay
+        <> locationDescription state
 
 canMoveTo :: LocationId -> GameState -> Boolean
 canMoveTo destination { location } = elem destination location.connectsTo
@@ -518,6 +543,10 @@ addAskedInsightQuestion key askedInsightQuestions =
 addUnlockedLocationSecret :: String -> Array String -> Array String
 addUnlockedLocationSecret key unlockedLocationSecrets =
   if elem key unlockedLocationSecrets then unlockedLocationSecrets else unlockedLocationSecrets <> [ key ]
+
+addResolvedStory :: String -> Array String -> Array String
+addResolvedStory storyName resolvedStories =
+  if elem storyName resolvedStories then resolvedStories else resolvedStories <> [ storyName ]
 
 nextInvestigationSeed :: Int -> Int
 nextInvestigationSeed seed = (seed * 73 + 41) `mod` 9973
@@ -872,11 +901,16 @@ publishStory gameData state =
         completeness = completenessScore leads
         story = { leads: map (\lead -> lead.id) leads, truth, coherence, completeness }
         withConsequences = applyPublishConsequences truth leads state
+        withResolvedStories =
+          case state.activeStoryId of
+            Just storyName | truth >= 0.7 -> addResolvedStory storyName withConsequences.resolvedStories
+            _ -> withConsequences.resolvedStories
         withStorageState = withConsequences
           { dailyPublishedStories = state.dailyPublishedStories <> [ story ]
           , storyBuilderOpen = false
           , selectedStoryLeads = []
           , activeStoryId = Nothing
+          , resolvedStories = withResolvedStories
           }
       in
         { state: withStorageState
@@ -923,6 +957,7 @@ applyAction gameData selectedLabel action state =
               , locationPeopleOpen: false
                 , unlockedLocationSecrets: state.unlockedLocationSecrets
                 , investigationSeed: state.investigationSeed
+                , resolvedStories: state.resolvedStories
               }
           , reply: "You move to " <> destinationLocation.name <> "."
           }
