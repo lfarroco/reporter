@@ -1,8 +1,5 @@
 module Game.Data.Locations.Park where
 
-import Prelude
-
-import Data.Foldable (elem)
 import Game.API (GameState, Location, OptionAction(..), PlayerOption)
 import Game.Data.Ids (parkId, townSquareId)
 
@@ -16,11 +13,7 @@ parkLocation =
   }
 
 parkBaseOptions :: GameState -> Array PlayerOption
-parkBaseOptions state =
+parkBaseOptions _ =
   [ { label: "head back", action: MoveToAction townSquareId }
   , { label: "people", action: OpenLocationPeopleAction }
   ]
-  <> (if not (elem parkId state.investigatedLocations) then
-      [ { label: "investigate (1 IP)", action: InvestigateLocationAction } ]
-    else
-      [])

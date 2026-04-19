@@ -4,7 +4,7 @@ import Prelude
 
 import Data.Array as Array
 import Data.Maybe (Maybe(..))
-import Game.API (DialogueId, Lead, LeadId, GameState, Hypothesis, PlayerOption)
+import Game.API (DialogueId, Lead, LeadId, GameState, Hypothesis, LocationId(..), LocationSecret, PlayerOption)
 import Game.Data.Characters (baseDialogueOptions)
 import Game.Data.Locations (baseLocationOptions)
 import Game.Data.Stories.GnomeTheft as GnomeTheft
@@ -52,6 +52,13 @@ matchingLocationContributions :: GameState -> Array LocationContribution
 matchingLocationContributions state =
   Array.filter (\contribution -> contribution.locationId == state.location.id) storyLocationContributions
 
+locationSecretKey :: LocationId -> String -> String
+locationSecretKey (LocationId locationId) label = locationId <> "|" <> label
+
+toLocationSecrets :: LocationId -> Array PlayerOption -> Array LocationSecret
+toLocationSecrets locationId options =
+  map (\option -> { key: locationSecretKey locationId option.label, option }) options
+
 storyRootDialogueContributions :: Array { dialogueId :: DialogueId, options :: GameState -> Array PlayerOption }
 storyRootDialogueContributions = Array.concatMap _.rootDialogueContributions allStories
 
@@ -68,4 +75,10 @@ compositeDialogueOptions state dialogueId =
 
 compositeLocationOptions :: GameState -> Array PlayerOption
 compositeLocationOptions state =
-  baseLocationOptions state <> Array.concatMap (\contribution -> contribution.options state) (matchingLocationContributions state)
+  baseLocationOptions state
+
+compositeLocationSecrets :: GameState -> Array LocationSecret
+compositeLocationSecrets state =
+  Array.concatMap
+    (\contribution -> toLocationSecrets contribution.locationId (contribution.options state))
+    (matchingLocationContributions state)

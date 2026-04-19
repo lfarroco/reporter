@@ -4,10 +4,8 @@ import Prelude
 
 import Data.Foldable (elem)
 import Game.API (GameState, ItemId, Location, OptionAction(..), PlayerOption)
-import Game.Data.Characters (presentNpcs)
 import Game.Data.Ids (dinerId, marinaId, mayorOfficeId, parkId, playerOfficeId, townSquareId)
 import Game.Data.Items (pressPassItemId)
-import Game.Data.Types (NPC)
 
 townSquareLocation :: Location
 townSquareLocation =
@@ -21,12 +19,6 @@ townSquareLocation =
 hasItem :: ItemId -> GameState -> Boolean
 hasItem itemId state = itemId `elem` state.inventory
 
-npcOption :: NPC -> PlayerOption
-npcOption npc =
-  { label: "talk to " <> npc.dialogue.name
-  , action: StartDialogueAction npc.dialogue.id
-  }
-
 townSquareBaseOptions :: GameState -> Array PlayerOption
 townSquareBaseOptions state =
   [ { label: "return to Player Office", action: MoveToAction playerOfficeId }
@@ -34,9 +26,9 @@ townSquareBaseOptions state =
   , { label: "visit Sal's Diner", action: MoveToAction dinerId }
   , { label: "walk to Memorial Park", action: MoveToAction parkId }
   , { label: "read notice board", action: ReadNoticeBoardAction }
+  , { label: "people", action: OpenLocationPeopleAction }
   ]
     <> (if hasItem pressPassItemId state then
         [ { label: "visit Mayor Office", action: MoveToAction mayorOfficeId } ]
       else
         [])
-    <> map npcOption (presentNpcs state)

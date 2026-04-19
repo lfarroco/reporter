@@ -1,11 +1,7 @@
 module Game.Data.Locations.MayorOffice where
 
-import Prelude
-
 import Game.API (GameState, Location, OptionAction(..), PlayerOption)
-import Game.Data.Characters (presentNpcs)
 import Game.Data.Ids (mayorOfficeId, townSquareId)
-import Game.Data.Types (NPC)
 
 mayorOfficeLocation :: Location
 mayorOfficeLocation =
@@ -16,13 +12,8 @@ mayorOfficeLocation =
   , nightDescription: "Town Hall is shut for the night. The dark windows make the building feel more defensive than official."
   }
 
-npcOption :: NPC -> PlayerOption
-npcOption npc =
-  { label: "talk to " <> npc.dialogue.name
-  , action: StartDialogueAction npc.dialogue.id
-  }
-
 mayorOfficeBaseOptions :: GameState -> Array PlayerOption
-mayorOfficeBaseOptions state =
+mayorOfficeBaseOptions _ =
   [ { label: "walk back to Town Square", action: MoveToAction townSquareId }
-  ] <> map npcOption (presentNpcs state)
+  , { label: "people", action: OpenLocationPeopleAction }
+  ]

@@ -12,7 +12,7 @@ import Effect.Aff (launchAff_)
 import Game.Data as ProductionData
 import Game.Data.Leads (gnomePhotoLeadId, lateNightCrateMovementLeadId, missingGnomesLeadId, smellComplaintsLeadId, sewerVentOpenLeadId)
 import Game.Data.Ids (dockWorkerDialogueId, mabelDialogueId, parkId, timmyDialogueId)
-import Game.Data.Stories (allHypotheses, compositeDialogueOptions, compositeFindLead, compositeLocationOptions)
+import Game.Data.Stories (allHypotheses, compositeDialogueOptions, compositeFindLead, compositeLocationOptions, compositeLocationSecrets)
 import Game.API
   ( DialogueId(..)
   , Lead
@@ -200,6 +200,7 @@ testGameData =
   , stories: [ { name: "Test Story", leadIds: [ supportLeadId, refuteLeadId, photoLeadId ] } ]
   , itemName: \itemId -> if itemId == rustyKeyItemId then "Rusty Key" else "Unknown"
   , locationOptions: locationOptionsForTest
+  , locationSecrets: \_ -> []
   , locationPeopleOptions: \_ -> []
   , dialogueOptions: dialogueOptionsForTest
   , describeDialogue: \dialogueId -> if dialogueId == witnessDialogueId then "witness" else "someone"
@@ -513,18 +514,38 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
     it "composes base and story location options in production data" do
       let parkState = setProductionLocation parkId ProductionData.initialState
       let productionLabels = map _.label (compositeLocationOptions parkState)
+      let parkSecrets = map _.option.label (compositeLocationSecrets parkState)
 
       ("head back" `elem` productionLabels) `shouldEqual` true
       ("people" `elem` productionLabels) `shouldEqual` true
-      ("investigate (1 IP)" `elem` productionLabels) `shouldEqual` true
-      ("inspect the old sewer vent" `elem` productionLabels) `shouldEqual` false
+      ("inspect the old sewer vent" `elem` parkSecrets) `shouldEqual` true
+      ("look at the wheelbarrow tracks" `elem` parkSecrets) `shouldEqual` true
+      ("photograph the empty gnome pedestals" `elem` parkSecrets) `shouldEqual` true
 
-      let investigatedState = parkState { investigatedLocations = [ parkId ] }
-      let investigatedLabels = map _.label (compositeLocationOptions investigatedState)
-      ("investigate (1 IP)" `elem` investigatedLabels) `shouldEqual` false
-      ("inspect the old sewer vent" `elem` investigatedLabels) `shouldEqual` true
-      ("look at the wheelbarrow tracks" `elem` investigatedLabels) `shouldEqual` true
-      ("photograph the empty gnome pedestals" `elem` investigatedLabels) `shouldEqual` true
+    it "investigate reveals one random secret at a time and then disappears" do
+      let secretA = { key: "alpha|secret clue A", option: { label: "secret clue A", action: SpeakAction "Found clue A." } }
+      let secretB = { key: "alpha|secret clue B", option: { label: "secret clue B", action: SpeakAction "Found clue B." } }
+      let secretGameData = testGameData { locationSecrets = \state -> if state.location.id == alphaId then [ secretA, secretB ] else [] }
+      let startState = createInitialState secretGameData alphaId
+
+      let startLabels = map _.label (currentOptions secretGameData startState)
+      ("investigate (1 IP)" `elem` startLabels) `shouldEqual` true
+
+      -- Start has 7 base options + investigate + view notebook
+      let firstInvestigate = selectOption secretGameData 8 startState
+      firstInvestigate.state.insight `shouldEqual` 2
+      let firstLabels = map _.label (currentOptions secretGameData firstInvestigate.state)
+      let firstUnlockedCount = Array.length (Array.filter (\label -> label == "secret clue A" || label == "secret clue B") firstLabels)
+      firstUnlockedCount `shouldEqual` 1
+      ("investigate (1 IP)" `elem` firstLabels) `shouldEqual` true
+
+      -- After one secret is unlocked, investigate shifts to index 9.
+      let secondInvestigate = selectOption secretGameData 9 firstInvestigate.state
+      secondInvestigate.state.insight `shouldEqual` 1
+      let secondLabels = map _.label (currentOptions secretGameData secondInvestigate.state)
+      let secondUnlockedCount = Array.length (Array.filter (\label -> label == "secret clue A" || label == "secret clue B") secondLabels)
+      secondUnlockedCount `shouldEqual` 2
+      ("investigate (1 IP)" `elem` secondLabels) `shouldEqual` false
 
     it "keeps shared dialogue nodes isolated by story node key" do
       let smellState = ProductionData.initialState { activeDialogue = Just mabelDialogueId, activeDialogueNode = Just "mabel-smell" }

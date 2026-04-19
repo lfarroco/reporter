@@ -7,7 +7,7 @@ import Game.Data.Characters (describeDialogue, dialogueGreeting, locationPeopleO
 import Game.Data.Ids (playerOfficeId)
 import Game.Data.Items (cameraItemId, itemName, pressPassItemId)
 import Game.Data.Locations (findLocation)
-import Game.Data.Stories (allNoticeboardLeads, allHypotheses, allStories, compositeDialogueOptions, compositeFindLead, compositeLocationOptions)
+import Game.Data.Stories (allNoticeboardLeads, allHypotheses, allStories, compositeDialogueOptions, compositeFindLead, compositeLocationOptions, compositeLocationSecrets)
 
 gameData :: GameData
 gameData =
@@ -17,6 +17,7 @@ gameData =
   , stories: map (\s -> { name: s.name, leadIds: map _.id s.leads }) allStories
   , itemName
   , locationOptions: compositeLocationOptions
+  , locationSecrets: compositeLocationSecrets
   , locationPeopleOptions
   , dialogueOptions: compositeDialogueOptions
   , describeDialogue

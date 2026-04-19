@@ -134,6 +134,11 @@ type PlayerOption =
   , action :: OptionAction
   }
 
+type LocationSecret =
+  { key :: String
+  , option :: PlayerOption
+  }
+
 type StoryInfo =
   { name :: String
   , leadIds :: Array LeadId
@@ -146,6 +151,7 @@ type GameData =
   , stories :: Array StoryInfo
   , itemName :: ItemId -> String
   , locationOptions :: GameState -> Array PlayerOption
+  , locationSecrets :: GameState -> Array LocationSecret
   , dialogueOptions :: GameState -> DialogueId -> Array PlayerOption
   , locationPeopleOptions :: GameState -> Array PlayerOption
   , describeDialogue :: DialogueId -> String
@@ -190,7 +196,8 @@ type GameState =
   , activeStoryId :: Maybe String
   , askedInsightQuestions :: Array String
   , locationPeopleOpen :: Boolean
-  , investigatedLocations :: Array LocationId
+  , unlockedLocationSecrets :: Array String
+  , investigationSeed :: Int
   }
 
 type StepResult =
@@ -224,7 +231,8 @@ createInitialState gameData startLocationId =
   , activeStoryId: Nothing
   , askedInsightQuestions: []
   , locationPeopleOpen: false
-  , investigatedLocations: []
+  , unlockedLocationSecrets: []
+  , investigationSeed: 17
   }
 
 resolveLocation :: GameData -> LocationId -> Location
@@ -308,8 +316,22 @@ currentOptions gameData state@{ activeDialogue, notebookOpen, notebookSection, s
         if locationPeopleOpen then
           gameData.locationPeopleOptions state
         else
-          gameData.locationOptions state
-            <> [ { label: "view notebook", action: ViewNotebookAction } ]
+          let
+            locationSecrets = gameData.locationSecrets state
+            visibleSecrets =
+              Array.filter (\secret -> elem secret.key state.unlockedLocationSecrets) locationSecrets
+            remainingSecrets =
+              Array.filter (\secret -> not (elem secret.key state.unlockedLocationSecrets)) locationSecrets
+            investigateOption =
+              if Array.null remainingSecrets then
+                []
+              else
+                [ { label: "investigate (1 IP)", action: InvestigateLocationAction } ]
+          in
+            gameData.locationOptions state
+              <> map _.option visibleSecrets
+              <> investigateOption
+              <> [ { label: "view notebook", action: ViewNotebookAction } ]
 
 optionsText :: GameData -> GameState -> String
 optionsText gameData state =
@@ -492,6 +514,26 @@ hasAskedInsightQuestion key state = elem key state.askedInsightQuestions
 addAskedInsightQuestion :: String -> Array String -> Array String
 addAskedInsightQuestion key askedInsightQuestions =
   if elem key askedInsightQuestions then askedInsightQuestions else askedInsightQuestions <> [ key ]
+
+addUnlockedLocationSecret :: String -> Array String -> Array String
+addUnlockedLocationSecret key unlockedLocationSecrets =
+  if elem key unlockedLocationSecrets then unlockedLocationSecrets else unlockedLocationSecrets <> [ key ]
+
+nextInvestigationSeed :: Int -> Int
+nextInvestigationSeed seed = (seed * 73 + 41) `mod` 9973
+
+pickInvestigationSecret :: Array LocationSecret -> Int -> Maybe { secret :: LocationSecret, nextSeed :: Int }
+pickInvestigationSecret secrets seed =
+  if Array.null secrets then
+    Nothing
+  else
+    let
+      nextSeed = nextInvestigationSeed seed
+      index = nextSeed `mod` Array.length secrets
+    in
+      case Array.index secrets index of
+        Just secret -> Just { secret, nextSeed }
+        Nothing -> Nothing
 
 renderNoticeBoard :: GameState -> String
 renderNoticeBoard { noticeBoard } =
@@ -882,7 +924,8 @@ applyAction gameData selectedLabel action state =
               , activeStoryId: Nothing
               , askedInsightQuestions: state.askedInsightQuestions
               , locationPeopleOpen: false
-              , investigatedLocations: state.investigatedLocations
+                , unlockedLocationSecrets: state.unlockedLocationSecrets
+                , investigationSeed: state.investigationSeed
               }
           , reply: "You move to " <> destinationLocation.name <> "."
           }
@@ -1017,17 +1060,34 @@ applyAction gameData selectedLabel action state =
       }
 
     InvestigateLocationAction ->
-      if elem state.location.id state.investigatedLocations then
+      let
+        locationSecrets = gameData.locationSecrets state
+        remainingSecrets =
+          Array.filter (\secret -> not (elem secret.key state.unlockedLocationSecrets)) locationSecrets
+      in
+      if Array.null remainingSecrets then
         { state
-        , reply: "You've already investigated this area thoroughly."
+        , reply: "You don't spot any new angles to investigate here."
         }
       else if state.insight >= 1 then
-        { state: state
-            { insight = state.insight - 1
-            , investigatedLocations = state.investigatedLocations <> [ state.location.id ]
+        case pickInvestigationSecret remainingSecrets state.investigationSeed of
+          Just picked ->
+            let
+              withCost =
+                state
+                  { insight = state.insight - 1
+                  , investigationSeed = picked.nextSeed
+                  , unlockedLocationSecrets = addUnlockedLocationSecret picked.secret.key state.unlockedLocationSecrets
+                  }
+              discovered = applyAction gameData (Just picked.secret.option.label) picked.secret.option.action withCost
+            in
+              { state: discovered.state
+              , reply: "You investigate the area and uncover something new.\n" <> discovered.reply
+              }
+          Nothing ->
+            { state
+            , reply: "You don't spot any new angles to investigate here."
             }
-        , reply: "You look around carefully. Several things catch your eye."
-        }
       else
         { state
         , reply: "You don't have enough insight to investigate right now."

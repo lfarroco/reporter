@@ -171,12 +171,9 @@ timmyTipsOptions state =
        ]
 
 parkLocationOptions :: GameState -> Array PlayerOption
-parkLocationOptions state =
-  if elem parkId state.investigatedLocations then
-    [ { label: "inspect the old sewer vent", action: SpeakAndDiscoverLeadAction "An old iron sewer vent near the gazebo has its cover propped open with a stick. The smell is noticeably worse here. Someone — or something — opened this recently." sewerVentOpenLeadId }
-    ]
-  else
-    []
+parkLocationOptions _ =
+  [ { label: "inspect the old sewer vent", action: SpeakAndDiscoverLeadAction "An old iron sewer vent near the gazebo has its cover propped open with a stick. The smell is noticeably worse here. Someone — or something — opened this recently." sewerVentOpenLeadId }
+  ]
 
 salRootOptions :: GameState -> Array PlayerOption
 salRootOptions _ =
