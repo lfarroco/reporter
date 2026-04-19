@@ -4,7 +4,7 @@ import Prelude
 
 import Data.Foldable (elem)
 import Data.Maybe (Maybe(..))
-import Game.API (Lead, LeadId(..), LeadType(..), GameState, Hypothesis, HypothesisId(..), OptionAction(..), PlayerOption, StoryDimension(..), Support(..), trustGate)
+import Game.API (Lead, LeadId(..), LeadType(..), GameState, Hypothesis, HypothesisId(..), OptionAction(..), PlayerOption, StoryDimension(..), Support(..), leadGate, trustGate)
 import Game.Data.Ids (mabelDialogueId, parkId, timmyDialogueId)
 import Game.Data.Items (cameraItemId)
 import Game.Data.Types (StoryContribution)
@@ -135,9 +135,12 @@ mabelRootOptions _ =
   ]
 
 timmyRootOptions :: GameState -> Array PlayerOption
-timmyRootOptions _ =
-  [ { label: "ask about the gnome theft", action: SetDialogueNodeAction "timmy-gnomes" "THE GNOMES! Finally someone is taking this case as seriously as I am. I've been on this since day one. Well, day three. I was sick on days one and two." }
-  ]
+timmyRootOptions state =
+  if leadGate missingGnomesLeadId state then
+    [ { label: "ask about the gnome theft", action: SetDialogueNodeAction "timmy-gnomes" "THE GNOMES! Finally someone is taking this case as seriously as I am. I've been on this since day one. Well, day three. I was sick on days one and two." }
+    ]
+  else
+    []
 
 storyContribution :: StoryContribution
 storyContribution =

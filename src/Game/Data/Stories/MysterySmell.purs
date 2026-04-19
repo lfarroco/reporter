@@ -2,9 +2,10 @@ module Game.Data.Stories.MysterySmell where
 
 import Prelude
 
+import Data.Foldable (elem)
 import Data.Maybe (Maybe(..))
-import Game.API (Lead, LeadId(..), LeadType(..), GameState, Hypothesis, HypothesisId(..), OptionAction(..), PlayerOption, StoryDimension(..), Support(..), trustGate)
-import Game.Data.Ids (mabelDialogueId, parkId, salDialogueId, timmyDialogueId)
+import Game.API (Lead, LeadId(..), LeadType(..), GameState, Hypothesis, HypothesisId(..), OptionAction(..), PlayerOption, StoryDimension(..), Support(..), leadGate, trustGate)
+import Game.Data.Ids (dockWorkerDialogueId, mabelDialogueId, parkId, salDialogueId, timmyDialogueId)
 import Game.Data.Types (StoryContribution)
 
 mysterySmellDinerHypothesisId :: HypothesisId
@@ -156,13 +157,19 @@ salGossipOptions _ =
 
 timmyTipsOptions :: GameState -> Array PlayerOption
 timmyTipsOptions state =
-  (if trustGate timmyDialogueId 0.5 state then
+  (if trustGate timmyDialogueId 0.5 state && leadGate smellComplaintsLeadId state then
       [ { label: "ask about the diner health inspection", action: SpeakAndDiscoverLeadAction "Okay so my source — and I can't reveal who it is but it's my mom — says the health inspector tried to visit Sal's TWICE and both times Sal said he was 'closed for renovations.' There were customers inside both times." healthInspectionPostponedLeadId } ]
     else
       [])
-    <> [ { label: "ask about the smell", action: SpeakAction "I've been investigating the smell for my column 'Timmy's Hot Takes.' Current theory: it's either Sal's kitchen or an ancient evil awakening beneath the town. I'm leaning toward the ancient evil but my editor — that's also me — thinks it's less likely." }
-       , { label: "ask about the marina", action: SpeakAction "The marina? Oh yeah, something weird is going on there. I tried to investigate but the dock worker told me to 'go do my homework.' Which, fair, I was behind on fractions." }
-       , { label: "back to broader questions", action: ClearDialogueNodeAction "I've got more scoops if you need them. Metaphorical scoops. And also literal scoops, I have ice cream." }
+    <> (if leadGate smellComplaintsLeadId state then
+        [ { label: "ask about the smell", action: SpeakAction "I've been investigating the smell for my column 'Timmy's Hot Takes.' Current theory: it's either Sal's kitchen or an ancient evil awakening beneath the town. I'm leaning toward the ancient evil but my editor — that's also me — thinks it's less likely." } ]
+      else
+        [])
+    <> (if dockWorkerDialogueId `elem` state.metDialogues then
+        [ { label: "ask about the marina", action: SpeakAction "The marina? Oh yeah, something weird is going on there. I tried to investigate but the dock worker told me to 'go do my homework.' Which, fair, I was behind on fractions." } ]
+      else
+        [])
+    <> [ { label: "back to broader questions", action: ClearDialogueNodeAction "I've got more scoops if you need them. Metaphorical scoops. And also literal scoops, I have ice cream." }
        , { label: "leave conversation", action: EndDialogueAction }
        ]
 

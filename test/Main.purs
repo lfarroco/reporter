@@ -10,8 +10,8 @@ import Data.String as String
 import Effect (Effect)
 import Effect.Aff (launchAff_)
 import Game.Data as ProductionData
-import Game.Data.Leads (gnomePhotoLeadId, lateNightCrateMovementLeadId, sewerVentOpenLeadId)
-import Game.Data.Ids (mabelDialogueId, parkId)
+import Game.Data.Leads (gnomePhotoLeadId, lateNightCrateMovementLeadId, missingGnomesLeadId, smellComplaintsLeadId, sewerVentOpenLeadId)
+import Game.Data.Ids (dockWorkerDialogueId, mabelDialogueId, parkId, timmyDialogueId)
 import Game.Data.Stories (allHypotheses, compositeDialogueOptions, compositeFindLead, compositeLocationOptions)
 import Game.API
   ( DialogueId(..)
@@ -519,6 +519,50 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       let gnomeLabels = map _.label (compositeDialogueOptions gnomeState mabelDialogueId)
       ("ask about the smell" `elem` gnomeLabels) `shouldEqual` false
       ("ask about the missing gnomes" `elem` gnomeLabels) `shouldEqual` true
+
+    it "gates Timmy root options by started storylines" do
+      let timmyRootBeforeStart =
+            ProductionData.initialState
+              { activeDialogue = Just timmyDialogueId
+              , activeDialogueNode = Nothing
+              }
+      let rootLabelsBefore = map _.label (compositeDialogueOptions timmyRootBeforeStart timmyDialogueId)
+      ("ask about the gnome theft" `elem` rootLabelsBefore) `shouldEqual` false
+
+      let timmyRootAfterStart =
+            timmyRootBeforeStart
+              { discoveredLeads = [ missingGnomesLeadId ]
+              }
+      let rootLabelsAfter = map _.label (compositeDialogueOptions timmyRootAfterStart timmyDialogueId)
+      ("ask about the gnome theft" `elem` rootLabelsAfter) `shouldEqual` true
+
+    it "gates Timmy tip options by storyline progress" do
+      let timmyTipsBeforeStart =
+            ProductionData.initialState
+              { activeDialogue = Just timmyDialogueId
+              , activeDialogueNode = Just "timmy-tips"
+              }
+      let tipsLabelsBefore = map _.label (compositeDialogueOptions timmyTipsBeforeStart timmyDialogueId)
+      ("ask about the smell" `elem` tipsLabelsBefore) `shouldEqual` false
+      ("ask about the diner health inspection" `elem` tipsLabelsBefore) `shouldEqual` false
+      ("ask about the marina" `elem` tipsLabelsBefore) `shouldEqual` false
+
+      let timmyTipsAfterSmellStart =
+            timmyTipsBeforeStart
+              { discoveredLeads = [ smellComplaintsLeadId ]
+              , npcTrust = [ { dialogueId: timmyDialogueId, trust: 0.7 } ]
+              }
+      let tipsLabelsAfterSmell = map _.label (compositeDialogueOptions timmyTipsAfterSmellStart timmyDialogueId)
+      ("ask about the smell" `elem` tipsLabelsAfterSmell) `shouldEqual` true
+      ("ask about the diner health inspection" `elem` tipsLabelsAfterSmell) `shouldEqual` true
+      ("ask about the marina" `elem` tipsLabelsAfterSmell) `shouldEqual` false
+
+      let timmyTipsAfterMarinaStart =
+            timmyTipsAfterSmellStart
+              { metDialogues = [ dockWorkerDialogueId ]
+              }
+      let tipsLabelsAfterMarina = map _.label (compositeDialogueOptions timmyTipsAfterMarinaStart timmyDialogueId)
+      ("ask about the marina" `elem` tipsLabelsAfterMarina) `shouldEqual` true
 
     it "aggregates hypotheses and leads across all story modules" do
       Array.length allHypotheses `shouldEqual` 6
