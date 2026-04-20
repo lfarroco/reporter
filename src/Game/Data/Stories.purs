@@ -36,11 +36,7 @@ storyDialogueContributions = Array.concatMap _.dialogueContributions allStories
 
 storyLocationContributions :: Array LocationContribution
 storyLocationContributions =
-  Array.concatMap _.locationContributions
-    [ MarinaSmuggling.storyContribution
-    , GnomeTheft.storyContribution
-    , MysterySmell.storyContribution
-    ]
+  Array.concatMap _.locationContributions allStories
 
 matchingDialogueContributions :: GameState -> DialogueId -> Array DialogueContribution
 matchingDialogueContributions state dialogueId =

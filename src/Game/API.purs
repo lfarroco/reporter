@@ -931,34 +931,16 @@ applyAction gameData selectedLabel action state =
           destinationLocation = resolveLocation gameData destination
         in
           { state:
-              { location: destinationLocation
-              , timeOfDay: state.timeOfDay
-              , activeDialogue: Nothing
-              , activeDialogueNode: Nothing
-              , notebookOpen: false
-              , notebookSection: NotebookSections
-              , storyBuilderOpen: false
-              , metDialogues: state.metDialogues
-              , npcTrust: state.npcTrust
-              , discoveredLeads: state.discoveredLeads
-              , selectedStoryLeads: state.selectedStoryLeads
-              , inventory: state.inventory
-              , credibility: state.credibility
-              , insight: state.insight
-              , maxInsight: state.maxInsight
-              , npcPatience: state.npcPatience
-              , dailyPublishedStories: state.dailyPublishedStories
-              , winPending: state.winPending
-              , gameOver: state.gameOver
-              , victoryAchieved: state.victoryAchieved
-              , noticeBoard: state.noticeBoard
-              , activeStoryId: Nothing
-              , askedInsightQuestions: state.askedInsightQuestions
-              , locationPeopleOpen: false
-                , unlockedLocationSecrets: state.unlockedLocationSecrets
-                , investigationSeed: state.investigationSeed
-                , resolvedStories: state.resolvedStories
-              }
+              state
+                { location = destinationLocation
+                , activeDialogue = Nothing
+                , activeDialogueNode = Nothing
+                , notebookOpen = false
+                , notebookSection = NotebookSections
+                , storyBuilderOpen = false
+                , activeStoryId = Nothing
+                , locationPeopleOpen = false
+                }
           , reply: "You move to " <> destinationLocation.name <> "."
           }
       else

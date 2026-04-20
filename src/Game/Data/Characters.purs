@@ -10,20 +10,25 @@ import Game.Data.Characters.Mabel (mabel, mabelDialogue, mabelRootOptions)
 import Game.Data.Characters.Mayor (mayor, mayorDialogue, mayorRootOptions)
 import Game.Data.Characters.Sal (sal, salDialogue, salRootOptions)
 import Game.Data.Characters.Timmy (timmy, timmyDialogue, timmyRootOptions)
-import Game.Data.Ids (dockWorkerDialogueId, mabelDialogueId, mayorDialogueId, salDialogueId, timmyDialogueId)
 import Game.Data.Types (Dialogue, NPC)
 
 npcs :: Array NPC
 npcs = [ dockWorker, mayor, sal, mabel, timmy ]
 
+dialogues :: Array Dialogue
+dialogues = [ dockWorkerDialogue, mayorDialogue, salDialogue, mabelDialogue, timmyDialogue ]
+
+rootDialogueOptions :: Array { dialogueId :: DialogueId, options :: GameState -> Array PlayerOption }
+rootDialogueOptions =
+  [ { dialogueId: dockWorkerDialogue.id, options: dockWorkerRootOptions }
+  , { dialogueId: mayorDialogue.id, options: mayorRootOptions }
+  , { dialogueId: salDialogue.id, options: salRootOptions }
+  , { dialogueId: mabelDialogue.id, options: mabelRootOptions }
+  , { dialogueId: timmyDialogue.id, options: timmyRootOptions }
+  ]
+
 findDialogue :: DialogueId -> Maybe Dialogue
-findDialogue dialogueId
-  | dialogueId == dockWorkerDialogueId = Just dockWorkerDialogue
-  | dialogueId == mayorDialogueId = Just mayorDialogue
-  | dialogueId == salDialogueId = Just salDialogue
-  | dialogueId == mabelDialogueId = Just mabelDialogue
-  | dialogueId == timmyDialogueId = Just timmyDialogue
-  | otherwise = Nothing
+findDialogue dialogueId = Array.find (\dialogue -> dialogue.id == dialogueId) dialogues
 
 npcIsPresent :: TimeOfDay -> LocationId -> NPC -> Boolean
 npcIsPresent timeOfDay locationId npc =
@@ -41,13 +46,10 @@ locationPeopleOptions state =
     <> [ { label: "back", action: CloseLocationPeopleAction } ]
 
 baseDialogueOptions :: GameState -> DialogueId -> Array PlayerOption
-baseDialogueOptions state dialogueId
-  | dialogueId == dockWorkerDialogueId = dockWorkerRootOptions state
-  | dialogueId == mayorDialogueId = mayorRootOptions state
-  | dialogueId == salDialogueId = salRootOptions state
-  | dialogueId == mabelDialogueId = mabelRootOptions state
-  | dialogueId == timmyDialogueId = timmyRootOptions state
-  | otherwise = []
+baseDialogueOptions state dialogueId =
+  case Array.find (\entry -> entry.dialogueId == dialogueId) rootDialogueOptions of
+    Just entry -> entry.options state
+    Nothing -> []
 
 describeDialogue :: DialogueId -> String
 describeDialogue dialogueId =
