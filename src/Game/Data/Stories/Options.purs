@@ -9,7 +9,7 @@ option label action = { label, action }
 
 repeatableIpQuestion :: String -> Int -> String -> PlayerOption
 repeatableIpQuestion baseLabel cost line =
-  option (baseLabel <> " (" <> show cost <> " IP)") (SpendIPAndSpeakAction cost line)
+  option (baseLabel <> " (✨" <> show cost <> " IP)") (SpendIPAndSpeakAction cost line)
 
 optionsWhen :: Boolean -> Array PlayerOption -> Array PlayerOption
 optionsWhen condition options =

@@ -278,7 +278,7 @@ oneTimeLocationOptionsForTest state =
 
 repeatableIpDialogueOptionsForTest :: GameState -> DialogueId -> Array PlayerOption
 repeatableIpDialogueOptionsForTest _ _ =
-  [ { label: "ask for route details (2 IP)", action: SpendIPAndSpeakAction 2 "Route shared." }
+  [ { label: "ask for route details (✨2 IP)", action: SpendIPAndSpeakAction 2 "Route shared." }
   , { label: "leave", action: EndDialogueAction }
   ]
 
@@ -537,7 +537,7 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
     it "keeps a repeatable IP question visible after paying once with fixture dialogue data" do
       let repeatableIpGameData = testGameData { dialogueOptions = repeatableIpDialogueOptionsForTest }
       let talk = initialTestState { activeDialogue = Just witnessDialogueId }
-      map _.label (currentOptions repeatableIpGameData talk) `shouldEqual` [ "ask for route details (2 IP)", "leave" ]
+      map _.label (currentOptions repeatableIpGameData talk) `shouldEqual` [ "ask for route details (✨2 IP)", "leave" ]
 
       let firstAsk = selectOption repeatableIpGameData 1 talk
       firstAsk.reply `shouldEqual` "💬 Route shared."
@@ -594,7 +594,7 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       let startState = createInitialState secretGameData alphaId
 
       let startLabels = map _.label (currentOptions secretGameData startState)
-      ("investigate (1 IP)" `elem` startLabels) `shouldEqual` true
+      ("investigate (✨1 IP)" `elem` startLabels) `shouldEqual` true
 
       -- Start has 7 base options + investigate + view notebook
       let firstInvestigate = selectOption secretGameData 8 startState
@@ -602,7 +602,7 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       let firstLabels = map _.label (currentOptions secretGameData firstInvestigate.state)
       let firstUnlockedCount = Array.length (Array.filter (\label -> label == "secret clue A" || label == "secret clue B") firstLabels)
       firstUnlockedCount `shouldEqual` 1
-      ("investigate (1 IP)" `elem` firstLabels) `shouldEqual` true
+      ("investigate (✨1 IP)" `elem` firstLabels) `shouldEqual` true
 
       -- After one secret is unlocked, investigate shifts to index 9.
       let secondInvestigate = selectOption secretGameData 9 firstInvestigate.state
@@ -610,7 +610,7 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       let secondLabels = map _.label (currentOptions secretGameData secondInvestigate.state)
       let secondUnlockedCount = Array.length (Array.filter (\label -> label == "secret clue A" || label == "secret clue B") secondLabels)
       secondUnlockedCount `shouldEqual` 2
-      ("investigate (1 IP)" `elem` secondLabels) `shouldEqual` false
+      ("investigate (✨1 IP)" `elem` secondLabels) `shouldEqual` false
 
     it "removes a one-time discovery location option after the lead is found with fixture data" do
       let oneTimeGameData = testGameData { locationOptions = oneTimeLocationOptionsForTest }

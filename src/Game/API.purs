@@ -356,7 +356,7 @@ currentOptions gameData state@{ activeDialogue, notebookOpen, notebookSection, s
                 if Array.null remainingSecrets then
                   []
                 else
-                  [ { label: "investigate (1 IP)", action: InvestigateLocationAction } ]
+                  [ { label: "investigate (✨1 IP)", action: InvestigateLocationAction } ]
             in
               gameData.locationOptions state
                 <> map _.option visibleSecrets
