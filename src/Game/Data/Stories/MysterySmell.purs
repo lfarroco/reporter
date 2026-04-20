@@ -188,9 +188,12 @@ parkLocationOptions _ =
   ]
 
 townSquareLocationOptions :: GameState -> Array PlayerOption
-townSquareLocationOptions _ =
-  [ option "track odor reports around the square" (SpeakAndDiscoverLeadAction "You compare handwritten complaints pinned near the notice board. Most reports cluster around the diner corner and spread outward with the wind." smellComplaintsLeadId)
-  ]
+townSquareLocationOptions state =
+  if leadGate smellComplaintsLeadId state then
+    []
+  else
+    [ option "track odor reports around the square" (SpeakAndDiscoverLeadAction "You compare handwritten complaints pinned near the notice board. Most reports cluster around the diner corner and spread outward with the wind." smellComplaintsLeadId)
+    ]
 
 dinerLocationOptions :: GameState -> Array PlayerOption
 dinerLocationOptions _ =
