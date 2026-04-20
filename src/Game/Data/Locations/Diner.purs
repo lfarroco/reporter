@@ -15,5 +15,5 @@ dinerLocation =
 dinerBaseOptions :: GameState -> Array PlayerOption
 dinerBaseOptions _ =
   [ { label: "↩️ head back to Town Square", action: MoveToAction townSquareId }
-  , { label: "people", action: OpenLocationPeopleAction }
+  , { label: "👥 people", action: OpenLocationPeopleAction }
   ]

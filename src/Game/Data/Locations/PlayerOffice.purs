@@ -14,7 +14,7 @@ playerOfficeLocation =
 
 playerOfficeBaseOptions :: GameState -> Array PlayerOption
 playerOfficeBaseOptions _ =
-  [ { label: "review the bed and sleep until the next shift", action: SleepAction }
+  [ { label: "🛏️ review the bed and sleep until the next shift", action: SleepAction }
   , { label: "🚶 head to Town Square", action: MoveToAction townSquareId }
-  , { label: "use the typewriter", action: OpenStoryBuilderAction }
+  , { label: "⌨️ use the typewriter", action: OpenStoryBuilderAction }
   ]

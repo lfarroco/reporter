@@ -524,7 +524,7 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       let playerOfficeSecrets = map _.option.label (compositeLocationSecrets (setProductionLocation playerOfficeId ProductionData.initialState))
 
       ("↩️ head back" `elem` productionLabels) `shouldEqual` true
-      ("people" `elem` productionLabels) `shouldEqual` true
+      ("👥 people" `elem` productionLabels) `shouldEqual` true
       ("inspect the old sewer vent" `elem` parkSecrets) `shouldEqual` true
       ("look at the wheelbarrow tracks" `elem` parkSecrets) `shouldEqual` true
       ("photograph the empty gnome pedestals" `elem` parkSecrets) `shouldEqual` true

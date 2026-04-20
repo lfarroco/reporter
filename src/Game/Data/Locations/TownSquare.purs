@@ -25,8 +25,8 @@ townSquareBaseOptions state =
   , { label: "⚓ walk to Marina", action: MoveToAction marinaId }
   , { label: "🍽️ visit Sal's Diner", action: MoveToAction dinerId }
   , { label: "🌳 walk to Memorial Park", action: MoveToAction parkId }
-  , { label: "read notice board", action: ReadNoticeBoardAction }
-  , { label: "people", action: OpenLocationPeopleAction }
+  , { label: "📰 read notice board", action: ReadNoticeBoardAction }
+  , { label: "👥 people", action: OpenLocationPeopleAction }
   ]
     <> (if hasItem pressPassItemId state then
         [ { label: "🏛️ visit Mayor Office", action: MoveToAction mayorOfficeId } ]
