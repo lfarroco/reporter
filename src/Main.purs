@@ -51,5 +51,5 @@ main :: Effect Unit
 main = do
   log "Game API CLI"
   let optionCount = show (Array.length (currentOptions gameData initialState))
-  log ("Pick an option number and press Enter (1-" <> optionCount <> ")")
+  log ("Pick an option number and press Enter (0-" <> optionCount <> ")")
   runLoop initialState
