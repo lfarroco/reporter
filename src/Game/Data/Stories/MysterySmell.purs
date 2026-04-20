@@ -6,7 +6,7 @@ import Data.Foldable (elem)
 import Data.Maybe (Maybe(..))
 import Game.API (Lead, LeadId(..), LeadType(..), GameState, Hypothesis, HypothesisId(..), OptionAction(..), PlayerOption, StoryDimension(..), Support(..), leadGate, trustGate)
 import Game.Data.Ids (dinerId, dockWorkerDialogueId, mabelDialogueId, parkId, salDialogueId, timmyDialogueId, townSquareId)
-import Game.Data.Stories.Options (backAndLeave, eitherOption, option, optionsWhen)
+import Game.Data.Stories.Options (backAndLeave, eitherOption, option, optionsWhen, repeatableIpQuestion)
 import Game.Data.Types (StoryContribution)
 
 mysterySmellDinerHypothesisId :: HypothesisId
@@ -151,7 +151,7 @@ salKitchenOptions state =
         (trustGate salDialogueId 0.6 state)
         [ option "ask about the grease trap" (SpeakAndDiscoverLeadAction "Look, the grease trap is FINE. It's not 'broken,' it's... seasoned. Six months without service just means it's at peak flavor absorption. That's science." salGreaseTrapLeadId)
         ]
-    <> [ option "press Sal on the health inspection (2 IP)" (SpendIPAndSpeakAction 2 "The inspector came TWICE and both times I was... reorganizing the kitchen. Coincidence! These things happen when you run a tight ship. Which I do. Tightly.")
+    <> [ repeatableIpQuestion "press Sal on the health inspection" 2 "The inspector came TWICE and both times I was... reorganizing the kitchen. Coincidence! These things happen when you run a tight ship. Which I do. Tightly."
        ]
     <> backAndLeave "Anyway! What else can I get you? Besides health code accusations?"
 

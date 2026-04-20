@@ -7,7 +7,7 @@ import Data.Maybe (Maybe(..))
 import Game.API (Lead, LeadId(..), LeadType(..), GameState, Hypothesis, HypothesisId(..), OptionAction(..), PlayerOption, StoryDimension(..), Support(..), TimeOfDay(..), credibilityGate, trustGate)
 import Game.Data.Ids (dockWorkerDialogueId, marinaId, marinaWarehouseId, mayorDialogueId, mayorOfficeId)
 import Game.Data.Items (cameraItemId, rustyKeyItemId)
-import Game.Data.Stories.Options (backAndLeave, option, optionsWhen)
+import Game.Data.Stories.Options (backAndLeave, option, optionsWhen, repeatableIpQuestion)
 import Game.Data.Types (StoryContribution)
 
 marinaSmugglingHypothesisId :: HypothesisId
@@ -173,7 +173,7 @@ dockWorkerMarinaOptions :: GameState -> Array PlayerOption
 dockWorkerMarinaOptions _ =
   [ option "ask about last night" (SpeakAndDiscoverLeadAction "After dark I heard chains drag and a truck leave with its lights off. That's not normal unloading." lateNightCrateMovementLeadId)
   , option "ask about the crates" (SpeakAndDiscoverLeadAction "The crates showed up with no shipping marks. Everyone was told not to ask who signed for them." unmarkedCratesLeadId)
-  , option "push for the truck route (2 IP)" (SpendIPAndSpeakAction 2 "Fine, fine. The truck took the coast road — not the highway. That's all I'll say.")
+  , repeatableIpQuestion "push for the truck route" 2 "Fine, fine. The truck took the coast road — not the highway. That's all I'll say."
   ]
     <> backAndLeave "All right. What angle are you chasing next?"
 

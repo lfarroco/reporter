@@ -1,9 +1,15 @@
 module Game.Data.Stories.Options where
 
+import Prelude
+
 import Game.API (OptionAction(..), PlayerOption)
 
 option :: String -> OptionAction -> PlayerOption
 option label action = { label, action }
+
+repeatableIpQuestion :: String -> Int -> String -> PlayerOption
+repeatableIpQuestion baseLabel cost line =
+  option (baseLabel <> " (" <> show cost <> " IP)") (SpendIPAndSpeakAction cost line)
 
 optionsWhen :: Boolean -> Array PlayerOption -> Array PlayerOption
 optionsWhen condition options =
