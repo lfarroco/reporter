@@ -6,7 +6,9 @@ import Data.Array as Array
 import Data.Foldable (elem, intercalate)
 import Data.Int as Int
 import Data.Maybe (Maybe(..))
+import Data.String (Pattern(..))
 import Data.String.Common as String
+import Data.String.CodeUnits as CodeUnits
 
 newtype LocationId = LocationId String
 
@@ -303,60 +305,63 @@ canMoveTo destination { location } = elem destination location.connectsTo
 
 currentOptions :: GameData -> GameState -> Array PlayerOption
 currentOptions gameData state@{ activeDialogue, notebookOpen, notebookSection, storyBuilderOpen, locationPeopleOpen, gameOver, victoryAchieved } =
-  if gameOver || victoryAchieved then
-    []
-  else
-    case activeDialogue, notebookOpen, storyBuilderOpen of
-      Just dialogueId, _, _ ->
-        gameData.dialogueOptions state dialogueId
+  map (displayOption state) rawOptions
+  where
+  rawOptions =
+    if gameOver || victoryAchieved then
+      []
+    else
+      case activeDialogue, notebookOpen, storyBuilderOpen of
+        Just dialogueId, _, _ ->
+          gameData.dialogueOptions state dialogueId
 
-      Nothing, true, _ ->
-        case notebookSection of
-          NotebookSections ->
-            [ { label: "people", action: ShowPeopleNotebookAction }
-            , { label: "evidence", action: ShowEvidenceNotebookAction }
-            , { label: "stories", action: ShowStoriesNotebookAction }
-            , { label: "close notebook", action: CloseNotebookAction }
-            ]
-          NotebookPeople ->
-            [ { label: "back", action: BackToNotebookSectionsAction }
-            , { label: "close notebook", action: CloseNotebookAction }
-            ]
-          NotebookEvidence ->
-            [ { label: "back", action: BackToNotebookSectionsAction }
-            , { label: "close notebook", action: CloseNotebookAction }
-            ]
-          NotebookStories ->
-            notebookStoryOptions gameData state
-          NotebookStory _ ->
-            [ { label: "back to stories", action: BackToNotebookStoriesAction }
-            , { label: "back", action: BackToNotebookSectionsAction }
-            , { label: "close notebook", action: CloseNotebookAction }
-            ]
+        Nothing, true, _ ->
+          case notebookSection of
+            NotebookSections ->
+              [ { label: "people", action: ShowPeopleNotebookAction }
+              , { label: "evidence", action: ShowEvidenceNotebookAction }
+              , { label: "stories", action: ShowStoriesNotebookAction }
+              , { label: "close notebook", action: CloseNotebookAction }
+              ]
+            NotebookPeople ->
+              [ { label: "back", action: BackToNotebookSectionsAction }
+              , { label: "close notebook", action: CloseNotebookAction }
+              ]
+            NotebookEvidence ->
+              [ { label: "back", action: BackToNotebookSectionsAction }
+              , { label: "close notebook", action: CloseNotebookAction }
+              ]
+            NotebookStories ->
+              notebookStoryOptions gameData state
+            NotebookStory _ ->
+              [ { label: "back to stories", action: BackToNotebookStoriesAction }
+              , { label: "back", action: BackToNotebookSectionsAction }
+              , { label: "close notebook", action: CloseNotebookAction }
+              ]
 
-      Nothing, false, true ->
-        storyBuilderOptions gameData state
+        Nothing, false, true ->
+          storyBuilderOptions gameData state
 
-      Nothing, false, false ->
-        if locationPeopleOpen then
-          gameData.locationPeopleOptions state
-        else
-          let
-            locationSecrets = gameData.locationSecrets state
-            visibleSecrets =
-              Array.filter (\secret -> elem secret.key state.unlockedLocationSecrets) locationSecrets
-            remainingSecrets =
-              Array.filter (\secret -> not (elem secret.key state.unlockedLocationSecrets)) locationSecrets
-            investigateOption =
-              if Array.null remainingSecrets then
-                []
-              else
-                [ { label: "investigate (1 IP)", action: InvestigateLocationAction } ]
-          in
-            gameData.locationOptions state
-              <> map _.option visibleSecrets
-              <> investigateOption
-              <> [ { label: "view notebook", action: ViewNotebookAction } ]
+        Nothing, false, false ->
+          if locationPeopleOpen then
+            gameData.locationPeopleOptions state
+          else
+            let
+              locationSecrets = gameData.locationSecrets state
+              visibleSecrets =
+                Array.filter (\secret -> elem secret.key state.unlockedLocationSecrets) locationSecrets
+              remainingSecrets =
+                Array.filter (\secret -> not (elem secret.key state.unlockedLocationSecrets)) locationSecrets
+              investigateOption =
+                if Array.null remainingSecrets then
+                  []
+                else
+                  [ { label: "investigate (1 IP)", action: InvestigateLocationAction } ]
+            in
+              gameData.locationOptions state
+                <> map _.option visibleSecrets
+                <> investigateOption
+                <> [ { label: "view notebook", action: ViewNotebookAction } ]
 
 optionsText :: GameData -> GameState -> String
 optionsText gameData state =
@@ -531,7 +536,30 @@ insightQuestionKey state label =
       Just nodeId -> nodeId
       Nothing -> ""
   in
-    dialogueKey <> "|" <> nodeKey <> "|" <> label
+    dialogueKey <> "|" <> nodeKey <> "|" <> normalizeInsightQuestionLabel label
+
+normalizeInsightQuestionLabel :: String -> String
+normalizeInsightQuestionLabel label =
+  case CodeUnits.stripSuffix (Pattern " IP)") label of
+    Just withoutIpSuffix ->
+      case CodeUnits.lastIndexOf (Pattern " (") withoutIpSuffix of
+        Just suffixStart -> CodeUnits.take suffixStart withoutIpSuffix
+        Nothing -> label
+    Nothing -> label
+
+displayOptionLabel :: GameState -> PlayerOption -> String
+displayOptionLabel state option =
+  case option.action of
+    SpendIPAndSpeakAction _ _ ->
+      if hasAskedInsightQuestion (insightQuestionKey state option.label) state then
+        normalizeInsightQuestionLabel option.label
+      else
+        option.label
+
+    _ -> option.label
+
+displayOption :: GameState -> PlayerOption -> PlayerOption
+displayOption state option = option { label = displayOptionLabel state option }
 
 hasAskedInsightQuestion :: String -> GameState -> Boolean
 hasAskedInsightQuestion key state = elem key state.askedInsightQuestions

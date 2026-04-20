@@ -151,10 +151,8 @@ salKitchenOptions state =
         (trustGate salDialogueId 0.6 state)
         [ option "ask about the grease trap" (SpeakAndDiscoverLeadAction "Look, the grease trap is FINE. It's not 'broken,' it's... seasoned. Six months without service just means it's at peak flavor absorption. That's science." salGreaseTrapLeadId)
         ]
-    <> optionsWhen
-        (state.insight >= 2)
-        [ option "press Sal on the health inspection (2 IP)" (SpendIPAndSpeakAction 2 "The inspector came TWICE and both times I was... reorganizing the kitchen. Coincidence! These things happen when you run a tight ship. Which I do. Tightly.")
-        ]
+    <> [ option "press Sal on the health inspection (2 IP)" (SpendIPAndSpeakAction 2 "The inspector came TWICE and both times I was... reorganizing the kitchen. Coincidence! These things happen when you run a tight ship. Which I do. Tightly.")
+       ]
     <> backAndLeave "Anyway! What else can I get you? Besides health code accusations?"
 
 salGossipOptions :: GameState -> Array PlayerOption

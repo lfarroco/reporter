@@ -542,12 +542,12 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       let firstAsk = selectOption repeatableIpGameData 1 talk
       firstAsk.reply `shouldEqual` "💬 Route shared."
       firstAsk.state.insight `shouldEqual` 1
-      map _.label (currentOptions repeatableIpGameData firstAsk.state) `shouldEqual` [ "ask for route details (2 IP)", "leave" ]
+      map _.label (currentOptions repeatableIpGameData firstAsk.state) `shouldEqual` [ "ask for route details", "leave" ]
 
       let repeatAsk = selectOption repeatableIpGameData 1 firstAsk.state
       repeatAsk.reply `shouldEqual` "💬 Route shared."
       repeatAsk.state.insight `shouldEqual` 1
-      map _.label (currentOptions repeatableIpGameData repeatAsk.state) `shouldEqual` [ "ask for route details (2 IP)", "leave" ]
+      map _.label (currentOptions repeatableIpGameData repeatAsk.state) `shouldEqual` [ "ask for route details", "leave" ]
 
     it "unasked insight questions still block when insight is insufficient" do
       let lowInsight = initialTestState { insight = 1 }
