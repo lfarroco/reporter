@@ -261,6 +261,27 @@ initialTestState =
 labels :: GameState -> Array String
 labels state = map _.label (currentOptions testGameData state)
 
+oneTimeLocationOptionsForTest :: GameState -> Array PlayerOption
+oneTimeLocationOptionsForTest state =
+  if state.location.id == alphaId then
+    if supportLeadId `elem` state.discoveredLeads then
+      [ { label: "rest", action: SleepAction }
+      , { label: "to B", action: MoveToAction betaId }
+      ]
+    else
+      [ { label: "rest", action: SleepAction }
+      , { label: "to B", action: MoveToAction betaId }
+      , { label: "trace the complaint map", action: SpeakAndDiscoverLeadAction "Map traced." supportLeadId }
+      ]
+  else
+    locationOptionsForTest state
+
+repeatableIpDialogueOptionsForTest :: GameState -> DialogueId -> Array PlayerOption
+repeatableIpDialogueOptionsForTest _ _ =
+  [ { label: "ask for route details (2 IP)", action: SpendIPAndSpeakAction 2 "Route shared." }
+  , { label: "leave", action: EndDialogueAction }
+  ]
+
 main :: Effect Unit
 main = launchAff_ $ runSpec [ consoleReporter ] do
   describe "Game.API" do
@@ -513,6 +534,21 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       repeatAsk.reply `shouldEqual` "💬 Got a lead."
       repeatAsk.state.insight `shouldEqual` 1
 
+    it "keeps a repeatable IP question visible after paying once with fixture dialogue data" do
+      let repeatableIpGameData = testGameData { dialogueOptions = repeatableIpDialogueOptionsForTest }
+      let talk = initialTestState { activeDialogue = Just witnessDialogueId }
+      map _.label (currentOptions repeatableIpGameData talk) `shouldEqual` [ "ask for route details (2 IP)", "leave" ]
+
+      let firstAsk = selectOption repeatableIpGameData 1 talk
+      firstAsk.reply `shouldEqual` "💬 Route shared."
+      firstAsk.state.insight `shouldEqual` 1
+      map _.label (currentOptions repeatableIpGameData firstAsk.state) `shouldEqual` [ "ask for route details (2 IP)", "leave" ]
+
+      let repeatAsk = selectOption repeatableIpGameData 1 firstAsk.state
+      repeatAsk.reply `shouldEqual` "💬 Route shared."
+      repeatAsk.state.insight `shouldEqual` 1
+      map _.label (currentOptions repeatableIpGameData repeatAsk.state) `shouldEqual` [ "ask for route details (2 IP)", "leave" ]
+
     it "unasked insight questions still block when insight is insufficient" do
       let lowInsight = initialTestState { insight = 1 }
       let talk = selectOption testGameData 4 lowInsight
@@ -575,6 +611,16 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       let secondUnlockedCount = Array.length (Array.filter (\label -> label == "secret clue A" || label == "secret clue B") secondLabels)
       secondUnlockedCount `shouldEqual` 2
       ("investigate (1 IP)" `elem` secondLabels) `shouldEqual` false
+
+    it "removes a one-time discovery location option after the lead is found with fixture data" do
+      let oneTimeGameData = testGameData { locationOptions = oneTimeLocationOptionsForTest }
+      let startLabels = map _.label (currentOptions oneTimeGameData initialTestState)
+      startLabels `shouldEqual` [ "rest", "to B", "trace the complaint map", "view notebook" ]
+
+      let discovered = selectOption oneTimeGameData 3 initialTestState
+      discovered.reply `shouldEqual` "💬 Map traced.\nNew lead discovered: Support clue from scene."
+      let discoveredLabels = map _.label (currentOptions oneTimeGameData discovered.state)
+      discoveredLabels `shouldEqual` [ "rest", "to B", "view notebook" ]
 
     it "keeps dialogue nodes isolated by node key using fixture dialogue data" do
       let smellNode = initialTestState { activeDialogue = Just tipsterDialogueId, activeDialogueNode = Just "smell-node" }
