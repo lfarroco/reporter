@@ -170,14 +170,11 @@ leads =
   ]
 
 dockWorkerMarinaOptions :: GameState -> Array PlayerOption
-dockWorkerMarinaOptions state =
+dockWorkerMarinaOptions _ =
   [ option "ask about last night" (SpeakAndDiscoverLeadAction "After dark I heard chains drag and a truck leave with its lights off. That's not normal unloading." lateNightCrateMovementLeadId)
   , option "ask about the crates" (SpeakAndDiscoverLeadAction "The crates showed up with no shipping marks. Everyone was told not to ask who signed for them." unmarkedCratesLeadId)
+  , option "push for the truck route (2 IP)" (SpendIPAndSpeakAction 2 "Fine, fine. The truck took the coast road — not the highway. That's all I'll say.")
   ]
-    <> optionsWhen
-        (state.insight >= 2)
-        [ option "push for the truck route (2 IP)" (SpendIPAndSpeakAction 2 "Fine, fine. The truck took the coast road — not the highway. That's all I'll say.")
-        ]
     <> backAndLeave "All right. What angle are you chasing next?"
 
 dockWorkerMayorOptions :: GameState -> Array PlayerOption
