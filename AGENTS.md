@@ -83,6 +83,9 @@ When implementing a feature:
 The tests use fixture GameData in test/Main.purs rather than production content.
 That is intentional and should be preserved.
 
+Hard rule: tests in `test/Main.purs` must not import `Game.Data` or any production story/location/dialogue modules.
+Only test through `Game.API` with mocked `GameData` fixtures.
+
 Primary rule: test systems, not data.
 Use fake fixture data to verify state transitions and option/action outcomes, not to lock tests to production story text.
 
@@ -96,6 +99,9 @@ When adding new state fields to GameState, ensure tests still compile by constru
 
 If production content changes, prefer updating fixtures only when behavior coverage requires it.
 Do not rewrite system tests to mirror production dialogue trees.
+
+If a mechanic is currently only expressible through production content wiring, extract that mechanic into a reusable pure function/system seam first, then test it with fixture data.
+Do not add production-data-coupled assertions as a shortcut.
 
 ## Maintaining This Guide
 

@@ -9,10 +9,6 @@ import Data.String (Pattern(..))
 import Data.String as String
 import Effect (Effect)
 import Effect.Aff (launchAff_)
-import Game.Data as ProductionData
-import Game.Data.Leads (gnomePhotoLeadId, lateNightCrateMovementLeadId, missingGnomesLeadId, smellComplaintsLeadId, sewerVentOpenLeadId)
-import Game.Data.Ids (dockWorkerDialogueId, dinerId, mabelDialogueId, marinaWarehouseId, mayorOfficeId, parkId, playerOfficeId, timmyDialogueId, townSquareId)
-import Game.Data.Stories (allHypotheses, compositeDialogueOptions, compositeFindLead, compositeLocationOptions, compositeLocationSecrets)
 import Game.API
   ( DialogueId(..)
   , Lead
@@ -33,7 +29,6 @@ import Game.API
   , TimeOfDay(..)
   , createInitialState
   , currentOptions
-  , describeLocation
   , optionsText
   , selectOption
   )
@@ -50,6 +45,9 @@ betaId = LocationId "beta"
 
 witnessDialogueId :: DialogueId
 witnessDialogueId = DialogueId "witness"
+
+tipsterDialogueId :: DialogueId
+tipsterDialogueId = DialogueId "tipster"
 
 mainHypothesisId :: HypothesisId
 mainHypothesisId = HypothesisId "main-theory"
@@ -154,6 +152,12 @@ findLeadForTest leadId
 hasItem :: ItemId -> GameState -> Boolean
 hasItem itemId state = itemId `elem` state.inventory
 
+trustAtLeast :: DialogueId -> Number -> GameState -> Boolean
+trustAtLeast dialogueId required state =
+  case Array.find (\entry -> entry.dialogueId == dialogueId) state.npcTrust of
+    Just entry -> entry.trust >= required
+    Nothing -> false
+
 locationOptionsForTest :: GameState -> Array PlayerOption
 locationOptionsForTest state
   | state.location.id == alphaId =
@@ -191,6 +195,46 @@ dialogueOptionsForTest state dialogueId
           , { label: "press harder", action: SpendPatienceAndSpeakAction witnessDialogueId 20 "They reluctantly share more." }
           , { label: "leave", action: EndDialogueAction }
           ]
+  | dialogueId == tipsterDialogueId =
+      case state.activeDialogueNode of
+        Just "smell-node" ->
+          [ { label: "ask about odd smells", action: SpeakAction "Smell notes." }
+          , { label: "back", action: ClearDialogueNodeAction "Back to rumors." }
+          , { label: "leave", action: EndDialogueAction }
+          ]
+
+        Just "gnome-node" ->
+          [ { label: "ask about missing statues", action: SpeakAction "Gnome notes." }
+          , { label: "back", action: ClearDialogueNodeAction "Back to rumors." }
+          , { label: "leave", action: EndDialogueAction }
+          ]
+
+        Just "tips" ->
+          [ { label: "ask about the square", action: SpeakAction "Square tip." }
+          ]
+            <> if supportLeadId `elem` state.discoveredLeads then
+                [ { label: "ask about the warehouse", action: SpeakAction "Warehouse tip." } ]
+               else
+                []
+            <> if refuteLeadId `elem` state.discoveredLeads then
+                [ { label: "ask about dock schedules", action: SpeakAction "Dock tip." } ]
+               else
+                []
+            <> [ { label: "back", action: ClearDialogueNodeAction "Back to main." }
+               , { label: "leave", action: EndDialogueAction }
+               ]
+
+        _ ->
+          [ { label: "ask for tips", action: SetDialogueNodeAction "tips" "Let's compare notes." }
+          ]
+            <> if trustAtLeast tipsterDialogueId 0.7 state || supportLeadId `elem` state.discoveredLeads then
+                [ { label: "ask about side story", action: SpeakAction "Side-story unlocked." } ]
+               else
+                []
+            <> [ { label: "follow smell lead", action: SetDialogueNodeAction "smell-node" "Let's talk smells." }
+               , { label: "follow gnome lead", action: SetDialogueNodeAction "gnome-node" "Let's talk statues." }
+               , { label: "leave", action: EndDialogueAction }
+               ]
   | otherwise = []
 
 testGameData :: GameData
@@ -216,12 +260,6 @@ initialTestState =
 
 labels :: GameState -> Array String
 labels state = map _.label (currentOptions testGameData state)
-
-setProductionLocation :: LocationId -> GameState -> GameState
-setProductionLocation locationId state =
-  case ProductionData.gameData.findLocation locationId of
-    Just location -> state { location = location }
-    Nothing -> state
 
 main :: Effect Unit
 main = launchAff_ $ runSpec [ consoleReporter ] do
@@ -513,27 +551,6 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       let slept = selectOption testGameData 1 depleted
       slept.state.npcPatience `shouldEqual` []
 
-    it "composes base and story location options in production data" do
-      let parkState = setProductionLocation parkId ProductionData.initialState
-      let productionLabels = map _.label (compositeLocationOptions parkState)
-      let parkSecrets = map _.option.label (compositeLocationSecrets parkState)
-      let townSquareSecrets = map _.option.label (compositeLocationSecrets (setProductionLocation townSquareId ProductionData.initialState))
-      let dinerSecrets = map _.option.label (compositeLocationSecrets (setProductionLocation dinerId ProductionData.initialState))
-      let mayorOfficeSecrets = map _.option.label (compositeLocationSecrets (setProductionLocation mayorOfficeId ProductionData.initialState))
-      let marinaWarehouseSecrets = map _.option.label (compositeLocationSecrets (setProductionLocation marinaWarehouseId ProductionData.initialState))
-      let playerOfficeSecrets = map _.option.label (compositeLocationSecrets (setProductionLocation playerOfficeId ProductionData.initialState))
-
-      ("↩️ head back" `elem` productionLabels) `shouldEqual` true
-      ("👥 people" `elem` productionLabels) `shouldEqual` true
-      ("inspect the old sewer vent" `elem` parkSecrets) `shouldEqual` true
-      ("look at the wheelbarrow tracks" `elem` parkSecrets) `shouldEqual` true
-      ("photograph the empty gnome pedestals" `elem` parkSecrets) `shouldEqual` true
-      ("track odor reports around the square" `elem` townSquareSecrets) `shouldEqual` true
-      ("inspect the diner back drain" `elem` dinerSecrets) `shouldEqual` true
-      ("scan the mayor's visitor ledger" `elem` mayorOfficeSecrets) `shouldEqual` true
-      ("check crate markings up close" `elem` marinaWarehouseSecrets) `shouldEqual` true
-      ("sort old tip envelopes" `elem` playerOfficeSecrets) `shouldEqual` true
-
     it "investigate reveals one random secret at a time and then disappears" do
       let secretA = { key: "alpha|secret clue A", option: { label: "secret clue A", action: SpeakAction "Found clue A." } }
       let secretB = { key: "alpha|secret clue B", option: { label: "secret clue B", action: SpeakAction "Found clue B." } }
@@ -559,94 +576,54 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       secondUnlockedCount `shouldEqual` 2
       ("investigate (1 IP)" `elem` secondLabels) `shouldEqual` false
 
-    it "keeps shared dialogue nodes isolated by story node key" do
-      let smellState = ProductionData.initialState { activeDialogue = Just mabelDialogueId, activeDialogueNode = Just "mabel-smell" }
-      let smellLabels = map _.label (compositeDialogueOptions smellState mabelDialogueId)
-      smellLabels `shouldEqual`
-        [ "ask about the smell"
-        , "ask who she thinks is responsible"
-        , "back to broader questions"
-        , "leave conversation"
-        ]
+    it "keeps dialogue nodes isolated by node key using fixture dialogue data" do
+      let smellNode = initialTestState { activeDialogue = Just tipsterDialogueId, activeDialogueNode = Just "smell-node" }
+      let smellLabels = labels smellNode
+      ("ask about odd smells" `elem` smellLabels) `shouldEqual` true
+      ("ask about missing statues" `elem` smellLabels) `shouldEqual` false
 
-      let gnomeState =
-            ProductionData.initialState
-              { activeDialogue = Just mabelDialogueId
-              , activeDialogueNode = Just "mabel-gnomes"
-              , npcTrust = [ { dialogueId: mabelDialogueId, trust: 0.7 } ]
+      let gnomeNode = initialTestState { activeDialogue = Just tipsterDialogueId, activeDialogueNode = Just "gnome-node" }
+      let gnomeLabels = labels gnomeNode
+      ("ask about odd smells" `elem` gnomeLabels) `shouldEqual` false
+      ("ask about missing statues" `elem` gnomeLabels) `shouldEqual` true
+
+    it "gates root dialogue options by trust or started-lead state with fixture data" do
+      let before = initialTestState { activeDialogue = Just tipsterDialogueId }
+      let beforeLabels = labels before
+      ("ask about side story" `elem` beforeLabels) `shouldEqual` false
+
+      let withTrust =
+            before
+              { npcTrust = [ { dialogueId: tipsterDialogueId, trust: 0.7 } ]
               }
-      let gnomeLabels = map _.label (compositeDialogueOptions gnomeState mabelDialogueId)
-      ("ask about the smell" `elem` gnomeLabels) `shouldEqual` false
-      ("ask about the missing gnomes" `elem` gnomeLabels) `shouldEqual` true
+      let trustLabels = labels withTrust
+      ("ask about side story" `elem` trustLabels) `shouldEqual` true
 
-    it "gates Timmy root options by started storylines" do
-      let timmyRootBeforeStart =
-            ProductionData.initialState
-              { activeDialogue = Just timmyDialogueId
-              , activeDialogueNode = Nothing
+      let withLead =
+            before
+              { discoveredLeads = [ supportLeadId ]
               }
-      let rootLabelsBefore = map _.label (compositeDialogueOptions timmyRootBeforeStart timmyDialogueId)
-      ("ask about the gnome theft" `elem` rootLabelsBefore) `shouldEqual` false
+      let leadLabels = labels withLead
+      ("ask about side story" `elem` leadLabels) `shouldEqual` true
 
-      let timmyRootHighTrust =
-            timmyRootBeforeStart
-              { npcTrust = [ { dialogueId: timmyDialogueId, trust: 0.7 } ]
+    it "shows baseline tip-branch dialogue options with fixture data" do
+      let tipsBase =
+            initialTestState
+              { activeDialogue = Just tipsterDialogueId
+              , activeDialogueNode = Just "tips"
               }
-      let rootLabelsHighTrust = map _.label (compositeDialogueOptions timmyRootHighTrust timmyDialogueId)
-      ("ask about the gnome theft" `elem` rootLabelsHighTrust) `shouldEqual` true
+      let baseLabels = labels tipsBase
+      ("ask about the square" `elem` baseLabels) `shouldEqual` true
+      ("ask about the warehouse" `elem` baseLabels) `shouldEqual` false
+      ("ask about dock schedules" `elem` baseLabels) `shouldEqual` false
 
-      let timmyRootAfterStart =
-            timmyRootBeforeStart
-              { discoveredLeads = [ missingGnomesLeadId ]
+    it "unlocks warehouse tip option after lead discovery in fixture data" do
+      let tipsBase =
+            initialTestState
+              { activeDialogue = Just tipsterDialogueId
+              , activeDialogueNode = Just "tips"
               }
-      let rootLabelsAfter = map _.label (compositeDialogueOptions timmyRootAfterStart timmyDialogueId)
-      ("ask about the gnome theft" `elem` rootLabelsAfter) `shouldEqual` true
-
-    it "gates Timmy tip options by storyline progress" do
-      let timmyTipsBeforeStart =
-            ProductionData.initialState
-              { activeDialogue = Just timmyDialogueId
-              , activeDialogueNode = Just "timmy-tips"
-              }
-      let tipsLabelsBefore = map _.label (compositeDialogueOptions timmyTipsBeforeStart timmyDialogueId)
-      ("ask about the smell" `elem` tipsLabelsBefore) `shouldEqual` true
-      ("ask about the diner health inspection" `elem` tipsLabelsBefore) `shouldEqual` false
-      ("ask about the marina" `elem` tipsLabelsBefore) `shouldEqual` false
-
-      let timmyTipsAfterSmellStart =
-            timmyTipsBeforeStart
-              { discoveredLeads = [ smellComplaintsLeadId ]
-              , npcTrust = [ { dialogueId: timmyDialogueId, trust: 0.7 } ]
-              }
-      let tipsLabelsAfterSmell = map _.label (compositeDialogueOptions timmyTipsAfterSmellStart timmyDialogueId)
-      ("ask about the smell" `elem` tipsLabelsAfterSmell) `shouldEqual` true
-      ("ask about the diner health inspection" `elem` tipsLabelsAfterSmell) `shouldEqual` true
-      ("ask about the marina" `elem` tipsLabelsAfterSmell) `shouldEqual` false
-
-      let timmyTipsAfterMarinaStart =
-            timmyTipsAfterSmellStart
-              { metDialogues = [ dockWorkerDialogueId ]
-              }
-      let tipsLabelsAfterMarina = map _.label (compositeDialogueOptions timmyTipsAfterMarinaStart timmyDialogueId)
-      ("ask about the marina" `elem` tipsLabelsAfterMarina) `shouldEqual` true
-
-    it "aggregates hypotheses and leads across all story modules" do
-      Array.length allHypotheses `shouldEqual` 6
-      (compositeFindLead lateNightCrateMovementLeadId <#> _.source) `shouldEqual` Just "Dock Worker"
-      (compositeFindLead sewerVentOpenLeadId <#> _.source) `shouldEqual` Just "Memorial Park"
-      (compositeFindLead gnomePhotoLeadId <#> _.description) `shouldEqual` Just "A photo of the empty gnome pedestals shows fresh scrape marks and a single tiny hat left behind."
-
-    it "updates mystery smell root dialogue labels after the story is resolved" do
-      let resolved = ProductionData.initialState { resolvedStories = [ "Mystery Smell" ] }
-      let mabelDialogueState = resolved { activeDialogue = Just mabelDialogueId }
-      let optionLabels = map _.label (currentOptions ProductionData.gameData mabelDialogueState)
-
-      ("ask if the square smells better" `elem` optionLabels) `shouldEqual` true
-
-    it "uses resolved smell location descriptions after the story is resolved" do
-      let resolved = ProductionData.initialState { resolvedStories = [ "Mystery Smell" ] }
-      let atSquare = setProductionLocation (LocationId "town-square") resolved
-      let atPark = setProductionLocation parkId resolved
-
-      String.contains (Pattern "air smells cleaner") (describeLocation ProductionData.gameData atSquare) `shouldEqual` true
-      String.contains (Pattern "air is finally fresh") (describeLocation ProductionData.gameData atPark) `shouldEqual` true
+      let withLead = tipsBase { discoveredLeads = [ supportLeadId ] }
+      let leadLabels = labels withLead
+      ("ask about the warehouse" `elem` leadLabels) `shouldEqual` true
+      ("ask about dock schedules" `elem` leadLabels) `shouldEqual` false

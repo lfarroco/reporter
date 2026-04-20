@@ -15,7 +15,7 @@ Implemented scenario:
 
 - `src/Game/API.purs`: state machine + command parser + text-mode handler
 - `src/Main.purs`: small text-mode demo run
-- `test/Main.purs`: simple scenario test
+- `test/Main.purs`: system-level API tests using fixture `GameData`
 - `spago.yaml`: PureScript package/workspace config
 
 ## Run
@@ -31,6 +31,13 @@ Implemented scenario:
 	- `name`
 	- `connectsTo`
 - Movement commands are validated via location connections.
+
+## Testing policy
+
+- Test behavior through `Game.API` with fixture/mocked `GameData` only.
+- Do not import `Game.Data` or production story modules in tests.
+- Test systems, not content text: verify transitions, options, and state changes.
+- If a specific mechanic is hard to test without production wiring, extract it into a reusable pure seam first, then test that seam with fixtures.
 
 ## Next steps
 
