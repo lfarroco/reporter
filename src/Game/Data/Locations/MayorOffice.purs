@@ -14,6 +14,6 @@ mayorOfficeLocation =
 
 mayorOfficeBaseOptions :: GameState -> Array PlayerOption
 mayorOfficeBaseOptions _ =
-  [ { label: "walk back to Town Square", action: MoveToAction townSquareId }
+  [ { label: "↩️ walk back to Town Square", action: MoveToAction townSquareId }
   , { label: "people", action: OpenLocationPeopleAction }
   ]

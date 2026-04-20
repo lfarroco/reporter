@@ -21,10 +21,10 @@ hasItem itemId state = itemId `elem` state.inventory
 
 marinaBaseOptions :: GameState -> Array PlayerOption
 marinaBaseOptions state =
-  [ { label: "walk back to Town Square", action: MoveToAction townSquareId }
+  [ { label: "↩️ walk back to Town Square", action: MoveToAction townSquareId }
   , { label: "people", action: OpenLocationPeopleAction }
   ]
     <> (if hasItem rustyKeyItemId state then
-        [ { label: "unlock Marina Warehouse", action: MoveToAction marinaWarehouseId } ]
+        [ { label: "🗝️ unlock Marina Warehouse", action: MoveToAction marinaWarehouseId } ]
       else
         [ { label: "inspect the locked warehouse gate", action: SpeakAction "The warehouse gate is locked tight. A rusty key would get you inside." } ])

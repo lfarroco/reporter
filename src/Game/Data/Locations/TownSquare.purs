@@ -21,14 +21,14 @@ hasItem itemId state = itemId `elem` state.inventory
 
 townSquareBaseOptions :: GameState -> Array PlayerOption
 townSquareBaseOptions state =
-  [ { label: "return to Player Office", action: MoveToAction playerOfficeId }
-  , { label: "walk to Marina", action: MoveToAction marinaId }
-  , { label: "visit Sal's Diner", action: MoveToAction dinerId }
-  , { label: "walk to Memorial Park", action: MoveToAction parkId }
+  [ { label: "🏢 return to Player Office", action: MoveToAction playerOfficeId }
+  , { label: "⚓ walk to Marina", action: MoveToAction marinaId }
+  , { label: "🍽️ visit Sal's Diner", action: MoveToAction dinerId }
+  , { label: "🌳 walk to Memorial Park", action: MoveToAction parkId }
   , { label: "read notice board", action: ReadNoticeBoardAction }
   , { label: "people", action: OpenLocationPeopleAction }
   ]
     <> (if hasItem pressPassItemId state then
-        [ { label: "visit Mayor Office", action: MoveToAction mayorOfficeId } ]
+        [ { label: "🏛️ visit Mayor Office", action: MoveToAction mayorOfficeId } ]
       else
         [])

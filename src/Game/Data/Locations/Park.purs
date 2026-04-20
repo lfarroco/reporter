@@ -14,6 +14,6 @@ parkLocation =
 
 parkBaseOptions :: GameState -> Array PlayerOption
 parkBaseOptions _ =
-  [ { label: "head back", action: MoveToAction townSquareId }
+  [ { label: "↩️ head back", action: MoveToAction townSquareId }
   , { label: "people", action: OpenLocationPeopleAction }
   ]

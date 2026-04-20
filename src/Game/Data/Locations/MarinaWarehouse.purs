@@ -14,5 +14,5 @@ marinaWarehouseLocation =
 
 marinaWarehouseBaseOptions :: GameState -> Array PlayerOption
 marinaWarehouseBaseOptions _ =
-  [ { label: "step back onto the marina docks", action: MoveToAction marinaId }
+  [ { label: "↩️ step back onto the marina docks", action: MoveToAction marinaId }
   ]

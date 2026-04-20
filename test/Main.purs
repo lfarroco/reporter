@@ -523,7 +523,7 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       let marinaWarehouseSecrets = map _.option.label (compositeLocationSecrets (setProductionLocation marinaWarehouseId ProductionData.initialState))
       let playerOfficeSecrets = map _.option.label (compositeLocationSecrets (setProductionLocation playerOfficeId ProductionData.initialState))
 
-      ("head back" `elem` productionLabels) `shouldEqual` true
+      ("↩️ head back" `elem` productionLabels) `shouldEqual` true
       ("people" `elem` productionLabels) `shouldEqual` true
       ("inspect the old sewer vent" `elem` parkSecrets) `shouldEqual` true
       ("look at the wheelbarrow tracks" `elem` parkSecrets) `shouldEqual` true
