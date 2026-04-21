@@ -22,9 +22,21 @@ pad2 value =
 clockLabel :: GameState -> String
 clockLabel state = pad2 state.currentHour <> ":" <> pad2 state.currentMinute
 
+activeLeadLabel :: GameState -> String
+activeLeadLabel state =
+  case state.activeDailyLead of
+    Just _ -> "set"
+    Nothing -> "none"
+
 printState :: GameState -> Effect Unit
 printState state = do
-  log ("Status: " <> clockLabel state <> " | credibility " <> show state.credibility <> " | insight " <> show state.insight)
+  log
+    ( "Status: " <> clockLabel state
+        <> " | credibility " <> show state.credibility
+        <> " | insight " <> show state.insight
+        <> " | inbox " <> show (Array.length state.emailInbox)
+        <> " | active lead " <> activeLeadLabel state
+    )
   log (describeLocation gameData state)
   log ("Available options:\n" <> optionsText gameData state)
   log "0. quit"

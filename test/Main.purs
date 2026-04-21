@@ -10,7 +10,8 @@ import Data.String as String
 import Effect (Effect)
 import Effect.Aff (launchAff_)
 import Game.API
-  ( DialogueId(..)
+  ( DailyLeadId(..)
+  , DialogueId(..)
   , Lead
   , LeadId(..)
   , LeadType(..)
@@ -793,3 +794,61 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       sleptToNight.state.currentHour `shouldEqual` 22
       sleptToNight.state.currentMinute `shouldEqual` 0
       sleptToNight.state.coffeeBreaksToday `shouldEqual` 0
+
+    it "blocks publish when active daily assignment requirements are unmet" do
+      let dailyLeadId = DailyLeadId "test-assignment"
+      let assignmentState =
+            initialTestState
+              { emailInbox =
+                  [ { id: dailyLeadId
+                    , title: "Test assignment"
+                    , storyName: "Test Story"
+                    , deadlineHour: 18
+                    , deadlineMinute: 0
+                    , minimumDimensions: 3
+                    , minimumInformationScore: 90.0
+                    , bonusObjective: Nothing
+                    }
+                  ]
+              , activeDailyLead = Just dailyLeadId
+              }
+
+      let discovered = selectOption testGameData 6 assignmentState
+      let builder = selectOption testGameData 7 discovered.state
+      let openStory = selectOption testGameData 1 builder.state
+      let selected = selectOption testGameData 1 openStory.state
+      let blocked = selectOption testGameData 2 selected.state
+
+      String.contains (Pattern "publication blocked") blocked.reply `shouldEqual` true
+
+    it "boost action spends insight and increases lead boost for selected leads" do
+      let dailyLeadId = DailyLeadId "test-assignment"
+      let boostState =
+            initialTestState
+              { emailInbox =
+                  [ { id: dailyLeadId
+                    , title: "Test assignment"
+                    , storyName: "Test Story"
+                    , deadlineHour: 18
+                    , deadlineMinute: 0
+                    , minimumDimensions: 2
+                    , minimumInformationScore: 50.0
+                    , bonusObjective: Nothing
+                    }
+                  ]
+              , activeDailyLead = Just dailyLeadId
+              }
+
+      let discovered = selectOption testGameData 6 boostState
+      let builder = selectOption testGameData 7 discovered.state
+      let openStory = selectOption testGameData 1 builder.state
+      let selected = selectOption testGameData 1 openStory.state
+      let boosted = selectOption testGameData 4 selected.state
+
+      boosted.state.insight `shouldEqual` 3
+      (Array.index boosted.state.leadBoosts 0 <#> _.boost) `shouldEqual` Just 5.0
+
+    it "applies daily no-publication survival penalty on sleep" do
+      let lowCredibilityState = initialTestState
+      let slept = selectOption testGameData 1 lowCredibilityState
+      slept.state.credibility `shouldEqual` 0.7000000000000001

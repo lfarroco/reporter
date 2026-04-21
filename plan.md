@@ -570,7 +570,7 @@ This phase adds a newsroom-style day loop where the player runs a small local ne
 - `CoffeeBreakAction` restores insight by a bounded amount and advances time.
 - Add guardrails (for example cooldown or diminishing returns) so coffee is useful but not abusable.
 
-**11.4 Add Story of the Day inbox model** `[pending]`
+**11.4 Add Story of the Day inbox model** `[completed for baseline office inbox flow]`
 - Add a `DailyLead` type with at least:
   - id/name
   - deadline
@@ -582,7 +582,7 @@ This phase adds a newsroom-style day loop where the player runs a small local ne
 - Add an option to check newspaper email from office (and optionally by phone later).
 - Expose active lead and inbox status in the main status line and/or notebook.
 
-**11.5 Add information score and publish gate** `[pending]`
+**11.5 Add information score and publish gate** `[completed]`
 - Add `informationScore :: Array Lead -> Number` in `Game.API` (0-100 scale).
 - Gate publish for daily-lead stories unless minimum requirements are met:
   - minimum unique story dimensions (for example at least 3 of 5W)
@@ -590,13 +590,13 @@ This phase adds a newsroom-style day loop where the player runs a small local ne
 - Return deterministic guidance text when publish is blocked (what is missing and by how much).
 - Add a daily survival rule: at least one published story per day, with deterministic penalty when missed.
 
-**11.6 Add lead-strengthening action via insight spend** `[pending]`
+**11.6 Add lead-strengthening action via insight spend** `[completed]`
 - Add a lead-quality overlay state (for example `leadBoosts :: Array { leadId :: LeadId, boost :: Number }`).
 - Add `BoostLeadAction LeadId Int` that spends insight to increase a lead's contribution to information score.
 - Apply diminishing returns and a per-lead cap.
 - Ensure boosts are transparent in story builder UI labels (for example `(+10 info)`).
 
-**11.7 Daily lead resolution and newspaper survival consequences** `[pending]`
+**11.7 Daily lead resolution and newspaper survival consequences** `[completed for sleep-cycle outcomes]`
 - Evaluate daily lead outcome at deadline and at sleep:
   - completed on time
   - completed late
@@ -605,7 +605,7 @@ This phase adds a newsroom-style day loop where the player runs a small local ne
 - Apply deterministic consequence when no story is published that day (for example credibility and newspaper health reduction).
 - Post daily lead outcomes to notice board/end-of-day report for narrative continuity.
 
-**11.8 Tests for time economy and assignment flow** `[pending]`
+**11.8 Tests for time economy and assignment flow** `[completed]`
 - Add fixture-driven tests in `test/Main.purs` for:
   - action time costs and rollover behavior
   - wait/coffee effects
@@ -620,11 +620,11 @@ This phase adds a newsroom-style day loop where the player runs a small local ne
 - [x] Add clock fields and deterministic time-advance helper in `Game.API`
 - [x] Apply time costs to movement, dialogue, investigation, and publish actions
 - [x] Add `WaitAction` and `CoffeeBreakAction` with balanced effects
-- [ ] Add `DailyLead` model, inbox state, and day-start email seeding
-- [ ] Add office email-check option and active lead selection flow
-- [ ] Add information score calculation and daily lead publish gate
-- [ ] Add `BoostLeadAction` insight-to-information mechanic with caps
-- [ ] Add daily lead result handling plus no-publication survival penalty
-- [ ] Expose inbox/active-lead/time status in CLI output
-- [ ] Add focused tests in `test/Main.purs`
-- [ ] Run `npm test --silent`
+- [x] Add `DailyLead` model, inbox state, and day-start email seeding
+- [x] Add office email-check option and active lead selection flow
+- [x] Add information score calculation and daily lead publish gate
+- [x] Add `BoostLeadAction` insight-to-information mechanic with caps
+- [x] Add daily lead result handling plus no-publication survival penalty
+- [x] Expose inbox/active-lead/time status in CLI output
+- [x] Add focused tests in `test/Main.purs`
+- [x] Run `npm test --silent`
