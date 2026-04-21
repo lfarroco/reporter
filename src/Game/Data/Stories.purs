@@ -4,7 +4,7 @@ import Prelude
 
 import Data.Array as Array
 import Data.Maybe (Maybe(..))
-import Game.API (DialogueId, Lead, LeadId, GameState, Hypothesis, LocationId(..), LocationSecret, PlayerOption)
+import Game.API (DialogueId, Lead, LeadId, GameState, Hypothesis, LocationId(..), LocationSecret, PlayerOption, TimeOfDay(..))
 import Game.Data.Characters (baseDialogueOptions)
 import Game.Data.Locations (baseLocationOptions)
 import Game.Data.Stories.GnomeTheft as GnomeTheft
@@ -37,6 +37,10 @@ storyDialogueContributions = Array.concatMap _.dialogueContributions allStories
 storyLocationContributions :: Array LocationContribution
 storyLocationContributions =
   Array.concatMap _.locationContributions allStories
+
+storyLocationDescriptionContributions :: Array (GameState -> Maybe String)
+storyLocationDescriptionContributions =
+  Array.concatMap (_.locationDescriptionContributions >>> map _.describe) allStories
 
 matchingDialogueContributions :: GameState -> DialogueId -> Array DialogueContribution
 matchingDialogueContributions state dialogueId =
@@ -72,6 +76,18 @@ compositeDialogueOptions state dialogueId =
 compositeLocationOptions :: GameState -> Array PlayerOption
 compositeLocationOptions state =
   baseLocationOptions state
+
+baseLocationDescription :: GameState -> String
+baseLocationDescription { location, timeOfDay } =
+  case timeOfDay of
+    Day -> location.dayDescription
+    Night -> location.nightDescription
+
+compositeLocationDescription :: GameState -> String
+compositeLocationDescription state =
+  case Array.findMap (\describe -> describe state) storyLocationDescriptionContributions of
+    Just description -> description
+    Nothing -> baseLocationDescription state
 
 compositeLocationSecrets :: GameState -> Array LocationSecret
 compositeLocationSecrets state =

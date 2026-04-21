@@ -31,6 +31,10 @@ type LocationContribution =
   , options :: GameState -> Array PlayerOption
   }
 
+type LocationDescriptionContribution =
+  { describe :: GameState -> Maybe String
+  }
+
 type RootDialogueContribution =
   { dialogueId :: DialogueId
   , options :: GameState -> Array PlayerOption
@@ -43,5 +47,6 @@ type StoryContribution =
   , dialogueContributions :: Array DialogueContribution
   , rootDialogueContributions :: Array RootDialogueContribution
   , locationContributions :: Array LocationContribution
+  , locationDescriptionContributions :: Array LocationDescriptionContribution
   , noticeboardLeads :: Array String
   }

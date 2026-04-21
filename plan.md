@@ -524,13 +524,13 @@ Audit date: 2026-04-21
 
 #### Phase 10 — Architecture Boundary Hardening
 
-**10.1 Move resolved-location prose out of Game.API** `[pending]`
+**10.1 Move resolved-location prose out of Game.API** `[completed]`
 - Remove story-name constants and story-specific `LocationId` branching from `Game.API.locationDescription`.
 - Add a data-provided location description seam to `GameData`, for example:
   - `describeLocationFlavor :: GameState -> Location -> String`
 - Keep `Game.API.describeLocation` responsible only for generic framing (time/location header, dialogue/notebook mode).
 
-**10.2 Add story-level world-flavor composition in Game.Data** `[pending]`
+**10.2 Add story-level world-flavor composition in Game.Data** `[completed]`
 - Implement composition of resolved-story location prose in `src/Game/Data/Stories.purs` (or a dedicated data-side description module), alongside existing dialogue/location option composition.
 - Ensure closure text for Marina Smuggling, Mystery Smell, and Gnome Theft is authored in story/data modules, not API.
 
@@ -538,6 +538,6 @@ Audit date: 2026-04-21
 - Continue to avoid gameplay or story branching in `Main.purs`.
 - Optional cleanup: extract repetitive CLI print labels to helper functions without moving any game rules into CLI.
 
-**10.4 Add regression tests for architecture seam** `[pending]`
+**10.4 Add regression tests for architecture seam** `[completed]`
 - Add tests in `test/Main.purs` using fixture `GameData` that verify `describeLocation` output changes via injected data behavior rather than hardcoded API story branches.
 - Ensure tests still do not import production `Game.Data` modules.

@@ -4,7 +4,7 @@ import Prelude
 
 import Data.Foldable (elem)
 import Data.Maybe (Maybe(..))
-import Game.API (Lead, LeadId(..), LeadType(..), GameState, Hypothesis, HypothesisId(..), OptionAction(..), PlayerOption, StoryDimension(..), Support(..), leadGate, trustGate)
+import Game.API (Lead, LeadId(..), LeadType(..), GameState, Hypothesis, HypothesisId(..), LocationId(..), OptionAction(..), PlayerOption, StoryDimension(..), Support(..), TimeOfDay(..), leadGate, trustGate)
 import Game.Data.Ids (mabelDialogueId, parkId, playerOfficeId, timmyDialogueId)
 import Game.Data.Items (cameraItemId)
 import Game.Data.Stories.Options (backAndLeave, eitherOption, option, optionsWhen)
@@ -177,6 +177,17 @@ timmyRootOptions state =
   else
     []
 
+gnomeTheftLocationDescription :: GameState -> Maybe String
+gnomeTheftLocationDescription state@{ location, timeOfDay }
+  | not (gnomeTheftResolved state) = Nothing
+  | otherwise =
+      case location.id, timeOfDay, "Mystery Smell" `elem` state.resolvedStories of
+        LocationId "park", Day, true -> Just "A modest park with a gazebo, two benches, and a neatly restored row of garden gnomes. Their pedestals now have fresh bolts and hand-painted nameplates. The air is finally clean, and the park feels like itself again."
+        LocationId "park", Night, true -> Just "The park is quiet under the streetlight. The recovered gnomes stand watch from their pedestals, and the sewer vent no longer floods the path with odor."
+        LocationId "park", Day, false -> Just "A modest park with a gazebo, two benches, and a restored row of garden gnomes. Their return has become local legend, even if a faint odor still drifts in from Town Square."
+        LocationId "park", Night, false -> Just "The park is still and dark, but the gnomes are back in place. The sewer vent nearby still gurgles now and then, carrying a stubborn trace of odor."
+        _, _, _ -> Nothing
+
 storyContribution :: StoryContribution
 storyContribution =
   { name: "Gnome Theft"
@@ -193,6 +204,9 @@ storyContribution =
   , locationContributions:
       [ { locationId: parkId, options: parkLocationOptions }
       , { locationId: playerOfficeId, options: playerOfficeLocationOptions }
+      ]
+    , locationDescriptionContributions:
+      [ { describe: gnomeTheftLocationDescription }
       ]
   , noticeboardLeads:
       [ "Lead: Garden gnomes reported missing from Memorial Park." ]

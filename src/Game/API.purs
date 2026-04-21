@@ -154,6 +154,7 @@ type GameData =
   , hypotheses :: Array Hypothesis
   , stories :: Array StoryInfo
   , itemName :: ItemId -> String
+  , describeLocationFlavor :: GameState -> String
   , locationOptions :: GameState -> Array PlayerOption
   , locationSecrets :: GameState -> Array LocationSecret
   , dialogueOptions :: GameState -> DialogueId -> Array PlayerOption
@@ -268,72 +269,6 @@ describeTimeOfDay timeOfDay =
     Day -> "Day"
     Night -> "Night"
 
-mysterySmellStoryName :: String
-mysterySmellStoryName = "Mystery Smell"
-
-marinaSmugglingStoryName :: String
-marinaSmugglingStoryName = "Marina Smuggling"
-
-gnomeTheftStoryName :: String
-gnomeTheftStoryName = "Gnome Theft"
-
-isMysterySmellResolved :: GameState -> Boolean
-isMysterySmellResolved state = elem mysterySmellStoryName state.resolvedStories
-
-isMarinaSmugglingResolved :: GameState -> Boolean
-isMarinaSmugglingResolved state = elem marinaSmugglingStoryName state.resolvedStories
-
-isGnomeTheftResolved :: GameState -> Boolean
-isGnomeTheftResolved state = elem gnomeTheftStoryName state.resolvedStories
-
-locationDescription :: GameState -> String
-locationDescription state@{ location, timeOfDay } =
-  case location.id, isMysterySmellResolved state, isMarinaSmugglingResolved state, isGnomeTheftResolved state of
-    LocationId "town-square", true, _, _ ->
-      case timeOfDay of
-        Day -> "The square is busy enough to hide a rumor in plain sight. The public notice board faces the crossroads between the marina, town hall, and your office. The air smells cleaner now that the source has been dealt with. Sal's Diner sits on the corner, and the path to Memorial Park winds off to the right."
-        Night -> "The square empties out after dark. The notice board creaks in the wind, and the streetlamp throws long shadows across the bench. For once, the night air is clear."
-
-    LocationId "park", true, _, true ->
-      case timeOfDay of
-        Day -> "A modest park with a gazebo, two benches, and a neatly restored row of garden gnomes. Their pedestals now have fresh bolts and hand-painted nameplates. The air is finally clean, and the park feels like itself again."
-        Night -> "The park is quiet under the streetlight. The recovered gnomes stand watch from their pedestals, and the sewer vent no longer floods the path with odor."
-
-    LocationId "park", true, _, false ->
-      case timeOfDay of
-        Day -> "A modest park with a gazebo, two benches, and a row of pedestals where garden gnomes once stood in cheerful formation. Three pedestals are conspicuously empty. The air is finally fresh instead of sour."
-        Night -> "The park is still and dark. The empty gnome pedestals cast eerie little shadows under the streetlight. The sewer vent is quiet now, and the worst of the odor is gone."
-
-    LocationId "park", false, _, true ->
-      case timeOfDay of
-        Day -> "A modest park with a gazebo, two benches, and a restored row of garden gnomes. Their return has become local legend, even if a faint odor still drifts in from Town Square."
-        Night -> "The park is still and dark, but the gnomes are back in place. The sewer vent nearby still gurgles now and then, carrying a stubborn trace of odor."
-
-    LocationId "diner", true, _, _ ->
-      case timeOfDay of
-        Day -> "The diner still smells like burnt coffee, but the greasy stench that used to leak into the square has eased. A handwritten sign reads 'VOTED BEST EGGS 1987.' The once-hidden health inspection certificate now hangs in plain sight."
-        Night -> "The diner is closed, but the neon 'OPEN' sign still flickers uncertainly. The heavy odor that used to cling to the doorway is mostly gone."
-
-    LocationId "marina", _, true, _ ->
-      case timeOfDay of
-        Day -> "The marina smells like salt and diesel, but now every crate movement runs through visible checkpoint logs. Workers move with less tension, and no one pretends after-hours traffic is routine anymore."
-        Night -> "The marina is quieter at night than it used to be. Floodlights cover the fence line, and tagged manifests hang from the gate office for every late shipment."
-
-    LocationId "marina-warehouse", _, true, _ ->
-      case timeOfDay of
-        Day -> "Inside the warehouse, crates now carry clear identifiers and inspection tags. The hurried signs of concealment are gone."
-        Night -> "The warehouse is dim but orderly. Long shadows stretch under the security lights, broken by bright audit tags on stacked crates."
-
-    LocationId "mayor-office", _, true, _ ->
-      case timeOfDay of
-        Day -> "Town Hall is still polished and formal, but new compliance memos and public disclosure notices are posted where everyone can see them."
-        Night -> "Town Hall is dark for the night. Through the window you can still make out the posted transparency notices on the lobby board."
-
-    _, _, _, _ ->
-      case timeOfDay of
-        Day -> location.dayDescription
-        Night -> location.nightDescription
-
 describeLocation :: GameData -> GameState -> String
 describeLocation gameData state@{ location, timeOfDay, activeDialogue, notebookOpen } =
   case activeDialogue, notebookOpen of
@@ -346,7 +281,7 @@ describeLocation gameData state@{ location, timeOfDay, activeDialogue, notebookO
     Nothing, false ->
       "Time: " <> describeTimeOfDay timeOfDay <> "\n"
         <> "Location: " <> location.name <> "\n"
-        <> locationDescription state
+        <> gameData.describeLocationFlavor state
 
 canMoveTo :: LocationId -> GameState -> Boolean
 canMoveTo destination { location } = elem destination location.connectsTo

@@ -29,6 +29,7 @@ import Game.API
   , TimeOfDay(..)
   , createInitialState
   , currentOptions
+  , describeLocation
   , optionsText
   , selectOption
   )
@@ -244,6 +245,9 @@ testGameData =
   , hypotheses: [ mainHypothesis ]
   , stories: [ { name: "Test Story", leadIds: [ supportLeadId, refuteLeadId, photoLeadId ] } ]
   , itemName: \itemId -> if itemId == rustyKeyItemId then "Rusty Key" else "Unknown"
+  , describeLocationFlavor: \state -> case state.timeOfDay of
+      Day -> state.location.dayDescription
+      Night -> state.location.nightDescription
   , locationOptions: locationOptionsForTest
   , locationSecrets: \_ -> []
   , locationPeopleOptions: \_ -> []
@@ -343,6 +347,20 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
 
       let evidence = selectOption testGameData 2 opened.state
       evidence.reply `shouldEqual` "Evidence\ninterview: Support clue from scene."
+
+    it "uses injected location flavor from GameData instead of hardcoded API story text" do
+      let customGameData =
+            testGameData
+              { describeLocationFlavor = \state ->
+                  if "Test Story" `elem` state.resolvedStories then
+                    "Alpha after resolution"
+                  else
+                    state.location.dayDescription
+              }
+      let resolvedState = initialTestState { resolvedStories = [ "Test Story" ] }
+
+      describeLocation customGameData resolvedState `shouldEqual`
+        "Time: Day\nLocation: Alpha\nAlpha after resolution"
 
     it "shows discovered stories only and opens notebook story details" do
       let notebookStoryData =

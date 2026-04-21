@@ -4,7 +4,7 @@ import Prelude
 
 import Data.Foldable (elem)
 import Data.Maybe (Maybe(..))
-import Game.API (Lead, LeadId(..), LeadType(..), GameState, Hypothesis, HypothesisId(..), OptionAction(..), PlayerOption, StoryDimension(..), Support(..), TimeOfDay(..), credibilityGate, trustGate)
+import Game.API (Lead, LeadId(..), LeadType(..), GameState, Hypothesis, HypothesisId(..), LocationId(..), OptionAction(..), PlayerOption, StoryDimension(..), Support(..), TimeOfDay(..), credibilityGate, trustGate)
 import Game.Data.Ids (dockWorkerDialogueId, marinaId, marinaWarehouseId, mayorDialogueId, mayorOfficeId)
 import Game.Data.Items (cameraItemId, rustyKeyItemId)
 import Game.Data.Stories.Options (backAndLeave, eitherOption, option, optionsWhen, repeatableIpQuestion)
@@ -262,6 +262,19 @@ marinaWarehouseLocationOptions state =
     [ option "check crate markings up close" (SpeakAndDiscoverLeadAction "Up close, several crate sides show sanded-off stencil marks where shipping identifiers should be." unmarkedCratesLeadId)
     ]
 
+marinaSmugglingLocationDescription :: GameState -> Maybe String
+marinaSmugglingLocationDescription state@{ location, timeOfDay }
+  | not (marinaSmugglingResolved state) = Nothing
+  | otherwise =
+      case location.id, timeOfDay of
+        LocationId "marina", Day -> Just "The marina smells like salt and diesel, but now every crate movement runs through visible checkpoint logs. Workers move with less tension, and no one pretends after-hours traffic is routine anymore."
+        LocationId "marina", Night -> Just "The marina is quieter at night than it used to be. Floodlights cover the fence line, and tagged manifests hang from the gate office for every late shipment."
+        LocationId "marina-warehouse", Day -> Just "Inside the warehouse, crates now carry clear identifiers and inspection tags. The hurried signs of concealment are gone."
+        LocationId "marina-warehouse", Night -> Just "The warehouse is dim but orderly. Long shadows stretch under the security lights, broken by bright audit tags on stacked crates."
+        LocationId "mayor-office", Day -> Just "Town Hall is still polished and formal, but new compliance memos and public disclosure notices are posted where everyone can see them."
+        LocationId "mayor-office", Night -> Just "Town Hall is dark for the night. Through the window you can still make out the posted transparency notices on the lobby board."
+        _, _ -> Nothing
+
 dockWorkerRootOptions :: GameState -> Array PlayerOption
 dockWorkerRootOptions state =
   [ eitherOption
@@ -305,6 +318,9 @@ storyContribution =
       [ { locationId: marinaId, options: marinaLocationOptions }
       , { locationId: mayorOfficeId, options: mayorOfficeLocationOptions }
       , { locationId: marinaWarehouseId, options: marinaWarehouseLocationOptions }
+      ]
+    , locationDescriptionContributions:
+      [ { describe: marinaSmugglingLocationDescription }
       ]
   , noticeboardLeads:
       [ "Lead: Noise complaint at the marina last night." ]
