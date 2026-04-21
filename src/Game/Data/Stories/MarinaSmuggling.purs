@@ -7,7 +7,7 @@ import Data.Maybe (Maybe(..))
 import Game.API (Lead, LeadId(..), LeadType(..), GameState, Hypothesis, HypothesisId(..), OptionAction(..), PlayerOption, StoryDimension(..), Support(..), TimeOfDay(..), credibilityGate, trustGate)
 import Game.Data.Ids (dockWorkerDialogueId, marinaId, marinaWarehouseId, mayorDialogueId, mayorOfficeId)
 import Game.Data.Items (cameraItemId, rustyKeyItemId)
-import Game.Data.Stories.Options (backAndLeave, option, optionsWhen, repeatableIpQuestion)
+import Game.Data.Stories.Options (backAndLeave, eitherOption, option, optionsWhen, repeatableIpQuestion)
 import Game.Data.Types (StoryContribution)
 
 marinaSmugglingHypothesisId :: HypothesisId
@@ -169,71 +169,121 @@ leads =
   , cratesThroughFencePhotoLead
   ]
 
+marinaSmugglingResolved :: GameState -> Boolean
+marinaSmugglingResolved state = "Marina Smuggling" `elem` state.resolvedStories
+
 dockWorkerMarinaOptions :: GameState -> Array PlayerOption
-dockWorkerMarinaOptions _ =
-  [ option "ask about last night" (SpeakAndDiscoverLeadAction "After dark I heard chains drag and a truck leave with its lights off. That's not normal unloading." lateNightCrateMovementLeadId)
-  , option "ask about the crates" (SpeakAndDiscoverLeadAction "The crates showed up with no shipping marks. Everyone was told not to ask who signed for them." unmarkedCratesLeadId)
-  , repeatableIpQuestion "push for the truck route" 2 "Fine, fine. The truck took the coast road — not the highway. That's all I'll say."
-  ]
-    <> backAndLeave "All right. What angle are you chasing next?"
+dockWorkerMarinaOptions state =
+  if marinaSmugglingResolved state then
+    [ option "ask how the marina changed" (SpeakAction "Way quieter now. Manifest checks are stricter, and nobody's moving anonymous crates in the dark anymore.")
+    , option "ask if he feels safer talking" (SpeakAction "Yeah. People know the story now, so I don't feel like I'm one question away from losing my job.")
+    ]
+      <> backAndLeave "Marina's still busy, but at least it's honest work again."
+  else
+    [ option "ask about last night" (SpeakAndDiscoverLeadAction "After dark I heard chains drag and a truck leave with its lights off. That's not normal unloading." lateNightCrateMovementLeadId)
+    , option "ask about the crates" (SpeakAndDiscoverLeadAction "The crates showed up with no shipping marks. Everyone was told not to ask who signed for them." unmarkedCratesLeadId)
+    , repeatableIpQuestion "push for the truck route" 2 "Fine, fine. The truck took the coast road — not the highway. That's all I'll say."
+    ]
+      <> backAndLeave "All right. What angle are you chasing next?"
 
 dockWorkerMayorOptions :: GameState -> Array PlayerOption
 dockWorkerMayorOptions state =
-  [ option "ask about the mayor" (SpeakAndDiscoverLeadAction "The mayor started visiting the gate more often this week. He never used to care about dock work." mayorInspectsGateLeadId)
-  ]
-    <> optionsWhen
-        (trustGate dockWorkerDialogueId 0.7 state)
-        [ option "ask who signed for the crates" (SpeakAndDiscoverLeadAction "No manifest listed a sender, but I saw the mayor's car outside the gate before dawn." mayorCarBeforeDawnLeadId)
-        , option "ask for warehouse access" (SpeakAndGainItemAction "Fine. Take this rusty key, but if anyone asks, you got it from the lock itself." rustyKeyItemId)
-        ]
-    <> backAndLeave "Fine. Ask something else."
+  if marinaSmugglingResolved state then
+    [ option "ask what happened at town hall" (SpeakAction "Auditors came through fast once your story landed. People are still pretending this was all routine, but nobody buys that now.")
+    , option "ask if anyone retaliated" (SpeakAction "Not directly. Too many eyes on the docks now. That's probably the first good thing in months.")
+    ]
+      <> backAndLeave "You got what you needed out there."
+  else
+    [ option "ask about the mayor" (SpeakAndDiscoverLeadAction "The mayor started visiting the gate more often this week. He never used to care about dock work." mayorInspectsGateLeadId)
+    ]
+      <> optionsWhen
+          (trustGate dockWorkerDialogueId 0.7 state)
+          [ option "ask who signed for the crates" (SpeakAndDiscoverLeadAction "No manifest listed a sender, but I saw the mayor's car outside the gate before dawn." mayorCarBeforeDawnLeadId)
+          , option "ask for warehouse access" (SpeakAndGainItemAction "Fine. Take this rusty key, but if anyone asks, you got it from the lock itself." rustyKeyItemId)
+          ]
+      <> backAndLeave "Fine. Ask something else."
 
 mayorMarinaOptions :: GameState -> Array PlayerOption
 mayorMarinaOptions state =
-  [ option "ask about the marina" (SpeakAction "Routine inspections keep this town solvent. That is the only story there.")
-  , option "ask about the noise complaint" (SpeakAndDiscoverLeadAction "A loose winch, nothing more. I would hate to see gossip dressed up as reporting." looseWinchLeadId)
-  ]
-    <> optionsWhen
-        (credibilityGate 0.7 state)
-        [ option "cite your published record" (SpeakAndAdjustTrustAction mayorDialogueId 0.15 "Impressive record. I'll admit the winch story may have been... an oversimplification.")
-        ]
-    <> backAndLeave "Then ask your next question."
+  if marinaSmugglingResolved state then
+    [ option "ask about marina oversight now" (SpeakAction "Additional oversight measures are in place. The town will not revisit that period of administrative ambiguity.")
+    , option "ask if he regrets dismissing the reports" (SpeakAction "Regret is not the operative term. Let's say I underestimated how quickly rumors become records.")
+    ]
+      <> backAndLeave "The town is moving forward."
+  else
+    [ option "ask about the marina" (SpeakAction "Routine inspections keep this town solvent. That is the only story there.")
+    , option "ask about the noise complaint" (SpeakAndDiscoverLeadAction "A loose winch, nothing more. I would hate to see gossip dressed up as reporting." looseWinchLeadId)
+    ]
+      <> optionsWhen
+          (credibilityGate 0.7 state)
+          [ option "cite your published record" (SpeakAndAdjustTrustAction mayorDialogueId 0.15 "Impressive record. I'll admit the winch story may have been... an oversimplification.")
+          ]
+      <> backAndLeave "Then ask your next question."
 
 mayorRecordsOptions :: GameState -> Array PlayerOption
-mayorRecordsOptions _ =
-  [ option "ask about public records" (SpeakAndDiscoverLeadAction "My office keeps orderly books. If you need a statement, ask through the proper channel." publicRecordsClaimLeadId)
-  , option "press for immediate access" (SpeakAction "You can file a formal request. My office does not run on rumors.")
-  ]
-    <> backAndLeave "Very well. Continue."
+mayorRecordsOptions state =
+  if marinaSmugglingResolved state then
+    [ option "ask whether records are now public" (SpeakAction "Summaries have been published, and archived requests are being processed. Slowly, but they are being processed.")
+    , option "ask who handles requests now" (SpeakAction "A compliance clerk, not me directly. Which is exactly how it should have been from the start.")
+    ]
+      <> backAndLeave "I have already issued my statement."
+  else
+    [ option "ask about public records" (SpeakAndDiscoverLeadAction "My office keeps orderly books. If you need a statement, ask through the proper channel." publicRecordsClaimLeadId)
+    , option "press for immediate access" (SpeakAction "You can file a formal request. My office does not run on rumors.")
+    ]
+      <> backAndLeave "Very well. Continue."
 
 marinaLocationOptions :: GameState -> Array PlayerOption
 marinaLocationOptions state =
-  if state.timeOfDay == Night && cameraItemId `elem` state.inventory then
+  if marinaSmugglingResolved state then
+    [ option "inspect the marina checkpoint logs" (SpeakAction "New check-in sheets are clipped to the gate post. Every late truck now carries a visible manifest number.")
+    ]
+  else if state.timeOfDay == Night && cameraItemId `elem` state.inventory then
     [ option "photograph the crates through the fence" (UseCameraAction "You line up a shot through the marina fence and catch the unmarked crates in the frame." cratesThroughFencePhotoLeadId)
     ]
   else
     []
 
 mayorOfficeLocationOptions :: GameState -> Array PlayerOption
-mayorOfficeLocationOptions _ =
-  [ option "scan the mayor's visitor ledger" (SpeakAndDiscoverLeadAction "A half-covered visitor ledger shows repeated after-hours marina entries signed with the mayor's initials." mayorCarBeforeDawnLeadId)
-  ]
+mayorOfficeLocationOptions state =
+  if marinaSmugglingResolved state then
+    [ option "read posted compliance memo" (SpeakAction "A new memo on the wall outlines after-hours shipping disclosures and mandatory third-party audits.")
+    ]
+  else
+    [ option "scan the mayor's visitor ledger" (SpeakAndDiscoverLeadAction "A half-covered visitor ledger shows repeated after-hours marina entries signed with the mayor's initials." mayorCarBeforeDawnLeadId)
+    ]
 
 marinaWarehouseLocationOptions :: GameState -> Array PlayerOption
-marinaWarehouseLocationOptions _ =
-  [ option "check crate markings up close" (SpeakAndDiscoverLeadAction "Up close, several crate sides show sanded-off stencil marks where shipping identifiers should be." unmarkedCratesLeadId)
-  ]
+marinaWarehouseLocationOptions state =
+  if marinaSmugglingResolved state then
+    [ option "check current crate markings" (SpeakAction "Crates now carry intact shipping codes and bright inspection tags. The old sanded-off marks are gone.")
+    ]
+  else
+    [ option "check crate markings up close" (SpeakAndDiscoverLeadAction "Up close, several crate sides show sanded-off stencil marks where shipping identifiers should be." unmarkedCratesLeadId)
+    ]
 
 dockWorkerRootOptions :: GameState -> Array PlayerOption
-dockWorkerRootOptions _ =
-  [ option "dig into marina operations" (SetDialogueNodeAction "dockworker-marina" "Keep it focused then. Ask me about the docks.")
-  , option "dig into mayor involvement" (SetDialogueNodeAction "dockworker-mayor" "Careful with that line. I'll answer what I can.")
+dockWorkerRootOptions state =
+  [ eitherOption
+      (marinaSmugglingResolved state)
+      (option "ask about marina fallout" (SetDialogueNodeAction "dockworker-marina" "If you're doing a follow-up, ask what changed after your story."))
+      (option "dig into marina operations" (SetDialogueNodeAction "dockworker-marina" "Keep it focused then. Ask me about the docks."))
+  , eitherOption
+      (marinaSmugglingResolved state)
+      (option "ask about city response" (SetDialogueNodeAction "dockworker-mayor" "Town hall's been busy covering itself. Ask."))
+      (option "dig into mayor involvement" (SetDialogueNodeAction "dockworker-mayor" "Careful with that line. I'll answer what I can."))
   ]
 
 mayorRootOptions :: GameState -> Array PlayerOption
-mayorRootOptions _ =
-  [ option "question marina operations" (SetDialogueNodeAction "mayor-marina" "If this is about the marina, keep your questions precise.")
-  , option "question office records" (SetDialogueNodeAction "mayor-records" "Records are handled through proper channels. Ask directly if you must.")
+mayorRootOptions state =
+  [ eitherOption
+      (marinaSmugglingResolved state)
+      (option "ask about post-investigation policy" (SetDialogueNodeAction "mayor-marina" "Policy updates are in place. Ask your follow-up questions."))
+      (option "question marina operations" (SetDialogueNodeAction "mayor-marina" "If this is about the marina, keep your questions precise."))
+  , eitherOption
+      (marinaSmugglingResolved state)
+      (option "ask about records transparency" (SetDialogueNodeAction "mayor-records" "You want transparency details? Fine. Ask."))
+      (option "question office records" (SetDialogueNodeAction "mayor-records" "Records are handled through proper channels. Ask directly if you must."))
   ]
 
 storyContribution :: StoryContribution
