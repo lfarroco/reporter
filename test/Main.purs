@@ -329,6 +329,32 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       trustUp.reply `shouldEqual` "💬 Trust up."
       (Array.index trustUp.state.npcTrust 0 <#> _.trust) `shouldEqual` Just 0.8
 
+    it "shows per-person reputation and relation events in notebook people" do
+      let talk = selectOption testGameData 4 initialTestState
+      let trustUp = selectOption testGameData 1 talk.state
+      let leave = selectOption testGameData 5 trustUp.state
+      let openNotebook = selectOption testGameData 8 leave.state
+      let people = selectOption testGameData 1 openNotebook.state
+
+      people.reply `shouldEqual`
+        "People\nwitness (80/100) - Witness: saw movement near the crates."
+      labels people.state `shouldEqual` [ "witness (80/100)", "back", "close notebook" ]
+
+      let person = selectOption testGameData 1 people.state
+      person.reply `shouldEqual`
+        "Person\nwitness\nWitness: saw movement near the crates.\nreputation: 80/100\nevents:\n- +30 Conversation choice: build trust"
+      labels person.state `shouldEqual` [ "back to people", "close notebook" ]
+
+    it "shows no relation events yet for a met person before trust changes" do
+      let talk = selectOption testGameData 4 initialTestState
+      let leave = selectOption testGameData 5 talk.state
+      let openNotebook = selectOption testGameData 8 leave.state
+      let people = selectOption testGameData 1 openNotebook.state
+      let person = selectOption testGameData 1 people.state
+
+      person.reply `shouldEqual`
+        "Person\nwitness\nWitness: saw movement near the crates.\nreputation: 50/100\nevents:\n- none yet"
+
     it "discovers leads once and stores evidence" do
       let first = selectOption testGameData 6 initialTestState
       first.reply `shouldEqual` "💬 Found support.\nNew lead discovered: Support clue from scene."

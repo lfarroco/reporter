@@ -114,6 +114,8 @@ data OptionAction
   | EndDialogueAction
   | ViewNotebookAction
   | ShowPeopleNotebookAction
+  | OpenNotebookPersonAction DialogueId
+  | BackToNotebookPeopleAction
   | ShowEvidenceNotebookAction
   | ShowStoriesNotebookAction
   | OpenNotebookStoryAction String
@@ -129,6 +131,7 @@ data OptionAction
 data NotebookSection
   = NotebookSections
   | NotebookPeople
+  | NotebookPerson DialogueId
   | NotebookEvidence
   | NotebookStories
   | NotebookStory String
@@ -169,6 +172,12 @@ type NPCTrust =
   , trust :: Number
   }
 
+type ReputationEvent =
+  { dialogueId :: DialogueId
+  , delta :: Number
+  , reason :: String
+  }
+
 type PublishedStory =
   { leads :: Array LeadId
   , truth :: Number
@@ -191,6 +200,7 @@ type GameState =
   , storyBuilderOpen :: Boolean
   , metDialogues :: Array DialogueId
   , npcTrust :: Array NPCTrust
+  , reputationEvents :: Array ReputationEvent
   , discoveredLeads :: Array LeadId
   , selectedStoryLeads :: Array LeadId
   , storyDrafts :: Array StoryDraft
@@ -229,6 +239,7 @@ createInitialState gameData startLocationId =
   , storyBuilderOpen: false
   , metDialogues: []
   , npcTrust: []
+  , reputationEvents: []
   , discoveredLeads: []
   , selectedStoryLeads: []
   , storyDrafts: []
@@ -307,7 +318,9 @@ currentOptions gameData state@{ activeDialogue, notebookOpen, notebookSection, s
               , { label: "close notebook", action: CloseNotebookAction }
               ]
             NotebookPeople ->
-              [ { label: "back", action: BackToNotebookSectionsAction }
+              notebookPeopleOptions gameData state
+            NotebookPerson _ ->
+              [ { label: "back to people", action: BackToNotebookPeopleAction }
               , { label: "close notebook", action: CloseNotebookAction }
               ]
             NotebookEvidence ->
@@ -491,6 +504,22 @@ adjustTrust dialogueId delta state =
   in
     state { npcTrust = setTrust dialogueId nextTrust state.npcTrust }
 
+addReputationEvent :: DialogueId -> Number -> String -> GameState -> GameState
+addReputationEvent dialogueId delta reason state =
+  if delta == 0.0 then
+    state
+  else
+    state { reputationEvents = state.reputationEvents <> [ { dialogueId, delta, reason } ] }
+
+adjustTrustWithReason :: DialogueId -> Number -> String -> GameState -> GameState
+adjustTrustWithReason dialogueId requestedDelta reason state =
+  let
+    before = trustFor dialogueId state
+    withTrust = adjustTrust dialogueId requestedDelta state
+    after = trustFor dialogueId withTrust
+  in
+    addReputationEvent dialogueId (after - before) reason withTrust
+
 adjustCredibility :: Number -> GameState -> GameState
 adjustCredibility delta state =
   state { credibility = clampCredibility (state.credibility + delta) }
@@ -584,7 +613,11 @@ applyPublishConsequences truth leads state =
       else
         0.0
 
-    withTrust = Array.foldl (\nextState dialogueId -> adjustTrust dialogueId trustDelta nextState) state sourceIds
+    withTrust =
+      Array.foldl
+        (\nextState dialogueId -> adjustTrustWithReason dialogueId trustDelta "Story published impact" nextState)
+        state
+        sourceIds
     withWinFlag =
       withTrust
         { winPending = truth >= 0.9 && completenessScore leads >= 0.8
@@ -666,12 +699,64 @@ renderNoticeBoard { noticeBoard } =
   else
     "Notice Board\n" <> intercalate "\n" (map (\line -> "- " <> line) noticeBoard)
 
+reputationPercent :: DialogueId -> GameState -> Int
+reputationPercent dialogueId state =
+  Int.round (trustFor dialogueId state * 100.0)
+
+formatSignedReputationDelta :: Number -> String
+formatSignedReputationDelta delta =
+  let
+    points = Int.round (delta * 100.0)
+    sign = if points > 0 then "+" else ""
+  in
+    sign <> show points
+
+renderNotebookPerson :: GameData -> GameState -> DialogueId -> String
+renderNotebookPerson gameData state dialogueId =
+  let
+    eventLines =
+      map
+        (\event ->
+          "- " <> formatSignedReputationDelta event.delta <> " " <> event.reason
+        )
+        (Array.filter (\event -> event.dialogueId == dialogueId) state.reputationEvents)
+  in
+    gameData.describeDialogue dialogueId <> "\n"
+      <> gameData.notebookEntryForDialogue dialogueId <> "\n"
+      <> "reputation: " <> show (reputationPercent dialogueId state) <> "/100\n"
+      <> "events:\n"
+      <> if Array.null eventLines then "- none yet" else intercalate "\n" eventLines
+
+notebookPeopleOptions :: GameData -> GameState -> Array PlayerOption
+notebookPeopleOptions gameData state =
+  let
+    personOptions =
+      map
+        (\dialogueId ->
+          { label: gameData.describeDialogue dialogueId <> " (" <> show (reputationPercent dialogueId state) <> "/100)"
+          , action: OpenNotebookPersonAction dialogueId
+          }
+        )
+        state.metDialogues
+  in
+    personOptions
+      <> [ { label: "back", action: BackToNotebookSectionsAction }
+         , { label: "close notebook", action: CloseNotebookAction }
+         ]
+
 renderPeopleNotebook :: GameData -> GameState -> String
-renderPeopleNotebook gameData { metDialogues } =
-  if Array.null metDialogues then
+renderPeopleNotebook gameData state =
+  if Array.null state.metDialogues then
     "none"
   else
-    intercalate " | " (map gameData.notebookEntryForDialogue metDialogues)
+    intercalate "\n"
+      (map
+        (\dialogueId ->
+          gameData.describeDialogue dialogueId <> " (" <> show (reputationPercent dialogueId state) <> "/100)"
+            <> " - " <> gameData.notebookEntryForDialogue dialogueId
+        )
+        state.metDialogues
+      )
 
 describeLeadType :: LeadType -> String
 describeLeadType leadType =
@@ -1067,6 +1152,11 @@ publishStory gameData state =
 
 applyAction :: GameData -> Maybe String -> OptionAction -> GameState -> StepResult
 applyAction gameData selectedLabel action state =
+  let
+    selectedOptionLabel = case selectedLabel of
+      Just label -> label
+      Nothing -> "unknown"
+  in
   case action of
     MoveToAction destination ->
       if canMoveTo destination state then
@@ -1263,19 +1353,19 @@ applyAction gameData selectedLabel action state =
       gainItem gameData itemId (speechLine line) state
 
     SpeakAndAdjustTrustAction dialogueId delta line ->
-      { state: adjustTrust dialogueId delta state
+      { state: adjustTrustWithReason dialogueId delta ("Conversation choice: " <> selectedOptionLabel) state
       , reply: speechLine line
       }
 
     SpeakAdjustTrustAndGainItemAction dialogueId delta line itemId ->
       let
-        nextState = adjustTrust dialogueId delta state
+        nextState = adjustTrustWithReason dialogueId delta ("Conversation choice: " <> selectedOptionLabel) state
       in
         gainItem gameData itemId (speechLine line) nextState
 
     SpeakAdjustTrustAndDiscoverLeadAction dialogueId delta line leadId ->
       let
-        nextState = adjustTrust dialogueId delta state
+        nextState = adjustTrustWithReason dialogueId delta ("Conversation choice: " <> selectedOptionLabel) state
       in
         discoverLead gameData leadId (speechLine line) nextState
 
@@ -1375,6 +1465,16 @@ applyAction gameData selectedLabel action state =
       }
 
     ShowPeopleNotebookAction ->
+      { state: state { notebookSection = NotebookPeople }
+      , reply: "People\n" <> renderPeopleNotebook gameData state
+      }
+
+    OpenNotebookPersonAction dialogueId ->
+      { state: state { notebookSection = NotebookPerson dialogueId }
+      , reply: "Person\n" <> renderNotebookPerson gameData state dialogueId
+      }
+
+    BackToNotebookPeopleAction ->
       { state: state { notebookSection = NotebookPeople }
       , reply: "People\n" <> renderPeopleNotebook gameData state
       }
