@@ -541,3 +541,90 @@ Audit date: 2026-04-21
 **10.4 Add regression tests for architecture seam** `[completed]`
 - Add tests in `test/Main.purs` using fixture `GameData` that verify `describeLocation` output changes via injected data behavior rather than hardcoded API story branches.
 - Ensure tests still do not import production `Game.Data` modules.
+
+---
+
+#### Phase 11 — Daily Lead Inbox & Time Economy
+
+This phase adds a newsroom-style day loop where the player runs a small local newspaper, reviews reader-submitted leads via email, and must publish at least one story per day for newspaper survival.
+
+**11.1 Add in-day clock and day boundaries** `[pending]`
+- Add `currentHour :: Int` and `currentMinute :: Int` to `GameState`.
+- Define day-start and day-end constants (for example 08:00 start and 22:00 end).
+- Add a pure helper to advance time and normalize overflow (`advanceTime :: Int -> GameState -> GameState`).
+- Ensure all time behavior remains deterministic and testable via API transitions.
+
+**11.2 Make core actions consume time** `[pending]`
+- Add time costs for key actions, applied in `Game.API.applyAction`:
+  - movement
+  - dialogue asks
+  - investigation actions
+  - story builder publish flow
+- Keep costs data-driven where practical so balancing does not require large API rewrites.
+- Update reply text to include concise time feedback when time advances (for example: `Time passes: +10m`).
+
+**11.3 Add wait and coffee actions for pacing control** `[pending]`
+- Add `WaitAction Int` and `CoffeeBreakAction` to `OptionAction`.
+- Surface these options at appropriate locations (office and diner by default).
+- `WaitAction` advances time without other effects.
+- `CoffeeBreakAction` restores insight by a bounded amount and advances time.
+- Add guardrails (for example cooldown or diminishing returns) so coffee is useful but not abusable.
+
+**11.4 Add Story of the Day inbox model** `[pending]`
+- Add a `DailyLead` type with at least:
+  - id/name
+  - deadline
+  - required dimensions threshold
+  - minimum information score
+  - optional bonus objective
+- Add inbox state to `GameState` (for example `emailInbox :: Array DailyLead` and `activeDailyLead :: Maybe DailyLead`).
+- Seed one low-stakes inbox lead at day start (examples: car crash follow-up, pie contest verification).
+- Add an option to check newspaper email from office (and optionally by phone later).
+- Expose active lead and inbox status in the main status line and/or notebook.
+
+**11.5 Add information score and publish gate** `[pending]`
+- Add `informationScore :: Array Lead -> Number` in `Game.API` (0-100 scale).
+- Gate publish for daily-lead stories unless minimum requirements are met:
+  - minimum unique story dimensions (for example at least 3 of 5W)
+  - minimum information score threshold
+- Return deterministic guidance text when publish is blocked (what is missing and by how much).
+- Add a daily survival rule: at least one published story per day, with deterministic penalty when missed.
+
+**11.6 Add lead-strengthening action via insight spend** `[pending]`
+- Add a lead-quality overlay state (for example `leadBoosts :: Array { leadId :: LeadId, boost :: Number }`).
+- Add `BoostLeadAction LeadId Int` that spends insight to increase a lead's contribution to information score.
+- Apply diminishing returns and a per-lead cap.
+- Ensure boosts are transparent in story builder UI labels (for example `(+10 info)`).
+
+**11.7 Daily lead resolution and newspaper survival consequences** `[pending]`
+- Evaluate daily lead outcome at deadline and at sleep:
+  - completed on time
+  - completed late
+  - not completed
+- Apply deterministic consequences to credibility and newspaper health/survival feedback text.
+- Apply deterministic consequence when no story is published that day (for example credibility and newspaper health reduction).
+- Post daily lead outcomes to notice board/end-of-day report for narrative continuity.
+
+**11.8 Tests for time economy and assignment flow** `[pending]`
+- Add fixture-driven tests in `test/Main.purs` for:
+  - action time costs and rollover behavior
+  - wait/coffee effects
+  - daily lead publish gate enforcement
+  - lead boosting impact on information score
+  - deadline resolution consequences
+  - no-publication daily survival penalty
+- Run `npm test --silent` and keep tests independent from production story modules.
+
+#### Phase 11 Task Checklist
+
+- [ ] Add clock fields and deterministic time-advance helper in `Game.API`
+- [ ] Apply time costs to movement, dialogue, investigation, and publish actions
+- [ ] Add `WaitAction` and `CoffeeBreakAction` with balanced effects
+- [ ] Add `DailyLead` model, inbox state, and day-start email seeding
+- [ ] Add office email-check option and active lead selection flow
+- [ ] Add information score calculation and daily lead publish gate
+- [ ] Add `BoostLeadAction` insight-to-information mechanic with caps
+- [ ] Add daily lead result handling plus no-publication survival penalty
+- [ ] Expose inbox/active-lead/time status in CLI output
+- [ ] Add focused tests in `test/Main.purs`
+- [ ] Run `npm test --silent`
