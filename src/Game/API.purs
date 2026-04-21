@@ -91,6 +91,8 @@ type Hypothesis =
 data OptionAction
   = MoveToAction LocationId
   | SleepAction
+  | WaitAction Int
+  | CoffeeBreakAction
   | ReadNoticeBoardAction
   | StartDialogueAction DialogueId
   | SetDialogueNodeAction String String
@@ -193,6 +195,8 @@ type StoryDraft =
 type GameState =
   { location :: Location
   , timeOfDay :: TimeOfDay
+  , currentHour :: Int
+  , currentMinute :: Int
   , activeDialogue :: Maybe DialogueId
   , activeDialogueNode :: Maybe String
   , notebookOpen :: Boolean
@@ -208,6 +212,7 @@ type GameState =
   , credibility :: Number
   , insight :: Int
   , maxInsight :: Int
+  , coffeeBreaksToday :: Int
   , npcPatience :: Array { dialogueId :: DialogueId, patience :: Int }
   , dailyPublishedStories :: Array PublishedStory
   , winPending :: Boolean
@@ -232,6 +237,8 @@ createInitialState :: GameData -> LocationId -> GameState
 createInitialState gameData startLocationId =
   { location: resolveLocation gameData startLocationId
   , timeOfDay: Day
+  , currentHour: dayStartHour
+  , currentMinute: dayStartMinute
   , activeDialogue: Nothing
   , activeDialogueNode: Nothing
   , notebookOpen: false
@@ -247,6 +254,7 @@ createInitialState gameData startLocationId =
   , credibility: 0.8
   , insight: 3
   , maxInsight: 5
+  , coffeeBreaksToday: 0
   , npcPatience: []
   , dailyPublishedStories: []
   , winPending: false
@@ -279,6 +287,58 @@ describeTimeOfDay timeOfDay =
   case timeOfDay of
     Day -> "Day"
     Night -> "Night"
+
+dayStartHour :: Int
+dayStartHour = 8
+
+dayStartMinute :: Int
+dayStartMinute = 0
+
+dayEndHour :: Int
+dayEndHour = 22
+
+dayEndMinute :: Int
+dayEndMinute = 0
+
+minutesPerDay :: Int
+minutesPerDay = 24 * 60
+
+timeOfDayFromHour :: Int -> TimeOfDay
+timeOfDayFromHour hour
+  | hour >= dayStartHour && hour < dayEndHour = Day
+  | otherwise = Night
+
+normalizeClockMinutes :: Int -> Int
+normalizeClockMinutes minutes =
+  ((minutes `mod` minutesPerDay) + minutesPerDay) `mod` minutesPerDay
+
+advanceTime :: Int -> GameState -> GameState
+advanceTime minutes state =
+  let
+    currentTotal = (state.currentHour * 60) + state.currentMinute
+    nextTotal = normalizeClockMinutes (currentTotal + minutes)
+    nextHour = Int.quot nextTotal 60
+    nextMinute = nextTotal `mod` 60
+  in
+    state
+      { currentHour = nextHour
+      , currentMinute = nextMinute
+      , timeOfDay = timeOfDayFromHour nextHour
+      }
+
+pad2 :: Int -> String
+pad2 value =
+  if value < 10 then
+    "0" <> show value
+  else
+    show value
+
+clockLabel :: GameState -> String
+clockLabel state = pad2 state.currentHour <> ":" <> pad2 state.currentMinute
+
+addTimeCost :: Int -> StepResult -> StepResult
+addTimeCost minutes result =
+  result { state = advanceTime minutes result.state }
 
 describeLocation :: GameData -> GameState -> String
 describeLocation gameData state@{ location, timeOfDay, activeDialogue, notebookOpen } =
@@ -1163,19 +1223,20 @@ applyAction gameData selectedLabel action state =
         let
           destinationLocation = resolveLocation gameData destination
         in
-          { state:
-              state
-                { location = destinationLocation
-                , activeDialogue = Nothing
-                , activeDialogueNode = Nothing
-                , notebookOpen = false
-                , notebookSection = NotebookSections
-                , storyBuilderOpen = false
-                , activeStoryId = Nothing
-                , locationPeopleOpen = false
-                }
-          , reply: "You move to " <> destinationLocation.name <> "."
-          }
+          addTimeCost 15
+            { state:
+                state
+                  { location = destinationLocation
+                  , activeDialogue = Nothing
+                  , activeDialogueNode = Nothing
+                  , notebookOpen = false
+                  , notebookSection = NotebookSections
+                  , storyBuilderOpen = false
+                  , activeStoryId = Nothing
+                  , locationPeopleOpen = false
+                  }
+            , reply: "You move to " <> destinationLocation.name <> "."
+            }
       else
         { state
         , reply: "You cannot move there right now."
@@ -1191,7 +1252,10 @@ applyAction gameData selectedLabel action state =
 
         afterSleep = state
           { timeOfDay = nextTimeOfDay
+          , currentHour = if nextTimeOfDay == Day then dayStartHour else dayEndHour
+          , currentMinute = if nextTimeOfDay == Day then dayStartMinute else dayEndMinute
           , insight = min state.maxInsight (state.insight + 3)
+          , coffeeBreaksToday = 0
           , npcPatience = []
           , dailyPublishedStories = []
           }
@@ -1232,6 +1296,35 @@ applyAction gameData selectedLabel action state =
               <> endgameLine
         }
 
+    WaitAction minutes ->
+      let
+        safeMinutes = max 0 minutes
+        nextState = advanceTime safeMinutes state
+      in
+        { state: nextState
+        , reply: "You wait for " <> show safeMinutes <> " minutes. Time now: " <> clockLabel nextState <> "."
+        }
+
+    CoffeeBreakAction ->
+      let
+        recoveredInsight = if state.coffeeBreaksToday < 2 then 1 else 0
+        nextState =
+          advanceTime 20
+            ( state
+                { insight = min state.maxInsight (state.insight + recoveredInsight)
+                , coffeeBreaksToday = state.coffeeBreaksToday + 1
+                }
+            )
+        recoveryLine =
+          if recoveredInsight > 0 then
+            "The coffee cuts through the fog. +1 insight."
+          else
+            "The caffeine keeps you moving, but it does not sharpen your thinking further today."
+      in
+        { state: nextState
+        , reply: recoveryLine <> " Time now: " <> clockLabel nextState <> "."
+        }
+
     ReadNoticeBoardAction ->
       { state
       , reply: renderNoticeBoard state
@@ -1249,14 +1342,16 @@ applyAction gameData selectedLabel action state =
       }
 
     SetDialogueNodeAction nodeId line ->
-      { state: state { activeDialogueNode = Just nodeId }
-      , reply: speechLine line
-      }
+      addTimeCost 10
+        { state: state { activeDialogueNode = Just nodeId }
+        , reply: speechLine line
+        }
 
     ClearDialogueNodeAction line ->
-      { state: state { activeDialogueNode = Nothing }
-      , reply: speechLine line
-      }
+      addTimeCost 10
+        { state: state { activeDialogueNode = Nothing }
+        , reply: speechLine line
+        }
 
     SpendIPAndSpeakAction cost line ->
       let
@@ -1265,18 +1360,20 @@ applyAction gameData selectedLabel action state =
           Nothing -> false
       in
         if questionWasAsked then
-          { state
-          , reply: speechLine line
-          }
+          addTimeCost 10
+            { state
+            , reply: speechLine line
+            }
       else if state.insight >= cost then
         let
           nextAskedQuestions = case selectedLabel of
             Just label -> addAskedInsightQuestion (insightQuestionKey state label) state.askedInsightQuestions
             Nothing -> state.askedInsightQuestions
         in
-          { state: state { insight = state.insight - cost, askedInsightQuestions = nextAskedQuestions }
-          , reply: speechLine line
-          }
+          addTimeCost 10
+            { state: state { insight = state.insight - cost, askedInsightQuestions = nextAskedQuestions }
+            , reply: speechLine line
+            }
       else
         { state
         , reply: "You don't feel you have enough leverage to ask that right now."
@@ -1288,13 +1385,15 @@ applyAction gameData selectedLabel action state =
         nextState = depletePatience dialogueId cost state
       in
         if remaining <= 0 then
-          { state: nextState { activeDialogue = Nothing, activeDialogueNode = Nothing }
-          , reply: speechLine line <> "\nThey've had enough questions for now."
-          }
+          addTimeCost 10
+            { state: nextState { activeDialogue = Nothing, activeDialogueNode = Nothing }
+            , reply: speechLine line <> "\nThey've had enough questions for now."
+            }
         else
-          { state: nextState
-          , reply: speechLine line
-          }
+          addTimeCost 10
+            { state: nextState
+            , reply: speechLine line
+            }
 
     OpenLocationPeopleAction ->
       { state: state { locationPeopleOpen = true }
@@ -1327,8 +1426,15 @@ applyAction gameData selectedLabel action state =
                     , unlockedLocationSecrets = addUnlockedLocationSecret picked.secret.key state.unlockedLocationSecrets
                     }
                 discovered = applyAction gameData (Just picked.secret.option.label) picked.secret.option.action withCost
+                withInvestigationTime = advanceTime 20 withCost
+                finalState =
+                  discovered.state
+                    { currentHour = withInvestigationTime.currentHour
+                    , currentMinute = withInvestigationTime.currentMinute
+                    , timeOfDay = withInvestigationTime.timeOfDay
+                    }
               in
-                { state: discovered.state
+                { state: finalState
                 , reply: "You investigate the area and uncover something new.\n" <> discovered.reply
                 }
 
@@ -1342,35 +1448,37 @@ applyAction gameData selectedLabel action state =
           }
 
     SpeakAction line ->
-      { state
-      , reply: speechLine line
-      }
+      addTimeCost 10
+        { state
+        , reply: speechLine line
+        }
 
     SpeakAndDiscoverLeadAction line leadId ->
-      discoverLead gameData leadId (speechLine line) state
+      addTimeCost 10 (discoverLead gameData leadId (speechLine line) state)
 
     SpeakAndGainItemAction line itemId ->
-      gainItem gameData itemId (speechLine line) state
+      addTimeCost 10 (gainItem gameData itemId (speechLine line) state)
 
     SpeakAndAdjustTrustAction dialogueId delta line ->
-      { state: adjustTrustWithReason dialogueId delta ("Conversation choice: " <> selectedOptionLabel) state
-      , reply: speechLine line
-      }
+      addTimeCost 10
+        { state: adjustTrustWithReason dialogueId delta ("Conversation choice: " <> selectedOptionLabel) state
+        , reply: speechLine line
+        }
 
     SpeakAdjustTrustAndGainItemAction dialogueId delta line itemId ->
       let
         nextState = adjustTrustWithReason dialogueId delta ("Conversation choice: " <> selectedOptionLabel) state
       in
-        gainItem gameData itemId (speechLine line) nextState
+        addTimeCost 10 (gainItem gameData itemId (speechLine line) nextState)
 
     SpeakAdjustTrustAndDiscoverLeadAction dialogueId delta line leadId ->
       let
         nextState = adjustTrustWithReason dialogueId delta ("Conversation choice: " <> selectedOptionLabel) state
       in
-        discoverLead gameData leadId (speechLine line) nextState
+        addTimeCost 10 (discoverLead gameData leadId (speechLine line) nextState)
 
     UseCameraAction line leadId ->
-      discoverLead gameData leadId line state
+      addTimeCost 15 (discoverLead gameData leadId line state)
 
     OpenStoryBuilderAction ->
       { state: state { storyBuilderOpen = true, notebookOpen = false, notebookSection = NotebookSections, activeStoryId = Nothing }
@@ -1433,10 +1541,10 @@ applyAction gameData selectedLabel action state =
         }
 
     PublishStoryAction ->
-      publishStory gameData state
+      addTimeCost 30 (publishStory gameData state)
 
     ConfirmPublishStoryAction ->
-      publishStory gameData (state { publishConfirmPending = true })
+      addTimeCost 30 (publishStory gameData (state { publishConfirmPending = true }))
 
     CancelPublishStoryAction ->
       { state: state { publishConfirmPending = false }

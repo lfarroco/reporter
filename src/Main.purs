@@ -12,9 +12,19 @@ import Effect.Console (log)
 import Game.API (GameState, currentOptions, describeLocation, optionsText, selectOption)
 import Game.Data (gameData, initialState)
 
+pad2 :: Int -> String
+pad2 value =
+  if value < 10 then
+    "0" <> show value
+  else
+    show value
+
+clockLabel :: GameState -> String
+clockLabel state = pad2 state.currentHour <> ":" <> pad2 state.currentMinute
+
 printState :: GameState -> Effect Unit
 printState state = do
-  log ("Status: credibility " <> show state.credibility <> " | insight " <> show state.insight)
+  log ("Status: " <> clockLabel state <> " | credibility " <> show state.credibility <> " | insight " <> show state.insight)
   log (describeLocation gameData state)
   log ("Available options:\n" <> optionsText gameData state)
   log "0. quit"

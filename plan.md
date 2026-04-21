@@ -548,13 +548,13 @@ Audit date: 2026-04-21
 
 This phase adds a newsroom-style day loop where the player runs a small local newspaper, reviews reader-submitted leads via email, and must publish at least one story per day for newspaper survival.
 
-**11.1 Add in-day clock and day boundaries** `[pending]`
+**11.1 Add in-day clock and day boundaries** `[completed]`
 - Add `currentHour :: Int` and `currentMinute :: Int` to `GameState`.
 - Define day-start and day-end constants (for example 08:00 start and 22:00 end).
 - Add a pure helper to advance time and normalize overflow (`advanceTime :: Int -> GameState -> GameState`).
 - Ensure all time behavior remains deterministic and testable via API transitions.
 
-**11.2 Make core actions consume time** `[pending]`
+**11.2 Make core actions consume time** `[in progress]`
 - Add time costs for key actions, applied in `Game.API.applyAction`:
   - movement
   - dialogue asks
@@ -563,7 +563,7 @@ This phase adds a newsroom-style day loop where the player runs a small local ne
 - Keep costs data-driven where practical so balancing does not require large API rewrites.
 - Update reply text to include concise time feedback when time advances (for example: `Time passes: +10m`).
 
-**11.3 Add wait and coffee actions for pacing control** `[pending]`
+**11.3 Add wait and coffee actions for pacing control** `[completed for baseline office/diner pacing flow]`
 - Add `WaitAction Int` and `CoffeeBreakAction` to `OptionAction`.
 - Surface these options at appropriate locations (office and diner by default).
 - `WaitAction` advances time without other effects.
@@ -617,9 +617,9 @@ This phase adds a newsroom-style day loop where the player runs a small local ne
 
 #### Phase 11 Task Checklist
 
-- [ ] Add clock fields and deterministic time-advance helper in `Game.API`
-- [ ] Apply time costs to movement, dialogue, investigation, and publish actions
-- [ ] Add `WaitAction` and `CoffeeBreakAction` with balanced effects
+- [x] Add clock fields and deterministic time-advance helper in `Game.API`
+- [x] Apply time costs to movement, dialogue, investigation, and publish actions
+- [x] Add `WaitAction` and `CoffeeBreakAction` with balanced effects
 - [ ] Add `DailyLead` model, inbox state, and day-start email seeding
 - [ ] Add office email-check option and active lead selection flow
 - [ ] Add information score calculation and daily lead publish gate

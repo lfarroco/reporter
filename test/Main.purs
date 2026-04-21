@@ -286,6 +286,13 @@ repeatableIpDialogueOptionsForTest _ _ =
   , { label: "leave", action: EndDialogueAction }
   ]
 
+pacingOptionsForTest :: GameState -> Array PlayerOption
+pacingOptionsForTest _ =
+  [ { label: "wait 30", action: WaitAction 30 }
+  , { label: "coffee", action: CoffeeBreakAction }
+  , { label: "sleep", action: SleepAction }
+  ]
+
 main :: Effect Unit
 main = launchAff_ $ runSpec [ consoleReporter ] do
   describe "Game.API" do
@@ -737,3 +744,52 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       let leadLabels = labels withLead
       ("ask about the warehouse" `elem` leadLabels) `shouldEqual` true
       ("ask about dock schedules" `elem` leadLabels) `shouldEqual` false
+
+    it "applies movement and dialogue time costs to the in-day clock" do
+      initialTestState.currentHour `shouldEqual` 8
+      initialTestState.currentMinute `shouldEqual` 0
+
+      let moved = selectOption testGameData 2 initialTestState
+      moved.state.currentHour `shouldEqual` 8
+      moved.state.currentMinute `shouldEqual` 15
+      (moved.state.timeOfDay == Day) `shouldEqual` true
+
+      let back = selectOption testGameData 1 moved.state
+      let talk = selectOption testGameData 4 back.state
+      let asked = selectOption testGameData 1 talk.state
+      asked.state.currentHour `shouldEqual` 8
+      asked.state.currentMinute `shouldEqual` 40
+
+    it "wait and coffee actions advance time and cap coffee insight gains" do
+      let pacingGameData = testGameData { locationOptions = pacingOptionsForTest }
+
+      let waited = selectOption pacingGameData 1 initialTestState
+      waited.state.currentHour `shouldEqual` 8
+      waited.state.currentMinute `shouldEqual` 30
+      (waited.state.timeOfDay == Day) `shouldEqual` true
+
+      let coffeeOne = selectOption pacingGameData 2 waited.state
+      coffeeOne.state.insight `shouldEqual` 4
+      coffeeOne.state.currentHour `shouldEqual` 8
+      coffeeOne.state.currentMinute `shouldEqual` 50
+
+      let coffeeTwo = selectOption pacingGameData 2 coffeeOne.state
+      coffeeTwo.state.insight `shouldEqual` 5
+      coffeeTwo.state.currentHour `shouldEqual` 9
+      coffeeTwo.state.currentMinute `shouldEqual` 10
+
+      let coffeeThree = selectOption pacingGameData 2 coffeeTwo.state
+      coffeeThree.state.insight `shouldEqual` 5
+      coffeeThree.state.currentHour `shouldEqual` 9
+      coffeeThree.state.currentMinute `shouldEqual` 30
+
+    it "sleep resets clock to shift boundary and clears daily coffee count" do
+      let pacingGameData = testGameData { locationOptions = pacingOptionsForTest }
+      let afterCoffee = selectOption pacingGameData 2 initialTestState
+      afterCoffee.state.coffeeBreaksToday `shouldEqual` 1
+
+      let sleptToNight = selectOption pacingGameData 3 afterCoffee.state
+      (sleptToNight.state.timeOfDay == Night) `shouldEqual` true
+      sleptToNight.state.currentHour `shouldEqual` 22
+      sleptToNight.state.currentMinute `shouldEqual` 0
+      sleptToNight.state.coffeeBreaksToday `shouldEqual` 0
