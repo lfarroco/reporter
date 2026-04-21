@@ -24,6 +24,12 @@ Use this rule for almost every change:
 4. Update tests in test/Main.purs for new behaviors.
 5. Update plan.md status markers when a planned slice is completed.
 
+Architecture boundary rule:
+
+- Game.API exists for the game logic, not for platform specific behavior (cli, web rendering) or game data (storyline prose, dialogue text, etc). It should provide data to other systems, not contain story-specific content or presentation logic.
+- Story-authored text, resolved-story location flavor, and other content variants belong in Game.Data, usually in `src/Game/Data/Stories/*` and composed through `src/Game/Data/Stories.purs`.
+- Main should only render what the API/data layer provides; do not move branching story presentation into the CLI.
+
 ### Important Current State
 
 The game currently includes:
@@ -42,10 +48,10 @@ The game currently includes:
 
 ## Repository Map
 
-- src/Game/API.purs: all state types, actions, transitions, score calculations, and most rendering text helpers
+- src/Game/API.purs: all state types, actions, transitions, score calculations, and generic framing helpers; avoid story-specific authored prose here
 - src/Game/Data.purs: aggregator for data providers
-- src/Game/Data/Stories.purs: story compositor, story registry, and aggregate leads/hypothesis lookup
-- src/Game/Data/Stories/*: one file per storyline owning hypotheses, leads, dialogue branches, location contributions, and notice board leads
+- src/Game/Data/Stories.purs: story compositor, story registry, aggregate leads/hypothesis lookup, and composed story-owned location flavor
+- src/Game/Data/Stories/*: one file per storyline owning hypotheses, leads, dialogue branches, location contributions, location description variants, and notice board leads
 - src/Game/Data/Locations.purs: base location-option routing
 - src/Game/Data/Locations/*: individual location records plus base navigation options
 - src/Game/Data/Characters.purs: NPC presence and base dialogue routing
@@ -114,6 +120,7 @@ Prefer small, concrete updates that keep this guide aligned with current project
 - Floating-point equality: Number comparisons may need exact literals that include precision artifacts.
 - Transition field preservation: when building a full record in a transition, carry all GameState fields forward.
 - Content versus logic boundary: avoid hardcoding story content in Main.
+- Story flavor boundary: avoid hardcoding resolved-story prose or authored location text in Game.API; expose a data seam and keep the authored text in Game.Data.
 
 ## Current Plan Status Highlights
 
@@ -131,6 +138,7 @@ A change is done when all of the following are true:
 
 - Gameplay behavior exists in Game.API and is reachable through options
 - Data content is in Game.Data modules, not scattered in clients
+- Story-specific prose and location flavor live in Game.Data/story modules rather than Game.API
 - test/Main.purs includes coverage for new behavior and edge cases
 - npm test --silent passes
 - plan.md progress markers are updated
