@@ -304,7 +304,7 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       labels talk.state `shouldEqual` [ "build trust", "follow timeline", "ask for leads", "press harder", "leave" ]
 
       let leave = selectOption testGameData 5 talk.state
-      leave.reply `shouldEqual` "Goodbye!"
+      leave.reply `shouldEqual` "You end the conversation."
       labels leave.state `shouldEqual` [ "rest", "to B", "read board", "talk to witness", "get key", "discover support", "compose story", "view notebook" ]
 
     it "supports branching dialogue nodes and returning to root options" do

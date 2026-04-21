@@ -1206,7 +1206,7 @@ applyAction gameData selectedLabel action state =
 
     EndDialogueAction ->
       { state: state { activeDialogue = Nothing, activeDialogueNode = Nothing }
-      , reply: "Goodbye!"
+      , reply: "You end the conversation."
       }
 
     ViewNotebookAction ->
