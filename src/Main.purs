@@ -39,7 +39,15 @@ handleInput rawInput state =
           runLoop state
 
         Just picked ->
-          runChoice picked state
+          let
+            optionCount = Array.length (currentOptions gameData state)
+          in
+            if picked < 1 || picked > optionCount then do
+              log ("Invalid option. Available options:\n" <> optionsText gameData state)
+              log "0. quit"
+              runLoop state
+            else
+              runChoice picked state
 
 runLoop :: GameState -> Effect Unit
 runLoop state = do

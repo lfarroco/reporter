@@ -129,9 +129,11 @@ parkLocationOptions state =
         ]
 
 playerOfficeLocationOptions :: GameState -> Array PlayerOption
-playerOfficeLocationOptions _ =
-  [ option "sort old tip envelopes" (SpeakAndDiscoverLeadAction "An unsigned envelope on your desk mentions 'late-night wheelbarrow traffic near Memorial Park' in all-caps red ink." missingGnomesLeadId)
-  ]
+playerOfficeLocationOptions state =
+  optionsWhen
+    (not (leadGate missingGnomesLeadId state))
+    [ option "sort old tip envelopes" (SpeakAndDiscoverLeadAction "An unsigned envelope on your desk mentions 'late-night wheelbarrow traffic near Memorial Park' in all-caps red ink." missingGnomesLeadId)
+    ]
 
 mabelRootOptions :: GameState -> Array PlayerOption
 mabelRootOptions _ =
