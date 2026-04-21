@@ -108,6 +108,8 @@ data OptionAction
   | SelectStoryLeadAction LeadId
   | DeselectStoryLeadAction LeadId
   | PublishStoryAction
+  | ConfirmPublishStoryAction
+  | CancelPublishStoryAction
   | CloseStoryBuilderAction
   | EndDialogueAction
   | ViewNotebookAction
@@ -173,6 +175,11 @@ type PublishedStory =
   , completeness :: Number
   }
 
+type StoryDraft =
+  { storyName :: String
+  , leadIds :: Array LeadId
+  }
+
 type GameState =
   { location :: Location
   , timeOfDay :: TimeOfDay
@@ -185,6 +192,7 @@ type GameState =
   , npcTrust :: Array NPCTrust
   , discoveredLeads :: Array LeadId
   , selectedStoryLeads :: Array LeadId
+  , storyDrafts :: Array StoryDraft
   , inventory :: Array ItemId
   , credibility :: Number
   , insight :: Int
@@ -196,6 +204,7 @@ type GameState =
   , victoryAchieved :: Boolean
   , noticeBoard :: Array String
   , activeStoryId :: Maybe String
+  , publishConfirmPending :: Boolean
   , askedInsightQuestions :: Array String
   , locationPeopleOpen :: Boolean
   , unlockedLocationSecrets :: Array String
@@ -221,6 +230,7 @@ createInitialState gameData startLocationId =
   , npcTrust: []
   , discoveredLeads: []
   , selectedStoryLeads: []
+  , storyDrafts: []
   , inventory: []
   , credibility: 0.8
   , insight: 3
@@ -232,6 +242,7 @@ createInitialState gameData startLocationId =
   , victoryAchieved: false
   , noticeBoard: [ "Lead: Noise complaint at the marina last night." ]
   , activeStoryId: Nothing
+  , publishConfirmPending: false
   , askedInsightQuestions: []
   , locationPeopleOpen: false
   , unlockedLocationSecrets: []
@@ -390,6 +401,90 @@ addSelectedStoryLead leadId selectedStoryLeads =
 removeSelectedStoryLead :: LeadId -> Array LeadId -> Array LeadId
 removeSelectedStoryLead leadId selectedStoryLeads =
   Array.filter (_ /= leadId) selectedStoryLeads
+
+storyDraftLeadIds :: String -> Array StoryDraft -> Array LeadId
+storyDraftLeadIds storyName storyDrafts =
+  case Array.find (\draft -> draft.storyName == storyName) storyDrafts of
+    Just draft -> draft.leadIds
+    Nothing -> []
+
+removeStoryDraft :: String -> Array StoryDraft -> Array StoryDraft
+removeStoryDraft storyName storyDrafts =
+  Array.filter (\draft -> draft.storyName /= storyName) storyDrafts
+
+upsertStoryDraft :: String -> Array LeadId -> Array StoryDraft -> Array StoryDraft
+upsertStoryDraft storyName leadIds storyDrafts =
+  if Array.null leadIds then
+    removeStoryDraft storyName storyDrafts
+  else
+    removeStoryDraft storyName storyDrafts <> [ { storyName, leadIds } ]
+
+storyLeadIdsByName :: GameData -> String -> Array LeadId
+storyLeadIdsByName gameData storyName =
+  case Array.find (\story -> story.name == storyName) gameData.stories of
+    Just story -> story.leadIds
+    Nothing -> []
+
+selectedLeadsForActiveStory :: GameData -> GameState -> Array Lead
+selectedLeadsForActiveStory gameData state =
+  case state.activeStoryId of
+    Just storyName ->
+      let
+        storyLeadIds = storyLeadIdsByName gameData storyName
+        filteredIds = Array.filter (\leadId -> elem leadId storyLeadIds) state.selectedStoryLeads
+      in
+        Array.mapMaybe gameData.findLead filteredIds
+
+    Nothing ->
+      []
+
+selectionProgressLine :: GameData -> GameState -> String
+selectionProgressLine gameData state =
+  case state.activeStoryId of
+    Just storyName ->
+      let
+        storyLeadIds = storyLeadIdsByName gameData storyName
+        discoveredCount = Array.length (Array.filter (\leadId -> elem leadId state.discoveredLeads) storyLeadIds)
+        selectedCount = Array.length (Array.filter (\leadId -> elem leadId state.selectedStoryLeads) storyLeadIds)
+      in
+        "Selected leads: " <> show selectedCount <> "/" <> show discoveredCount <> " discovered"
+
+    Nothing ->
+      "Selected leads: 0"
+
+draftPreviewLine :: GameData -> GameState -> String
+draftPreviewLine gameData state =
+  let
+    leads = selectedLeadsForActiveStory gameData state
+  in
+    if Array.null leads then
+      "Draft preview: choose at least one lead."
+    else
+      "Draft preview - truth: " <> show (truthScore leads)
+        <> " | coherence: " <> show (coherenceScore leads)
+        <> " | completeness: " <> show (completenessScore leads)
+
+selectionFeedbackReply :: GameData -> String -> GameState -> String
+selectionFeedbackReply gameData base state =
+  base <> "\n" <> selectionProgressLine gameData state <> "\n" <> draftPreviewLine gameData state
+
+isLowConfidencePublish :: Number -> Number -> Boolean
+isLowConfidencePublish truth completeness =
+  truth < 0.5 && completeness < 0.5
+
+publishRiskLabel :: Number -> Number -> String
+publishRiskLabel truth completeness
+  | truth >= 0.8 && completeness >= 0.7 = "low"
+  | truth >= 0.6 && completeness >= 0.5 = "medium"
+  | otherwise = "high"
+
+formatSignedTenth :: Number -> String
+formatSignedTenth value =
+  let
+    rounded = Int.toNumber (Int.round (value * 10.0)) / 10.0
+    sign = if rounded > 0.0 then "+" else ""
+  in
+    sign <> show rounded
 
 clampTrust :: Number -> Number
 clampTrust trust = max 0.0 (min 1.0 trust)
@@ -736,18 +831,15 @@ notebookStoryOptions gameData state =
          ]
 
 storyBuilderOptions :: GameData -> GameState -> Array PlayerOption
-storyBuilderOptions gameData { discoveredLeads, selectedStoryLeads, activeStoryId } =
+storyBuilderOptions gameData { discoveredLeads, selectedStoryLeads, activeStoryId, publishConfirmPending } =
   case activeStoryId of
     Nothing ->
       map (\story -> { label: story.name, action: OpenStoryForEditingAction story.name }) gameData.stories
         <> [ { label: "close notebook", action: CloseStoryBuilderAction } ]
     Just storyName ->
       let
-        storyLeadIds =
-          case Array.find (\s -> s.name == storyName) gameData.stories of
-            Just story -> story.leadIds
-            Nothing -> []
-        leadOptions =
+        storyLeadIds = storyLeadIdsByName gameData storyName
+        discoveredLeadOptions =
           Array.mapMaybe
             (\leadId -> do
               lead <- gameData.findLead leadId
@@ -758,11 +850,37 @@ storyBuilderOptions gameData { discoveredLeads, selectedStoryLeads, activeStoryI
                 Just { label: "[ ] - " <> lead.description, action: SelectStoryLeadAction leadId }
             )
             storyLeadIds
+
+        lockedLeadSlots =
+          Array.mapMaybe
+            (\entry ->
+              if entry.discovered then
+                Nothing
+              else
+                Just { label: "[ ] - undiscovered lead #" <> show entry.index, action: SelectStoryLeadAction entry.leadId }
+            )
+            (Array.mapWithIndex
+              (\idx leadId ->
+                { index: idx + 1
+                , leadId
+                , discovered: elem leadId discoveredLeads
+                }
+              )
+              storyLeadIds
+            )
+
+        publishOptions =
+          if publishConfirmPending then
+            [ { label: "publish anyway", action: ConfirmPublishStoryAction }
+            , { label: "keep editing", action: CancelPublishStoryAction }
+            ]
+          else
+            [ { label: "publish story", action: PublishStoryAction } ]
       in
-        leadOptions
-          <> [ { label: "publish story", action: PublishStoryAction }
-             , { label: "back to stories", action: BackToStoryListAction }
-             ]
+        discoveredLeadOptions
+          <> publishOptions
+          <> [ { label: "back to stories", action: BackToStoryListAction } ]
+          <> lockedLeadSlots
 
 renderNotebook :: GameData -> GameState -> String
 renderNotebook gameData state =
@@ -916,28 +1034,50 @@ renderDayEndReport gameData state =
 publishStory :: GameData -> GameState -> StepResult
 publishStory gameData state =
   let
-    leads = selectedLeads gameData state
+    leads = selectedLeadsForActiveStory gameData state
+    truth = truthScore leads
+    coherence = coherenceScore leads
+    completeness = completenessScore leads
   in
     if Array.null leads then
       { state
       , reply: "Select at least one lead before publishing."
       }
+    else if isLowConfidencePublish truth completeness && not state.publishConfirmPending then
+      { state: state { publishConfirmPending = true }
+      , reply:
+          "This draft looks risky to publish.\n"
+            <> "truth: " <> show truth <> "\n"
+            <> "coherence: " <> show coherence <> "\n"
+            <> "completeness: " <> show completeness <> "\n"
+            <> "Choose 'publish anyway' to proceed or 'keep editing' to revise."
+      }
     else
       let
-        truth = truthScore leads
-        coherence = coherenceScore leads
-        completeness = completenessScore leads
         story = { leads: map (\lead -> lead.id) leads, truth, coherence, completeness }
+        sourceIds = sourceDialogueIds leads
+        sourceNames = intercalate ", " (map gameData.describeDialogue sourceIds)
+        trustDelta = if truth >= 0.7 then 0.1 else -0.1
         withConsequences = applyPublishConsequences truth leads state
         withResolvedStories =
           case state.activeStoryId of
             Just storyName | truth >= 0.7 -> addResolvedStory storyName withConsequences.resolvedStories
             _ -> withConsequences.resolvedStories
+        isResolved =
+          case state.activeStoryId of
+            Just storyName -> elem storyName withResolvedStories
+            Nothing -> false
+        credibilityDelta = withConsequences.credibility - state.credibility
         withStorageState = withConsequences
           { dailyPublishedStories = state.dailyPublishedStories <> [ story ]
           , storyBuilderOpen = false
           , selectedStoryLeads = []
           , activeStoryId = Nothing
+          , publishConfirmPending = false
+          , storyDrafts =
+              case state.activeStoryId of
+                Just storyName -> removeStoryDraft storyName state.storyDrafts
+                Nothing -> state.storyDrafts
           , resolvedStories = withResolvedStories
           }
       in
@@ -947,7 +1087,10 @@ publishStory gameData state =
               <> "truth: " <> show truth <> "\n"
               <> "coherence: " <> show coherence <> "\n"
               <> "completeness: " <> show completeness <> "\n"
-              <> "credibility: " <> show withConsequences.credibility
+                <> "credibility: " <> show withConsequences.credibility <> " (" <> formatSignedTenth credibilityDelta <> ")\n"
+                <> "source trust: " <> formatSignedTenth trustDelta <> (if Array.null sourceIds then " (none)" else " (" <> sourceNames <> ")") <> "\n"
+              <> "story status: " <> (if isResolved then "resolved" else "developing") <> "\n"
+              <> "risk signal: " <> publishRiskLabel truth completeness
         }
 
 applyAction :: GameData -> Maybe String -> OptionAction -> GameState -> StepResult
@@ -1107,33 +1250,34 @@ applyAction gameData selectedLabel action state =
         remainingSecrets =
           Array.filter (\secret -> not (elem secret.key state.unlockedLocationSecrets)) locationSecrets
       in
-      if Array.null remainingSecrets then
-        { state
-        , reply: "You don't spot any new angles to investigate here."
-        }
-      else if state.insight >= 1 then
-        case pickInvestigationSecret remainingSecrets state.investigationSeed of
-          Just picked ->
-            let
-              withCost =
-                state
-                  { insight = state.insight - 1
-                  , investigationSeed = picked.nextSeed
-                  , unlockedLocationSecrets = addUnlockedLocationSecret picked.secret.key state.unlockedLocationSecrets
-                  }
-              discovered = applyAction gameData (Just picked.secret.option.label) picked.secret.option.action withCost
-            in
-              { state: discovered.state
-              , reply: "You investigate the area and uncover something new.\n" <> discovered.reply
+        if Array.null remainingSecrets then
+          { state
+          , reply: "You don't spot any new angles to investigate here."
+          }
+        else if state.insight >= 1 then
+          case pickInvestigationSecret remainingSecrets state.investigationSeed of
+            Just picked ->
+              let
+                withCost =
+                  state
+                    { insight = state.insight - 1
+                    , investigationSeed = picked.nextSeed
+                    , unlockedLocationSecrets = addUnlockedLocationSecret picked.secret.key state.unlockedLocationSecrets
+                    }
+                discovered = applyAction gameData (Just picked.secret.option.label) picked.secret.option.action withCost
+              in
+                { state: discovered.state
+                , reply: "You investigate the area and uncover something new.\n" <> discovered.reply
+                }
+
+            Nothing ->
+              { state
+              , reply: "You don't spot any new angles to investigate here."
               }
-          Nothing ->
-            { state
-            , reply: "You don't spot any new angles to investigate here."
-            }
-      else
-        { state
-        , reply: "You don't have enough insight to investigate right now."
-        }
+        else
+          { state
+          , reply: "You don't have enough insight to investigate right now."
+          }
 
     SpeakAction line ->
       { state
@@ -1172,37 +1316,81 @@ applyAction gameData selectedLabel action state =
       }
 
     OpenStoryForEditingAction storyName ->
-      { state: state { activeStoryId = Just storyName, selectedStoryLeads = [] }
-      , reply: "Editing story: " <> storyName <> ". Select leads to include."
-      }
+      let
+        draftLeads = storyDraftLeadIds storyName state.storyDrafts
+        draftState = state { activeStoryId = Just storyName, selectedStoryLeads = draftLeads, publishConfirmPending = false }
+      in
+        { state: draftState
+        , reply:
+            "Editing story: " <> storyName <> ". Select leads to include.\n"
+              <> selectionProgressLine gameData draftState
+              <> "\n"
+              <> draftPreviewLine gameData draftState
+        }
 
     BackToStoryListAction ->
-      { state: state { activeStoryId = Nothing, selectedStoryLeads = [] }
-      , reply: "Back to story list."
-      }
+      let
+        nextDrafts =
+          case state.activeStoryId of
+            Just storyName -> upsertStoryDraft storyName state.selectedStoryLeads state.storyDrafts
+            Nothing -> state.storyDrafts
+      in
+        { state: state { activeStoryId = Nothing, selectedStoryLeads = [], publishConfirmPending = false, storyDrafts = nextDrafts }
+        , reply: "Back to story list."
+        }
 
     SelectStoryLeadAction leadId ->
       if elem leadId state.discoveredLeads then
-        { state: state { selectedStoryLeads = addSelectedStoryLead leadId state.selectedStoryLeads }
-        , reply: "Lead selected for story."
-        }
+        let
+          nextSelected = addSelectedStoryLead leadId state.selectedStoryLeads
+          nextDrafts =
+            case state.activeStoryId of
+              Just storyName -> upsertStoryDraft storyName nextSelected state.storyDrafts
+              Nothing -> state.storyDrafts
+          nextState = state { selectedStoryLeads = nextSelected, publishConfirmPending = false, storyDrafts = nextDrafts }
+        in
+          { state: nextState
+          , reply: selectionFeedbackReply gameData "Lead selected for story." nextState
+          }
       else
         { state
         , reply: "You cannot select a lead you have not discovered."
         }
 
     DeselectStoryLeadAction leadId ->
-      { state: state { selectedStoryLeads = removeSelectedStoryLead leadId state.selectedStoryLeads }
-      , reply: "Lead removed from story."
-      }
+      let
+        nextSelected = removeSelectedStoryLead leadId state.selectedStoryLeads
+        nextDrafts =
+          case state.activeStoryId of
+            Just storyName -> upsertStoryDraft storyName nextSelected state.storyDrafts
+            Nothing -> state.storyDrafts
+        nextState = state { selectedStoryLeads = nextSelected, publishConfirmPending = false, storyDrafts = nextDrafts }
+      in
+        { state: nextState
+        , reply: selectionFeedbackReply gameData "Lead removed from story." nextState
+        }
 
     PublishStoryAction ->
       publishStory gameData state
 
-    CloseStoryBuilderAction ->
-      { state: state { storyBuilderOpen = false, selectedStoryLeads = [], activeStoryId = Nothing }
-      , reply: "You close the notebook."
+    ConfirmPublishStoryAction ->
+      publishStory gameData (state { publishConfirmPending = true })
+
+    CancelPublishStoryAction ->
+      { state: state { publishConfirmPending = false }
+      , reply: "Kept as draft. Continue editing your leads."
       }
+
+    CloseStoryBuilderAction ->
+      let
+        nextDrafts =
+          case state.activeStoryId of
+            Just storyName -> upsertStoryDraft storyName state.selectedStoryLeads state.storyDrafts
+            Nothing -> state.storyDrafts
+      in
+        { state: state { storyBuilderOpen = false, selectedStoryLeads = [], activeStoryId = Nothing, publishConfirmPending = false, storyDrafts = nextDrafts }
+        , reply: "You close the notebook."
+        }
 
     EndDialogueAction ->
       { state: state { activeDialogue = Nothing, activeDialogueNode = Nothing }

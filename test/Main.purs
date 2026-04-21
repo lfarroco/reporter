@@ -378,20 +378,36 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       optionsText testGameData builder.state `shouldEqual` "1 Test Story\n2 close notebook"
 
       let openStory = selectOption testGameData 1 builder.state
-      openStory.reply `shouldEqual` "Editing story: Test Story. Select leads to include."
-      labels openStory.state `shouldEqual` [ "[ ] - Support clue from scene.", "publish story", "back to stories" ]
-      optionsText testGameData openStory.state `shouldEqual` "1 [ ] - Support clue from scene.\n2 publish story\n3 back to stories"
+      openStory.reply `shouldEqual`
+        "Editing story: Test Story. Select leads to include.\nSelected leads: 0/1 discovered\nDraft preview: choose at least one lead."
+      labels openStory.state `shouldEqual` [ "[ ] - Support clue from scene.", "publish story", "back to stories", "[ ] - undiscovered lead #2", "[ ] - undiscovered lead #3" ]
+      optionsText testGameData openStory.state `shouldEqual`
+        "1 [ ] - Support clue from scene.\n2 publish story\n3 back to stories\n4 [ ] - undiscovered lead #2\n5 [ ] - undiscovered lead #3"
 
       let selected = selectOption testGameData 1 openStory.state
-      selected.reply `shouldEqual` "Lead selected for story."
-      labels selected.state `shouldEqual` [ "[x] - Support clue from scene.", "publish story", "back to stories" ]
-      optionsText testGameData selected.state `shouldEqual` "1 [x] - Support clue from scene.\n2 publish story\n3 back to stories"
+      selected.reply `shouldEqual`
+        "Lead selected for story.\nSelected leads: 1/1 discovered\nDraft preview - truth: 1.0 | coherence: 1.0 | completeness: 0.4"
+      labels selected.state `shouldEqual` [ "[x] - Support clue from scene.", "publish story", "back to stories", "[ ] - undiscovered lead #2", "[ ] - undiscovered lead #3" ]
+      optionsText testGameData selected.state `shouldEqual`
+        "1 [x] - Support clue from scene.\n2 publish story\n3 back to stories\n4 [ ] - undiscovered lead #2\n5 [ ] - undiscovered lead #3"
 
       let published = selectOption testGameData 2 selected.state
       published.reply `shouldEqual`
-        "Story published.\ntruth: 1.0\ncoherence: 1.0\ncompleteness: 0.4\ncredibility: 0.9"
+        "Story published.\ntruth: 1.0\ncoherence: 1.0\ncompleteness: 0.4\ncredibility: 0.9 (+0.1)\nsource trust: +0.1 (witness)\nstory status: resolved\nrisk signal: high"
       published.state.resolvedStories `shouldEqual` [ "Test Story" ]
       labels published.state `shouldEqual` [ "rest", "to B", "read board", "talk to witness", "get key", "discover support", "compose story", "view notebook" ]
+
+    it "keeps per-story draft lead selections when returning to the story list" do
+      let support = selectOption testGameData 6 initialTestState
+      let builder = selectOption testGameData 7 support.state
+      let openStory = selectOption testGameData 1 builder.state
+      let selected = selectOption testGameData 1 openStory.state
+      let backToStories = selectOption testGameData 3 selected.state
+      let reopen = selectOption testGameData 1 backToStories.state
+
+      labels reopen.state `shouldEqual` [ "[x] - Support clue from scene.", "publish story", "back to stories", "[ ] - undiscovered lead #2", "[ ] - undiscovered lead #3" ]
+      reopen.reply `shouldEqual`
+        "Editing story: Test Story. Select leads to include.\nSelected leads: 1/1 discovered\nDraft preview - truth: 1.0 | coherence: 1.0 | completeness: 0.4"
 
     it "applies publish consequences to source trust and credibility" do
       let discovered = selectOption testGameData 6 initialTestState
@@ -410,7 +426,8 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       let openBuilderAgain = selectOption testGameData 7 leave.state
       let openStoryAgain = selectOption testGameData 1 openBuilderAgain.state
       let selectRefute = selectOption testGameData 2 openStoryAgain.state
-      let publishFalse = selectOption testGameData 3 selectRefute.state
+      let publishWarning = selectOption testGameData 3 selectRefute.state
+      let publishFalse = selectOption testGameData 3 publishWarning.state
 
       (Array.index publishFalse.state.npcTrust 0 <#> _.trust) `shouldEqual` Just 0.5
       publishFalse.state.credibility `shouldEqual` 0.8
@@ -424,7 +441,8 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       let openBuilder = selectOption testGameData 7 leave.state
       let openStory = selectOption testGameData 1 openBuilder.state
       let selectRefute = selectOption testGameData 2 openStory.state
-      let publishLowTruth = selectOption testGameData 3 selectRefute.state
+      let publishWarning = selectOption testGameData 3 selectRefute.state
+      let publishLowTruth = selectOption testGameData 3 publishWarning.state
 
       publishLowTruth.state.credibility `shouldEqual` 0.7000000000000001
       Array.length publishLowTruth.state.dailyPublishedStories `shouldEqual` 1
@@ -443,7 +461,8 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       let openBuilder = selectOption testGameData 7 leave.state
       let openStory = selectOption testGameData 1 openBuilder.state
       let selectRefute = selectOption testGameData 2 openStory.state
-      let publishStory = selectOption testGameData 3 selectRefute.state
+      let publishWarning = selectOption testGameData 3 selectRefute.state
+      let publishStory = selectOption testGameData 3 publishWarning.state
 
       Array.length publishStory.state.dailyPublishedStories `shouldEqual` 1
       
@@ -463,7 +482,8 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       let openStory = selectOption testGameData 1 openBuilder.state
       let selectRefute = selectOption testGameData 2 openStory.state
 
-      let publishOne = selectOption testGameData 3 selectRefute.state
+      let publishWarning = selectOption testGameData 3 selectRefute.state
+      let publishOne = selectOption testGameData 3 publishWarning.state
       -- First publish lowers credibility by 0.1 (low truth: 0.4)
       publishOne.state.credibility `shouldEqual` 0.7000000000000001
 
