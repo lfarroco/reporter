@@ -507,3 +507,37 @@ Move storyline content out of character files and into per-story files so each s
 - The CLI (`Main.purs`) needs minimal changes — it already reads options and displays replies. New game modes (notebook tabs, story builder) are handled via `OptionAction` variants
 - `GameData` record acts as the "server config" — all content is injected through it, keeping `Game.API` content-agnostic
 - Tests should be written alongside each phase, not deferred
+
+---
+
+## Separation Audit — Story Data vs Core API vs CLI
+
+Audit date: 2026-04-21
+
+### Boundary Status
+
+- Story definitions are mostly well-separated into `src/Game/Data/Stories/*` and composed by `src/Game/Data/Stories.purs`.
+- CLI browsing/rendering is mostly thin in `src/Main.purs` (status line, location text, options list, input loop).
+- Core API is pure and reusable, but currently contains story-specific location closure prose and story-name branching logic in `locationDescription`, which is a data-layer concern.
+
+### Required Follow-up (Separation Hardening)
+
+#### Phase 10 — Architecture Boundary Hardening
+
+**10.1 Move resolved-location prose out of Game.API** `[pending]`
+- Remove story-name constants and story-specific `LocationId` branching from `Game.API.locationDescription`.
+- Add a data-provided location description seam to `GameData`, for example:
+  - `describeLocationFlavor :: GameState -> Location -> String`
+- Keep `Game.API.describeLocation` responsible only for generic framing (time/location header, dialogue/notebook mode).
+
+**10.2 Add story-level world-flavor composition in Game.Data** `[pending]`
+- Implement composition of resolved-story location prose in `src/Game/Data/Stories.purs` (or a dedicated data-side description module), alongside existing dialogue/location option composition.
+- Ensure closure text for Marina Smuggling, Mystery Smell, and Gnome Theft is authored in story/data modules, not API.
+
+**10.3 Keep CLI as presentation-only client** `[pending]`
+- Continue to avoid gameplay or story branching in `Main.purs`.
+- Optional cleanup: extract repetitive CLI print labels to helper functions without moving any game rules into CLI.
+
+**10.4 Add regression tests for architecture seam** `[pending]`
+- Add tests in `test/Main.purs` using fixture `GameData` that verify `describeLocation` output changes via injected data behavior rather than hardcoded API story branches.
+- Ensure tests still do not import production `Game.Data` modules.
