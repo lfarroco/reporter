@@ -3,13 +3,19 @@ module Main where
 import Prelude
 
 import CLI.Input (promptLine)
+import CLI.Terminal
+  ( ListCommand(..)
+  , clampPage
+  , pageCount
+  , parseListCommand
+  , renderListPromptHelp
+  , renderNumberedListPage
+  )
 import Data.Array as Array
-import Data.Int as Int
 import Data.Maybe (Maybe(..))
-import Data.String.Common as String
 import Effect (Effect)
 import Effect.Console (log)
-import Game.API (GameState, TimeOfDay(..), currentOptions, describeLocation, optionsText, selectOption)
+import Game.API (GameState, TimeOfDay(..), currentOptions, describeLocation, selectOption)
 import Game.Data (gameData, initialState)
 
 pad2 :: Int -> String
@@ -34,8 +40,11 @@ timeOfDayLabel state =
     Day -> "Day"
     Night -> "Night"
 
-printState :: GameState -> Effect Unit
-printState state = do
+printState :: GameState -> Int -> Effect Unit
+printState state page = do
+  let optionLabels = map _.label (currentOptions gameData state)
+  let totalPages = pageCount optionLabels
+  let safePage = clampPage page totalPages
   log
     ( "Status: " <> clockLabel state
         <> " | time " <> timeOfDayLabel state
@@ -46,49 +55,57 @@ printState state = do
         <> " | active lead " <> activeLeadLabel state
     )
   log (describeLocation gameData state)
-  log ("Available options:\n" <> optionsText gameData state)
-  log "0. quit"
+  log ("Available options:\n" <> renderNumberedListPage safePage optionLabels)
+  log (renderListPromptHelp totalPages)
 
 runChoice :: Int -> GameState -> Effect Unit
 runChoice picked state = do
   let result = selectOption gameData picked state
   log "\n========================================"
   log result.reply
-  runLoop result.state
+  runLoop result.state 0
 
-handleInput :: String -> GameState -> Effect Unit
-handleInput rawInput state =
+handleInput :: String -> GameState -> Int -> Effect Unit
+handleInput rawInput state page =
   let
-    input = String.trim rawInput
+    optionLabels = map _.label (currentOptions gameData state)
+    optionCount = Array.length optionLabels
+    totalPages = pageCount optionLabels
+    safePage = clampPage page totalPages
   in
-    if input == "0" then
-      log "Goodbye!"
-    else
-      case Int.fromString input of
-        Nothing -> do
-          log "Please enter a valid option number."
-          runLoop state
+    case parseListCommand rawInput of
+      ListQuit ->
+        log "Goodbye!"
 
-        Just picked ->
-          let
-            optionCount = Array.length (currentOptions gameData state)
-          in
-            if picked < 1 || picked > optionCount then do
-              log ("Invalid option. Available options:\n" <> optionsText gameData state)
-              log "0. quit"
-              runLoop state
-            else
-              runChoice picked state
+      ListNextPage ->
+        runLoop state (clampPage (safePage + 1) totalPages)
 
-runLoop :: GameState -> Effect Unit
-runLoop state = do
-  printState state
+      ListPrevPage ->
+        runLoop state (clampPage (safePage - 1) totalPages)
+
+      ListPick picked ->
+        if picked < 1 || picked > optionCount then do
+          log ("Invalid option. Available options:\n" <> renderNumberedListPage safePage optionLabels)
+          log (renderListPromptHelp totalPages)
+          runLoop state safePage
+        else
+          runChoice picked state
+
+      ListInvalid -> do
+        log "Please enter a valid option number."
+        log (renderListPromptHelp totalPages)
+        runLoop state safePage
+
+runLoop :: GameState -> Int -> Effect Unit
+runLoop state page = do
+  printState state page
   choice <- promptLine "> "
-  handleInput choice state
+  handleInput choice state page
 
 main :: Effect Unit
 main = do
   log "Game API CLI"
   let optionCount = show (Array.length (currentOptions gameData initialState))
-  log ("Pick an option number and press Enter (0-" <> optionCount <> ")")
-  runLoop initialState
+  log ("Pick an option number and press Enter (0-" <> optionCount <> ").")
+  log "Use n/p to navigate pages when the options list has more than 10 entries."
+  runLoop initialState 0

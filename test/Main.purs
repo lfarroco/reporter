@@ -2,6 +2,19 @@ module Test.Main where
 
 import Prelude
 
+import CLI.Terminal
+  ( ListCommand(..)
+  , ToggleCommand(..)
+  , clampPage
+  , pageCount
+  , pageItems
+  , parseListCommand
+  , parseToggleCommand
+  , renderNumberedListPage
+  , renderTogglePage
+  , setAllToggles
+  , toggleAt
+  )
 import Data.Array as Array
 import Data.Foldable (elem)
 import Data.Maybe (Maybe(..))
@@ -296,6 +309,90 @@ pacingOptionsForTest _ =
 
 main :: Effect Unit
 main = launchAff_ $ runSpec [ consoleReporter ] do
+  describe "CLI.Terminal" do
+    it "paginates with a maximum of 10 entries per page" do
+      let items = Array.range 1 21
+
+      pageCount items `shouldEqual` 3
+      pageItems 0 items `shouldEqual` Array.range 1 10
+      pageItems 1 items `shouldEqual` Array.range 11 20
+      pageItems 2 items `shouldEqual` [ 21 ]
+      pageItems 99 items `shouldEqual` [ 21 ]
+
+    it "renders numbered pages with global indexes" do
+      let optionLabels = map (\n -> "option " <> show n) (Array.range 1 12)
+      let renderedPageTwo = renderNumberedListPage 1 optionLabels
+
+      String.contains (Pattern "Page 2/2") renderedPageTwo `shouldEqual` true
+      String.contains (Pattern "11. option 11") renderedPageTwo `shouldEqual` true
+      String.contains (Pattern "12. option 12") renderedPageTwo `shouldEqual` true
+
+    it "parses list commands for pick, paging, and quit" do
+      (case parseListCommand "12" of
+        ListPick 12 -> true
+        _ -> false
+      ) `shouldEqual` true
+      (case parseListCommand "n" of
+        ListNextPage -> true
+        _ -> false
+      ) `shouldEqual` true
+      (case parseListCommand "prev" of
+        ListPrevPage -> true
+        _ -> false
+      ) `shouldEqual` true
+      (case parseListCommand "0" of
+        ListQuit -> true
+        _ -> false
+      ) `shouldEqual` true
+      (case parseListCommand "not-a-command" of
+        ListInvalid -> true
+        _ -> false
+      ) `shouldEqual` true
+
+    it "supports toggle form commands and state updates" do
+      let toggles =
+            [ { label: "alpha", selected: false }
+            , { label: "beta", selected: true }
+            ]
+
+      (case parseToggleCommand "all" of
+        ToggleAll -> true
+        _ -> false
+      ) `shouldEqual` true
+      (case parseToggleCommand "none" of
+        ToggleNone -> true
+        _ -> false
+      ) `shouldEqual` true
+      (case parseToggleCommand "done" of
+        ToggleDone -> true
+        _ -> false
+      ) `shouldEqual` true
+      (case parseToggleCommand "2" of
+        ToggleAt 2 -> true
+        _ -> false
+      ) `shouldEqual` true
+      (case parseToggleCommand "bad" of
+        ToggleInvalid -> true
+        _ -> false
+      ) `shouldEqual` true
+
+      let toggled = toggleAt 1 toggles
+      (toggled <#> \items -> Array.index items 0 <#> _.selected) `shouldEqual` Just (Just true)
+      toggleAt 0 toggles `shouldEqual` Nothing
+
+      let allOn = setAllToggles true toggles
+      map _.selected allOn `shouldEqual` [ true, true ]
+
+      let rendered = renderTogglePage 0 toggles
+      String.contains (Pattern "1. [ ] alpha") rendered `shouldEqual` true
+      String.contains (Pattern "2. [x] beta") rendered `shouldEqual` true
+
+    it "clamps page bounds safely" do
+      clampPage (-1) 3 `shouldEqual` 0
+      clampPage 1 3 `shouldEqual` 1
+      clampPage 5 3 `shouldEqual` 2
+      clampPage 10 0 `shouldEqual` 0
+
   describe "Game.API" do
     it "moves between connected locations and rejects invalid selections" do
       let start = initialTestState
