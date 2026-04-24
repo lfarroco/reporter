@@ -17,5 +17,8 @@
   "devDependencies": {
     "purescript": "^0.15.16",
     "spago": "^1.0.4"
+  },
+  "dependencies": {
+    "ansi-escapes": "^7.3.0"
   }
 }

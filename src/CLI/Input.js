@@ -7,7 +7,19 @@ export const promptLine = prompt => () => {
 	const buffer = Buffer.alloc(1);
 
 	while (true) {
-		const readCount = fs.readSync(0, buffer, 0, 1, null);
+		let readCount = 0;
+
+		try {
+			readCount = fs.readSync(0, buffer, 0, 1, null);
+		} catch (error) {
+			// Some terminals expose stdin in non-blocking mode and can throw EAGAIN
+			// when no byte is available yet. Keep waiting for input instead of crashing.
+			if (error != null && error.code === "EAGAIN") {
+				continue;
+			}
+
+			throw error;
+		}
 
 		if (readCount === 0) {
 			break;
