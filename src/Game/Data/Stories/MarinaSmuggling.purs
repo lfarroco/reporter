@@ -7,7 +7,7 @@ import Data.Maybe (Maybe(..))
 import Game.API (Lead, LeadId(..), LeadType(..), GameState, Hypothesis, HypothesisId(..), LocationId(..), OptionAction(..), PlayerOption, StoryDimension(..), Support(..), TimeOfDay(..), credibilityGate, trustGate)
 import Game.Data.Ids (dockWorkerDialogueId, marinaId, marinaWarehouseId, mayorDialogueId, mayorOfficeId)
 import Game.Data.Items (cameraItemId, rustyKeyItemId)
-import Game.Data.Stories.Options (backAndLeave, eitherOption, option, optionsWhen, repeatableIpQuestion)
+import Game.Data.Stories.Options (anyLeadKnown, backAndLeave, eitherOption, option, optionsWhen, optionsWhenAnyLead, repeatableIpQuestion)
 import Game.Data.Types (StoryContribution)
 
 marinaSmugglingHypothesisId :: HypothesisId
@@ -172,10 +172,22 @@ leads =
 marinaSmugglingResolved :: GameState -> Boolean
 marinaSmugglingResolved state = "Marina Smuggling" `elem` state.resolvedStories
 
+marinaInvestigationLeadIds :: Array LeadId
+marinaInvestigationLeadIds =
+  [ lateNightCrateMovementLeadId
+  , unmarkedCratesLeadId
+  , mayorInspectsGateLeadId
+  , mayorCarBeforeDawnLeadId
+  , looseWinchLeadId
+  , publicRecordsClaimLeadId
+  , cratesThroughFencePhotoLeadId
+  ]
+
+marinaInvestigationKnown :: GameState -> Boolean
+marinaInvestigationKnown state = anyLeadKnown marinaInvestigationLeadIds state
+
 mayorInvolvementKnown :: GameState -> Boolean
-mayorInvolvementKnown state =
-  mayorInspectsGateLeadId `elem` state.discoveredLeads
-    || mayorCarBeforeDawnLeadId `elem` state.discoveredLeads
+mayorInvolvementKnown state = anyLeadKnown [ mayorInspectsGateLeadId, mayorCarBeforeDawnLeadId ] state
 
 dockWorkerMarinaOptions :: GameState -> Array PlayerOption
 dockWorkerMarinaOptions state =
@@ -255,8 +267,11 @@ mayorOfficeLocationOptions state =
     [ option "read posted compliance memo" (SpeakAction "A new memo on the wall outlines after-hours shipping disclosures and mandatory third-party audits.")
     ]
   else
-    [ option "scan the mayor's visitor ledger" (SpeakAndDiscoverLeadAction "A half-covered visitor ledger shows repeated after-hours marina entries signed with the mayor's initials." mayorCarBeforeDawnLeadId)
-    ]
+    optionsWhenAnyLead
+      marinaInvestigationLeadIds
+      state
+      [ option "scan the mayor's visitor ledger" (SpeakAndDiscoverLeadAction "A half-covered visitor ledger shows repeated after-hours marina entries signed with the mayor's initials." mayorCarBeforeDawnLeadId)
+      ]
 
 marinaWarehouseLocationOptions :: GameState -> Array PlayerOption
 marinaWarehouseLocationOptions state =
@@ -297,15 +312,17 @@ dockWorkerRootOptions state =
 
 mayorRootOptions :: GameState -> Array PlayerOption
 mayorRootOptions state =
-  [ eitherOption
-      (marinaSmugglingResolved state)
-      (option "ask about post-investigation policy" (SetDialogueNodeAction "mayor-marina" "Policy updates are in place. Ask your follow-up questions."))
-      (option "question marina operations" (SetDialogueNodeAction "mayor-marina" "If this is about the marina, keep your questions precise."))
-  , eitherOption
-      (marinaSmugglingResolved state)
-      (option "ask about records transparency" (SetDialogueNodeAction "mayor-records" "You want transparency details? Fine. Ask."))
-      (option "question office records" (SetDialogueNodeAction "mayor-records" "Records are handled through proper channels. Ask directly if you must."))
-  ]
+  if marinaSmugglingResolved state then
+    [ option "ask about post-investigation policy" (SetDialogueNodeAction "mayor-marina" "Policy updates are in place. Ask your follow-up questions.")
+    , option "ask about records transparency" (SetDialogueNodeAction "mayor-records" "You want transparency details? Fine. Ask.")
+    ]
+  else
+    optionsWhenAnyLead
+      marinaInvestigationLeadIds
+      state
+      [ option "question marina operations" (SetDialogueNodeAction "mayor-marina" "If this is about the marina, keep your questions precise.")
+      , option "question office records" (SetDialogueNodeAction "mayor-records" "Records are handled through proper channels. Ask directly if you must.")
+      ]
 
 storyContribution :: StoryContribution
 storyContribution =

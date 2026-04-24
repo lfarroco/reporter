@@ -5,7 +5,8 @@ import Prelude
 import Data.Foldable (elem)
 import Data.Maybe (Maybe(..))
 import Game.API (Lead, LeadId(..), LeadType(..), GameState, Hypothesis, HypothesisId(..), LocationId(..), OptionAction(..), PlayerOption, StoryDimension(..), Support(..), TimeOfDay(..), leadGate, trustGate)
-import Game.Data.Ids (dinerId, dockWorkerDialogueId, mabelDialogueId, parkId, salDialogueId, timmyDialogueId, townSquareId)
+import Game.Data.Ids (dinerId, mabelDialogueId, parkId, salDialogueId, timmyDialogueId, townSquareId)
+import Game.Data.Stories.MarinaSmuggling as MarinaSmuggling
 import Game.Data.Stories.Options (backAndLeave, eitherOption, option, optionsWhen, repeatableIpQuestion)
 import Game.Data.Types (StoryContribution)
 
@@ -175,7 +176,7 @@ timmyTipsOptions state =
     <> [ option "ask about the smell" (SpeakAndDiscoverLeadAction "I've been investigating the smell for my column 'Timmy's Hot Takes.' Current theory: it's either Sal's kitchen or an ancient evil awakening beneath the town. I'm leaning toward the ancient evil but my editor — that's also me — thinks it's less likely." smellComplaintsLeadId)
        ]
     <> optionsWhen
-        (dockWorkerDialogueId `elem` state.metDialogues)
+      (MarinaSmuggling.marinaInvestigationKnown state)
         [ option "ask about the marina" (SpeakAction "The marina? Oh yeah, something weird is going on there. I tried to investigate but the dock worker told me to 'go do my homework.' Which, fair, I was behind on fractions.")
         ]
     <> backAndLeave "I've got more scoops if you need them. Metaphorical scoops. And also literal scoops, I have ice cream."

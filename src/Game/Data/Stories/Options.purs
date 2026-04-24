@@ -2,7 +2,8 @@ module Game.Data.Stories.Options where
 
 import Prelude
 
-import Game.API (OptionAction(..), PlayerOption)
+import Data.Array as Array
+import Game.API (GameState, LeadId, OptionAction(..), PlayerOption, leadGate)
 
 option :: String -> OptionAction -> PlayerOption
 option label action = { label, action }
@@ -14,6 +15,12 @@ repeatableIpQuestion baseLabel cost line =
 optionsWhen :: Boolean -> Array PlayerOption -> Array PlayerOption
 optionsWhen condition options =
   if condition then options else []
+
+anyLeadKnown :: Array LeadId -> GameState -> Boolean
+anyLeadKnown leadIds state = Array.any (\leadId -> leadGate leadId state) leadIds
+
+optionsWhenAnyLead :: Array LeadId -> GameState -> Array PlayerOption -> Array PlayerOption
+optionsWhenAnyLead leadIds state = optionsWhen (anyLeadKnown leadIds state)
 
 eitherOption :: Boolean -> PlayerOption -> PlayerOption -> PlayerOption
 eitherOption condition onTrue onFalse =
