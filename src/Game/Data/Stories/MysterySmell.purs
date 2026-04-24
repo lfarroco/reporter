@@ -216,15 +216,11 @@ mabelRootOptions state =
 
 mysterySmellLocationDescription :: GameState -> Maybe String
 mysterySmellLocationDescription state@{ location, timeOfDay }
-  | not (mysterySmellResolved state) = Nothing
+  | mysterySmellResolved state = Nothing
   | otherwise =
       case location.id, timeOfDay of
-        LocationId "town-square", Day -> Just "The square is busy enough to hide a rumor in plain sight. The public notice board faces the crossroads between the marina, town hall, and your office. The air smells cleaner now that the source has been dealt with. Sal's Diner sits on the corner, and the path to Memorial Park winds off to the right."
-        LocationId "town-square", Night -> Just "The square empties out after dark. The notice board creaks in the wind, and the streetlamp throws long shadows across the bench. For once, the night air is clear."
-        LocationId "diner", Day -> Just "The diner still smells like burnt coffee, but the greasy stench that used to leak into the square has eased. A handwritten sign reads 'VOTED BEST EGGS 1987.' The once-hidden health inspection certificate now hangs in plain sight."
-        LocationId "diner", Night -> Just "The diner is closed, but the neon 'OPEN' sign still flickers uncertainly. The heavy odor that used to cling to the doorway is mostly gone."
-        LocationId "park", Day -> Just "A modest park with a gazebo, two benches, and a row of pedestals where garden gnomes once stood in cheerful formation. Three pedestals are conspicuously empty. The air is finally fresh instead of sour."
-        LocationId "park", Night -> Just "The park is still and dark. The empty gnome pedestals cast eerie little shadows under the streetlight. The sewer vent is quiet now, and the worst of the odor is gone."
+        LocationId "town-square", Day -> Just "A faint but unpleasant odor hangs in the air."
+        LocationId "town-square", Night -> Just "The mysterious smell is, if anything, worse at night."
         _, _ -> Nothing
 
 storyContribution :: StoryContribution

@@ -85,9 +85,11 @@ baseLocationDescription { location, timeOfDay } =
 
 compositeLocationDescription :: GameState -> String
 compositeLocationDescription state =
-  case Array.findMap (\describe -> describe state) storyLocationDescriptionContributions of
-    Just description -> description
-    Nothing -> baseLocationDescription state
+  let
+    baseDescription = baseLocationDescription state
+    storySnippets = Array.mapMaybe (\describe -> describe state) storyLocationDescriptionContributions
+  in
+    Array.foldl (\description snippet -> description <> " " <> snippet) baseDescription storySnippets
 
 compositeLocationSecrets :: GameState -> Array LocationSecret
 compositeLocationSecrets state =

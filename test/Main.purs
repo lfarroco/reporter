@@ -365,7 +365,7 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
 
     it "discovers leads once and stores evidence" do
       let first = selectOption testGameData 6 initialTestState
-      first.reply `shouldEqual` "💬 Found support.\nNew lead discovered: Support clue from scene."
+      first.reply `shouldEqual` "💬 Found support.\n💡 New lead discovered: Support clue from scene."
 
       let duplicate = selectOption testGameData 6 first.state
       duplicate.reply `shouldEqual` "💬 Found support."
@@ -396,6 +396,25 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       describeLocation customGameData resolvedState `shouldEqual`
         "Time: Day\nLocation: Alpha\nAlpha after resolution"
 
+    it "supports active story location flavor append and removal on resolution" do
+      let customGameData =
+            testGameData
+              { describeLocationFlavor = \state ->
+                  state.location.dayDescription
+                    <> if "Mystery Smell" `elem` state.resolvedStories then
+                        ""
+                      else
+                        " A faint but unpleasant odor hangs in the air."
+              }
+      let activeState = initialTestState
+      let resolvedState = initialTestState { resolvedStories = [ "Mystery Smell" ] }
+
+      describeLocation customGameData activeState `shouldEqual`
+        "Time: Day\nLocation: Alpha\nAlpha by day A faint but unpleasant odor hangs in the air."
+
+      describeLocation customGameData resolvedState `shouldEqual`
+        "Time: Day\nLocation: Alpha\nAlpha by day"
+
     it "shows discovered stories only and opens notebook story details" do
       let notebookStoryData =
             testGameData
@@ -408,7 +427,7 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       let support = selectOption notebookStoryData 6 initialTestState
       let openNotebook = selectOption notebookStoryData 8 support.state
       let storiesAfterSupport = selectOption notebookStoryData 3 openNotebook.state
-      storiesAfterSupport.reply `shouldEqual` "Stories\nTest Story: Support clue from scene."
+      storiesAfterSupport.reply `shouldEqual` "Stories\nTest Story\n- Support clue from scene."
       labels storiesAfterSupport.state `shouldEqual` [ "Test Story", "back", "close notebook" ]
 
       let openStory = selectOption notebookStoryData 1 storiesAfterSupport.state
@@ -420,7 +439,7 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       let photo = selectOption notebookStoryData 2 toBeta.state
       let notebookAtBeta = selectOption notebookStoryData 3 photo.state
       let storiesAfterPhoto = selectOption notebookStoryData 3 notebookAtBeta.state
-      String.contains (Pattern "Test Story: Support clue from scene.\nSide Story: Photo of suspicious crates.") storiesAfterPhoto.reply `shouldEqual` true
+      String.contains (Pattern "Test Story\n- Support clue from scene.\nSide Story\n- Photo of suspicious crates.") storiesAfterPhoto.reply `shouldEqual` true
 
     it "opens story builder, selects leads, and publishes a story evaluation" do
       let support = selectOption testGameData 6 initialTestState
@@ -448,6 +467,36 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
         "Story published.\ntruth: 1.0\ncoherence: 1.0\ncompleteness: 0.4\ncredibility: 0.9 (+0.1)\nsource trust: +0.1 (witness)\nstory status: resolved\nrisk signal: high"
       published.state.resolvedStories `shouldEqual` [ "Test Story" ]
       labels published.state `shouldEqual` [ "rest", "to B", "read board", "talk to witness", "get key", "discover support", "compose story", "view notebook" ]
+
+    it "renders story builder coverage and publication thresholds on the screen" do
+      let dailyLeadId = DailyLeadId "test-assignment"
+      let assignmentState =
+            initialTestState
+              { emailInbox =
+                  [ { id: dailyLeadId
+                    , title: "Test assignment"
+                    , storyName: "Test Story"
+                    , deadlineHour: 18
+                    , deadlineMinute: 0
+                    , minimumDimensions: 3
+                    , minimumInformationScore: 90.0
+                    , bonusObjective: Nothing
+                    }
+                  ]
+              , activeDailyLead = Just dailyLeadId
+              }
+
+      let discovered = selectOption testGameData 6 assignmentState
+      let builder = selectOption testGameData 7 discovered.state
+      let openStory = selectOption testGameData 1 builder.state
+      let selected = selectOption testGameData 1 openStory.state
+      let screen = describeLocation testGameData selected.state
+
+      String.contains (Pattern "Story Draft: Test Story") screen `shouldEqual` true
+      String.contains (Pattern "5 W/H: [x] who [x] what [ ] when [ ] where [ ] how") screen `shouldEqual` true
+      String.contains (Pattern "Publication minimum: 3 dimensions, 90.0 info") screen `shouldEqual` true
+      String.contains (Pattern "Information: [##########] 100.0/100") screen `shouldEqual` true
+      String.contains (Pattern "Dimension coverage: 2/5 (need +1)") screen `shouldEqual` true
 
     it "keeps per-story draft lead selections when returning to the story list" do
       let support = selectOption testGameData 6 initialTestState
@@ -578,7 +627,7 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       labels atBeta.state `shouldEqual` [ "to A", "snap photo", "view notebook" ]
 
       let photo = selectOption testGameData 2 atBeta.state
-      photo.reply `shouldEqual` "Snap.\nNew lead discovered: Photo of suspicious crates."
+      photo.reply `shouldEqual` "Snap.\n💡 New lead discovered: Photo of suspicious crates."
 
       let notebook = selectOption testGameData 3 photo.state
       let evidence = selectOption testGameData 2 notebook.state
@@ -690,7 +739,7 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       startLabels `shouldEqual` [ "rest", "to B", "trace the complaint map", "view notebook" ]
 
       let discovered = selectOption oneTimeGameData 3 initialTestState
-      discovered.reply `shouldEqual` "💬 Map traced.\nNew lead discovered: Support clue from scene."
+      discovered.reply `shouldEqual` "💬 Map traced.\n💡 New lead discovered: Support clue from scene."
       let discoveredLabels = map _.label (currentOptions oneTimeGameData discovered.state)
       discoveredLabels `shouldEqual` [ "rest", "to B", "view notebook" ]
 

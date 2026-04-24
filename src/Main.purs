@@ -9,7 +9,7 @@ import Data.Maybe (Maybe(..))
 import Data.String.Common as String
 import Effect (Effect)
 import Effect.Console (log)
-import Game.API (GameState, currentOptions, describeLocation, optionsText, selectOption)
+import Game.API (GameState, TimeOfDay(..), currentOptions, describeLocation, optionsText, selectOption)
 import Game.Data (gameData, initialState)
 
 pad2 :: Int -> String
@@ -28,10 +28,18 @@ activeLeadLabel state =
     Just _ -> "set"
     Nothing -> "none"
 
+timeOfDayLabel :: GameState -> String
+timeOfDayLabel state =
+  case state.timeOfDay of
+    Day -> "Day"
+    Night -> "Night"
+
 printState :: GameState -> Effect Unit
 printState state = do
   log
     ( "Status: " <> clockLabel state
+        <> " | time " <> timeOfDayLabel state
+        <> " | location " <> state.location.name
         <> " | credibility " <> show state.credibility
         <> " | insight " <> show state.insight
         <> " | inbox " <> show (Array.length state.emailInbox)
@@ -44,6 +52,7 @@ printState state = do
 runChoice :: Int -> GameState -> Effect Unit
 runChoice picked state = do
   let result = selectOption gameData picked state
+  log "\n========================================"
   log result.reply
   runLoop result.state
 

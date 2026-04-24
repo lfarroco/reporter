@@ -387,18 +387,122 @@ addTimeCost minutes result =
   result { state = advanceTime minutes result.state }
 
 describeLocation :: GameData -> GameState -> String
-describeLocation gameData state@{ location, timeOfDay, activeDialogue, notebookOpen } =
-  case activeDialogue, notebookOpen of
-    Just dialogueId, _ ->
+describeLocation gameData state@{ location, timeOfDay, activeDialogue, notebookOpen, storyBuilderOpen } =
+  case activeDialogue, notebookOpen, storyBuilderOpen of
+    Just dialogueId, _, _ ->
       "You are talking to the " <> gameData.describeDialogue dialogueId <> " in the " <> String.toLower location.name <> "."
 
-    Nothing, true ->
+    Nothing, true, _ ->
       "You are reading your notebook in the " <> String.toLower location.name <> "."
 
-    Nothing, false ->
+    Nothing, false, true ->
+      renderStoryBuilderScreen gameData state
+
+    Nothing, false, false ->
       "Time: " <> describeTimeOfDay timeOfDay <> "\n"
         <> "Location: " <> location.name <> "\n"
         <> gameData.describeLocationFlavor state
+
+renderStoryDimension :: StoryDimension -> String
+renderStoryDimension dimension =
+  case dimension of
+    WhoDimension -> "who"
+    WhatDimension -> "what"
+    WhenDimension -> "when"
+    WhereDimension -> "where"
+    HowDimension -> "how"
+
+hasCoveredDimension :: StoryDimension -> Array Lead -> Boolean
+hasCoveredDimension dimension leads =
+  Array.any (\lead -> elem dimension lead.dimensions) leads
+
+dimensionChecklistLine :: Array Lead -> String
+dimensionChecklistLine leads =
+  let
+    dimensions = [ WhoDimension, WhatDimension, WhenDimension, WhereDimension, HowDimension ]
+  in
+    "5 W/H: "
+      <> intercalate " "
+          (map
+            (\dimension ->
+              "[" <> (if hasCoveredDimension dimension leads then "x" else " ") <> "] " <> renderStoryDimension dimension
+            )
+            dimensions
+          )
+
+clampPercent :: Number -> Number
+clampPercent value = max 0.0 (min 100.0 value)
+
+infoMeterBar :: Number -> String
+infoMeterBar score =
+  let
+    normalized = clampPercent score
+    filled = Int.round (normalized / 10.0)
+    cells = Array.range 1 10
+  in
+    "["
+      <> intercalate "" (map (\cell -> if cell <= filled then "#" else "-") cells)
+      <> "]"
+
+storyBuilderAssignmentLines :: GameState -> String -> Array Lead -> Array String
+storyBuilderAssignmentLines state storyName leads =
+  let
+    info = informationScore state leads
+    covered = coveredDimensionCount leads
+  in
+    case activeDailyLeadForStory storyName state of
+      Just dailyLead ->
+        let
+          ready = meetsDailyLeadRequirements dailyLead state leads
+          missingDimensions = max 0 (dailyLead.minimumDimensions - covered)
+          missingInfo = max 0.0 (dailyLead.minimumInformationScore - info)
+        in
+          [ "Publication minimum: " <> show dailyLead.minimumDimensions <> " dimensions, " <> show dailyLead.minimumInformationScore <> " info"
+          , "Information: " <> infoMeterBar info <> " " <> show info <> "/100"
+              <> if ready then
+                  " (ready)"
+                else
+                  " (need +" <> show missingInfo <> ")"
+          , "Dimension coverage: " <> show covered <> "/5"
+              <> if ready || missingDimensions == 0 then
+                  ""
+                else
+                  " (need +" <> show missingDimensions <> ")"
+          ]
+
+      Nothing ->
+        [ "Publication minimum: no active assignment gate"
+        , "Information: " <> infoMeterBar info <> " " <> show info <> "/100"
+        , "Dimension coverage: " <> show covered <> "/5"
+        ]
+
+renderStoryBuilderScreen :: GameData -> GameState -> String
+renderStoryBuilderScreen gameData state =
+  let
+    baseHeader =
+      "Time: " <> describeTimeOfDay state.timeOfDay <> "\n"
+        <> "Location: " <> state.location.name <> "\n"
+  in
+    case state.activeStoryId of
+      Nothing ->
+        baseHeader
+          <> "Story Desk\n"
+          <> activeAssignmentLine state
+          <> "\nChoose a story to work on."
+
+      Just storyName ->
+        let
+          leads = selectedLeadsForActiveStory gameData state
+          summaryLines =
+            [ "Story Draft: " <> storyName
+            , activeAssignmentLine state
+            , selectionProgressLine gameData state
+            , draftPreviewLine gameData state
+            , dimensionChecklistLine leads
+            ]
+              <> storyBuilderAssignmentLines state storyName leads
+        in
+          baseHeader <> intercalate "\n" summaryLines
 
 canMoveTo :: LocationId -> GameState -> Boolean
 canMoveTo destination { location } = elem destination location.connectsTo
@@ -898,7 +1002,7 @@ renderEvidenceNotebook gameData { discoveredLeads } =
   if Array.null discoveredLeads then
     "none"
   else
-    intercalate " | "
+    intercalate "\n"
       (Array.mapMaybe
         (\leadId -> do
           lead <- gameData.findLead leadId
@@ -969,12 +1073,13 @@ discoveredStorySummaries gameData { discoveredLeads } =
           Just
             { name: story.name
             , summary:
-                story.name <> ": "
-                  <> intercalate " | "
+                story.name
+                  <> "\n"
+                  <> intercalate "\n"
                       (Array.mapMaybe
                         (\leadId -> do
                           lead <- gameData.findLead leadId
-                          pure lead.description
+                          pure ("- " <> lead.description)
                         )
                         discoveredStoryLeadIds
                       )
@@ -1103,7 +1208,7 @@ discoverLeadReply gameData leadId baseReply state =
     baseReply
   else
     case gameData.findLead leadId of
-      Just lead -> baseReply <> "\nNew lead discovered: " <> lead.description
+      Just lead -> baseReply <> "\n💡 New lead discovered: " <> lead.description
       Nothing -> baseReply
 
 discoverLead :: GameData -> LeadId -> String -> GameState -> StepResult
