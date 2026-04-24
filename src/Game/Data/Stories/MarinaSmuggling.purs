@@ -172,6 +172,11 @@ leads =
 marinaSmugglingResolved :: GameState -> Boolean
 marinaSmugglingResolved state = "Marina Smuggling" `elem` state.resolvedStories
 
+mayorInvolvementKnown :: GameState -> Boolean
+mayorInvolvementKnown state =
+  mayorInspectsGateLeadId `elem` state.discoveredLeads
+    || mayorCarBeforeDawnLeadId `elem` state.discoveredLeads
+
 dockWorkerMarinaOptions :: GameState -> Array PlayerOption
 dockWorkerMarinaOptions state =
   if marinaSmugglingResolved state then
@@ -281,11 +286,14 @@ dockWorkerRootOptions state =
       (marinaSmugglingResolved state)
       (option "ask about marina fallout" (SetDialogueNodeAction "dockworker-marina" "If you're doing a follow-up, ask what changed after your story."))
       (option "dig into marina operations" (SetDialogueNodeAction "dockworker-marina" "Keep it focused then. Ask me about the docks."))
-  , eitherOption
+  ]
+  <> optionsWhen
+    (marinaSmugglingResolved state || mayorInvolvementKnown state)
+    [ eitherOption
       (marinaSmugglingResolved state)
       (option "ask about city response" (SetDialogueNodeAction "dockworker-mayor" "Town hall's been busy covering itself. Ask."))
       (option "dig into mayor involvement" (SetDialogueNodeAction "dockworker-mayor" "Careful with that line. I'll answer what I can."))
-  ]
+    ]
 
 mayorRootOptions :: GameState -> Array PlayerOption
 mayorRootOptions state =

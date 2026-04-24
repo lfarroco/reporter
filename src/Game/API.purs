@@ -507,6 +507,26 @@ renderStoryBuilderScreen gameData state =
 canMoveTo :: LocationId -> GameState -> Boolean
 canMoveTo destination { location } = elem destination location.connectsTo
 
+leaveDialogueOptionsLast :: Array PlayerOption -> Array PlayerOption
+leaveDialogueOptionsLast options =
+  let
+    nonLeaveOptions =
+      Array.filter
+        (\playerOption -> case playerOption.action of
+            EndDialogueAction -> false
+            _ -> true
+        )
+        options
+    leaveOptions =
+      Array.filter
+        (\playerOption -> case playerOption.action of
+            EndDialogueAction -> true
+            _ -> false
+        )
+        options
+  in
+    nonLeaveOptions <> leaveOptions
+
 currentOptions :: GameData -> GameState -> Array PlayerOption
 currentOptions gameData state@{ activeDialogue, notebookOpen, notebookSection, storyBuilderOpen, locationPeopleOpen, gameOver, victoryAchieved } =
   map (displayOption state) rawOptions
@@ -517,7 +537,7 @@ currentOptions gameData state@{ activeDialogue, notebookOpen, notebookSection, s
     else
       case activeDialogue, notebookOpen, storyBuilderOpen of
         Just dialogueId, _, _ ->
-          gameData.dialogueOptions state dialogueId
+          leaveDialogueOptionsLast (gameData.dialogueOptions state dialogueId)
 
         Nothing, true, _ ->
           case notebookSection of

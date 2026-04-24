@@ -300,6 +300,15 @@ repeatableIpDialogueOptionsForTest _ _ =
   , { label: "leave", action: EndDialogueAction }
   ]
 
+leaveFirstDialogueOptionsForTest :: GameState -> DialogueId -> Array PlayerOption
+leaveFirstDialogueOptionsForTest _ dialogueId
+  | dialogueId == witnessDialogueId =
+      [ { label: "leave", action: EndDialogueAction }
+      , { label: "follow timeline", action: SetDialogueNodeAction "timeline" "Let's walk through the timing." }
+      , { label: "build trust", action: SpeakAndAdjustTrustAction witnessDialogueId 0.3 "Trust up." }
+      ]
+  | otherwise = []
+
 pacingOptionsForTest :: GameState -> Array PlayerOption
 pacingOptionsForTest _ =
   [ { label: "wait 30", action: WaitAction 30 }
@@ -415,6 +424,13 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       let leave = selectOption testGameData 5 talk.state
       leave.reply `shouldEqual` "You end the conversation."
       labels leave.state `shouldEqual` [ "rest", "to B", "read board", "talk to witness", "get key", "discover support", "compose story", "view notebook" ]
+
+    it "moves leave dialogue options to the end even when authored earlier" do
+      let customGameData = testGameData { dialogueOptions = leaveFirstDialogueOptionsForTest }
+      let dialogueState = initialTestState { activeDialogue = Just witnessDialogueId }
+
+      map _.label (currentOptions customGameData dialogueState) `shouldEqual`
+        [ "follow timeline", "build trust", "leave" ]
 
     it "supports branching dialogue nodes and returning to root options" do
       let talk = selectOption testGameData 4 initialTestState
