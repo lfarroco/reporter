@@ -14,8 +14,7 @@ playerOfficeLocation =
 
 playerOfficeBaseOptions :: GameState -> Array PlayerOption
 playerOfficeBaseOptions _ =
-  [ { label: "🛏️ review the bed and sleep until the next shift", action: SleepAction }
-  , { label: "⏳ wait 30 minutes", action: WaitAction 30 }
+  [ { label: "⏳ wait", action: OpenWaitMenuAction }
   , { label: "☕ make office coffee", action: CoffeeBreakAction }
   , { label: "📬 check newspaper email", action: CheckEmailAction }
   , { label: "🚶 head to Town Square", action: MoveToAction townSquareId }

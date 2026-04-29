@@ -95,6 +95,8 @@ type Hypothesis =
 data OptionAction
   = MoveToAction LocationId
   | SleepAction
+  | OpenWaitMenuAction
+  | CloseWaitMenuAction
   | WaitAction Int
   | CoffeeBreakAction
   | CheckEmailAction
@@ -252,6 +254,7 @@ type GameState =
   , publishConfirmPending :: Boolean
   , askedInsightQuestions :: Array String
   , locationPeopleOpen :: Boolean
+  , waitMenuOpen :: Boolean
   , unlockedLocationSecrets :: Array String
   , investigationSeed :: Int
   , resolvedStories :: Array String
@@ -298,6 +301,7 @@ createInitialState gameData startLocationId =
   , publishConfirmPending: false
   , askedInsightQuestions: []
   , locationPeopleOpen: false
+  , waitMenuOpen: false
   , unlockedLocationSecrets: []
   , investigationSeed: 17
   , resolvedStories: []
@@ -527,8 +531,16 @@ leaveDialogueOptionsLast options =
   in
     nonLeaveOptions <> leaveOptions
 
+waitMenuOptions :: Array PlayerOption
+waitMenuOptions =
+  [ { label: "⏳ wait 30 minutes", action: WaitAction 30 }
+  , { label: "⏳ wait 1 hour", action: WaitAction 60 }
+  , { label: "⏳ wait 4 hours", action: WaitAction 240 }
+  , { label: "back", action: CloseWaitMenuAction }
+  ]
+
 currentOptions :: GameData -> GameState -> Array PlayerOption
-currentOptions gameData state@{ activeDialogue, notebookOpen, notebookSection, storyBuilderOpen, locationPeopleOpen, gameOver, victoryAchieved } =
+currentOptions gameData state@{ activeDialogue, notebookOpen, notebookSection, storyBuilderOpen, locationPeopleOpen, waitMenuOpen, gameOver, victoryAchieved } =
   map (displayOption state) rawOptions
   where
   rawOptions =
@@ -569,7 +581,9 @@ currentOptions gameData state@{ activeDialogue, notebookOpen, notebookSection, s
           storyBuilderOptions gameData state
 
         Nothing, false, false ->
-          if locationPeopleOpen then
+          if waitMenuOpen then
+            waitMenuOptions
+          else if locationPeopleOpen then
             gameData.locationPeopleOptions state
           else
             let
@@ -1644,6 +1658,7 @@ applyAction gameData selectedLabel action state =
                   , storyBuilderOpen = false
                   , activeStoryId = Nothing
                   , locationPeopleOpen = false
+                  , waitMenuOpen = false
                   }
             , reply: "You move to " <> destinationLocation.name <> "."
             }
@@ -1668,6 +1683,7 @@ applyAction gameData selectedLabel action state =
           { timeOfDay = nextTimeOfDay
           , currentHour = if nextTimeOfDay == Day then dayStartHour else dayEndHour
           , currentMinute = if nextTimeOfDay == Day then dayStartMinute else dayEndMinute
+          , waitMenuOpen = false
           , insight = min credibilityAfterDay.maxInsight (credibilityAfterDay.insight + 3)
           , coffeeBreaksToday = 0
           , npcPatience = []
@@ -1721,6 +1737,16 @@ applyAction gameData selectedLabel action state =
       , reply: renderDailyLeadInbox state
       }
 
+    OpenWaitMenuAction ->
+      { state: state { waitMenuOpen = true }
+      , reply: "How long do you want to wait?"
+      }
+
+    CloseWaitMenuAction ->
+      { state: state { waitMenuOpen = false }
+      , reply: "Back to the area."
+      }
+
     SetActiveDailyLeadAction dailyLeadId ->
       case findDailyLead dailyLeadId state.emailInbox of
         Just dailyLead ->
@@ -1742,7 +1768,7 @@ applyAction gameData selectedLabel action state =
     WaitAction minutes ->
       let
         safeMinutes = max 0 minutes
-        nextState = advanceTime safeMinutes state
+        nextState = (advanceTime safeMinutes state) { waitMenuOpen = false }
       in
         { state: nextState
         , reply: "You wait for " <> show safeMinutes <> " minutes. Time now: " <> clockLabel nextState <> "."

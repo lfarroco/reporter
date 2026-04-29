@@ -968,6 +968,27 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       coffeeThree.state.currentHour `shouldEqual` 9
       coffeeThree.state.currentMinute `shouldEqual` 30
 
+    it "opens a wait submenu with multiple durations" do
+      let waitMenuData =
+            testGameData
+              { locationOptions = \_ -> [ { label: "wait", action: OpenWaitMenuAction } ]
+              }
+
+      let openWait = selectOption waitMenuData 1 initialTestState
+      openWait.reply `shouldEqual` "How long do you want to wait?"
+      map _.label (currentOptions waitMenuData openWait.state)
+        `shouldEqual` [ "⏳ wait 30 minutes", "⏳ wait 1 hour", "⏳ wait 4 hours", "back" ]
+
+      let waitedHour = selectOption waitMenuData 2 openWait.state
+      waitedHour.state.currentHour `shouldEqual` 9
+      waitedHour.state.currentMinute `shouldEqual` 0
+      waitedHour.state.waitMenuOpen `shouldEqual` false
+
+      let openWaitAgain = selectOption waitMenuData 1 waitedHour.state
+      let back = selectOption waitMenuData 4 openWaitAgain.state
+      back.reply `shouldEqual` "Back to the area."
+      map _.label (currentOptions waitMenuData back.state) `shouldEqual` [ "wait", "view notebook" ]
+
     it "sleep resets clock to shift boundary and clears daily coffee count" do
       let pacingGameData = testGameData { locationOptions = pacingOptionsForTest }
       let afterCoffee = selectOption pacingGameData 2 initialTestState
