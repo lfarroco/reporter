@@ -591,7 +591,7 @@ currentOptions gameData state@{ activeDialogue, notebookOpen, notebookSection, s
                       , action: SetActiveDailyLeadAction dailyLead.id
                       }
                     )
-                    state.emailInbox
+                    (Array.filter (\dailyLead -> not (isDailyLeadExpiredForCurrentShift state dailyLead)) state.emailInbox)
                 else
                   []
             in
@@ -1277,6 +1277,16 @@ activeDailyLeadForStory storyName state =
     Just dailyLead | dailyLead.storyName == storyName -> Just dailyLead
     _ -> Nothing
 
+clockMinutes :: GameState -> Int
+clockMinutes state = state.currentHour * 60 + state.currentMinute
+
+dailyLeadDeadlineMinutes :: DailyLead -> Int
+dailyLeadDeadlineMinutes dailyLead = dailyLead.deadlineHour * 60 + dailyLead.deadlineMinute
+
+isDailyLeadExpiredForCurrentShift :: GameState -> DailyLead -> Boolean
+isDailyLeadExpiredForCurrentShift state dailyLead =
+  clockMinutes state > dailyLeadDeadlineMinutes dailyLead
+
 leadBoostFor :: LeadId -> GameState -> Number
 leadBoostFor leadId state =
   case Array.find (\entry -> entry.leadId == leadId) state.leadBoosts of
@@ -1714,11 +1724,16 @@ applyAction gameData selectedLabel action state =
     SetActiveDailyLeadAction dailyLeadId ->
       case findDailyLead dailyLeadId state.emailInbox of
         Just dailyLead ->
-          { state: state { activeDailyLead = Just dailyLeadId }
-          , reply:
-              "Active assignment set: " <> dailyLead.title
-                <> " (deadline " <> pad2 dailyLead.deadlineHour <> ":" <> pad2 dailyLead.deadlineMinute <> ")"
-          }
+          if isDailyLeadExpiredForCurrentShift state dailyLead then
+            { state
+            , reply: "That assignment has expired for this shift."
+            }
+          else
+            { state: state { activeDailyLead = Just dailyLeadId }
+            , reply:
+                "Active assignment set: " <> dailyLead.title
+                  <> " (deadline " <> pad2 dailyLead.deadlineHour <> ":" <> pad2 dailyLead.deadlineMinute <> ")"
+            }
         Nothing ->
           { state
           , reply: "That assignment is no longer in your inbox."
@@ -2022,7 +2037,7 @@ applyAction gameData selectedLabel action state =
         }
 
     EndDialogueAction ->
-      { state: state { activeDialogue = Nothing, activeDialogueNode = Nothing }
+      { state: state { activeDialogue = Nothing, activeDialogueNode = Nothing, locationPeopleOpen = false }
       , reply: "You end the conversation."
       }
 

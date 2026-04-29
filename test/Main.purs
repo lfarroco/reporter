@@ -425,6 +425,28 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       leave.reply `shouldEqual` "You end the conversation."
       labels leave.state `shouldEqual` [ "rest", "to B", "read board", "talk to witness", "get key", "discover support", "compose story", "view notebook" ]
 
+    it "returns to the area menu when leaving a dialogue opened from people view" do
+      let peopleMenuData =
+            testGameData
+              { locationOptions = \state ->
+                  if state.location.id == alphaId then
+                    [ { label: "people", action: OpenLocationPeopleAction } ]
+                  else
+                    []
+              , locationPeopleOptions = \_ ->
+                  [ { label: "talk to witness", action: StartDialogueAction witnessDialogueId }
+                  , { label: "back", action: CloseLocationPeopleAction }
+                  ]
+              }
+
+      let openPeople = selectOption peopleMenuData 1 initialTestState
+      let talk = selectOption peopleMenuData 1 openPeople.state
+      let leave = selectOption peopleMenuData 5 talk.state
+
+      leave.reply `shouldEqual` "You end the conversation."
+      leave.state.locationPeopleOpen `shouldEqual` false
+      map _.label (currentOptions peopleMenuData leave.state) `shouldEqual` [ "people", "view notebook" ]
+
     it "moves leave dialogue options to the end even when authored earlier" do
       let customGameData = testGameData { dialogueOptions = leaveFirstDialogueOptionsForTest }
       let dialogueState = initialTestState { activeDialogue = Just witnessDialogueId }
@@ -982,6 +1004,61 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       let blocked = selectOption testGameData 2 selected.state
 
       String.contains (Pattern "publication blocked") blocked.reply `shouldEqual` true
+
+    it "hides expired assignment activation options in the office" do
+      let dailyLeadId = DailyLeadId "test-assignment"
+      let officeLocation = alphaLocation { name = "Player Office" }
+      let officeState =
+            initialTestState
+              { location = officeLocation
+              , currentHour = 19
+              , currentMinute = 0
+              , emailInbox =
+                  [ { id: dailyLeadId
+                    , title: "Test assignment"
+                    , storyName: "Test Story"
+                    , deadlineHour: 18
+                    , deadlineMinute: 0
+                    , minimumDimensions: 3
+                    , minimumInformationScore: 90.0
+                    , bonusObjective: Nothing
+                    }
+                  ]
+              }
+
+      let optionLabels = map _.label (currentOptions testGameData officeState)
+      ("set active assignment: Test assignment" `elem` optionLabels) `shouldEqual` false
+
+    it "rejects activating an expired assignment when forced through an action" do
+      let dailyLeadId = DailyLeadId "test-assignment"
+      let expiredActionData =
+            testGameData
+              { locationOptions = \_ ->
+                  [ { label: "force set assignment", action: SetActiveDailyLeadAction dailyLeadId } ]
+              }
+      let expiredState =
+            initialTestState
+              { currentHour = 19
+              , currentMinute = 0
+              , emailInbox =
+                  [ { id: dailyLeadId
+                    , title: "Test assignment"
+                    , storyName: "Test Story"
+                    , deadlineHour: 18
+                    , deadlineMinute: 0
+                    , minimumDimensions: 3
+                    , minimumInformationScore: 90.0
+                    , bonusObjective: Nothing
+                    }
+                  ]
+              }
+
+      let blocked = selectOption expiredActionData 1 expiredState
+      blocked.reply `shouldEqual` "That assignment has expired for this shift."
+      (case blocked.state.activeDailyLead of
+        Nothing -> true
+        _ -> false
+      ) `shouldEqual` true
 
     it "boost action spends insight and increases lead boost for selected leads" do
       let dailyLeadId = DailyLeadId "test-assignment"

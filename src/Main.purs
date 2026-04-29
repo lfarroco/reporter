@@ -13,6 +13,7 @@ import CLI.Terminal
   , renderNumberedListPage
   )
 import Data.Array as Array
+import Data.Int as Int
 import Data.Maybe (Maybe(..))
 import Data.String as String
 import Effect (Effect)
@@ -42,6 +43,10 @@ timeOfDayLabel state =
     Day -> "Day"
     Night -> "Night"
 
+formatOneDecimal :: Number -> String
+formatOneDecimal value =
+  show (Int.toNumber (Int.round (value * 10.0)) / 10.0)
+
 frameForState :: GameState -> Int -> Maybe String -> String
 frameForState state page lastMessage =
   let
@@ -52,7 +57,7 @@ frameForState state page lastMessage =
         "Status: " <> clockLabel state
           <> " | time " <> timeOfDayLabel state
           <> " | location " <> state.location.name
-          <> " | credibility " <> show state.credibility
+          <> " | credibility " <> formatOneDecimal state.credibility
           <> " | insight " <> show state.insight
           <> " | inbox " <> show (Array.length state.emailInbox)
           <> " | active lead " <> activeLeadLabel state
