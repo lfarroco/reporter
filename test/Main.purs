@@ -603,25 +603,8 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       published.state.resolvedStories `shouldEqual` [ "Test Story" ]
       labels published.state `shouldEqual` [ "rest", "to B", "read board", "talk to witness", "get key", "discover support", "compose story", "view notebook" ]
 
-    it "renders story builder coverage and publication thresholds on the screen" do
-      let dailyLeadId = DailyLeadId "test-assignment"
-      let assignmentState =
-            initialTestState
-              { emailInbox =
-                  [ { id: dailyLeadId
-                    , title: "Test assignment"
-                    , storyName: "Test Story"
-                    , deadlineHour: 18
-                    , deadlineMinute: 0
-                    , minimumDimensions: 3
-                    , minimumInformationScore: 90.0
-                    , bonusObjective: Nothing
-                    }
-                  ]
-              , activeDailyLead = Just dailyLeadId
-              }
-
-      let discovered = selectOption testGameData 6 assignmentState
+    it "renders story builder coverage without assignment thresholds on the screen" do
+      let discovered = selectOption testGameData 6 initialTestState
       let builder = selectOption testGameData 7 discovered.state
       let openStory = selectOption testGameData 1 builder.state
       let selected = selectOption testGameData 1 openStory.state
@@ -629,9 +612,8 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
 
       String.contains (Pattern "Story Draft: Test Story") screen `shouldEqual` true
       String.contains (Pattern "5 W/H: [x] who [x] what [ ] when [ ] where [ ] how") screen `shouldEqual` true
-      String.contains (Pattern "Publication minimum: 3 dimensions, 90.0 info") screen `shouldEqual` true
-      String.contains (Pattern "Information: [##########] 100.0/100") screen `shouldEqual` true
-      String.contains (Pattern "Dimension coverage: 2/5 (need +1)") screen `shouldEqual` true
+      String.contains (Pattern "Publication minimum") screen `shouldEqual` false
+      String.contains (Pattern "Active assignment") screen `shouldEqual` false
 
     it "keeps per-story draft lead selections when returning to the story list" do
       let support = selectOption testGameData 6 initialTestState
@@ -1000,31 +982,14 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       sleptToNight.state.currentMinute `shouldEqual` 0
       sleptToNight.state.coffeeBreaksToday `shouldEqual` 0
 
-    it "blocks publish when active daily assignment requirements are unmet" do
-      let dailyLeadId = DailyLeadId "test-assignment"
-      let assignmentState =
-            initialTestState
-              { emailInbox =
-                  [ { id: dailyLeadId
-                    , title: "Test assignment"
-                    , storyName: "Test Story"
-                    , deadlineHour: 18
-                    , deadlineMinute: 0
-                    , minimumDimensions: 3
-                    , minimumInformationScore: 90.0
-                    , bonusObjective: Nothing
-                    }
-                  ]
-              , activeDailyLead = Just dailyLeadId
-              }
-
-      let discovered = selectOption testGameData 6 assignmentState
+    it "still allows publish without any assignment gate" do
+      let discovered = selectOption testGameData 6 initialTestState
       let builder = selectOption testGameData 7 discovered.state
       let openStory = selectOption testGameData 1 builder.state
       let selected = selectOption testGameData 1 openStory.state
-      let blocked = selectOption testGameData 2 selected.state
+      let published = selectOption testGameData 2 selected.state
 
-      String.contains (Pattern "publication blocked") blocked.reply `shouldEqual` true
+      String.contains (Pattern "Story published.") published.reply `shouldEqual` true
 
     it "hides expired assignment activation options in the office" do
       let dailyLeadId = DailyLeadId "test-assignment"
@@ -1050,7 +1015,7 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       let optionLabels = map _.label (currentOptions testGameData officeState)
       ("set active assignment: Test assignment" `elem` optionLabels) `shouldEqual` false
 
-    it "rejects activating an expired assignment when forced through an action" do
+    it "treats forced assignment activation as a passive story tip acknowledgment" do
       let dailyLeadId = DailyLeadId "test-assignment"
       let expiredActionData =
             testGameData
@@ -1075,15 +1040,19 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
               }
 
       let blocked = selectOption expiredActionData 1 expiredState
-      blocked.reply `shouldEqual` "That assignment has expired for this shift."
+      blocked.reply `shouldEqual` "Story tip noted: Test assignment"
       (case blocked.state.activeDailyLead of
         Nothing -> true
         _ -> false
       ) `shouldEqual` true
 
-    it "boost action spends insight and increases lead boost for selected leads" do
+    it "renders inbox email as story tips without assignment metadata" do
       let dailyLeadId = DailyLeadId "test-assignment"
-      let boostState =
+      let inboxGameData =
+            testGameData
+              { locationOptions = \_ -> [ { label: "check email", action: CheckEmailAction } ]
+              }
+      let inboxState =
             initialTestState
               { emailInbox =
                   [ { id: dailyLeadId
@@ -1096,17 +1065,13 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
                     , bonusObjective: Nothing
                     }
                   ]
-              , activeDailyLead = Just dailyLeadId
               }
 
-      let discovered = selectOption testGameData 6 boostState
-      let builder = selectOption testGameData 7 discovered.state
-      let openStory = selectOption testGameData 1 builder.state
-      let selected = selectOption testGameData 1 openStory.state
-      let boosted = selectOption testGameData 4 selected.state
-
-      boosted.state.insight `shouldEqual` 3
-      (Array.index boosted.state.leadBoosts 0 <#> _.boost) `shouldEqual` Just 5.0
+      let inbox = selectOption inboxGameData 1 inboxState
+      String.contains (Pattern "Inbox") inbox.reply `shouldEqual` true
+      String.contains (Pattern "Test assignment [story: Test Story]") inbox.reply `shouldEqual` true
+      String.contains (Pattern "deadline") inbox.reply `shouldEqual` false
+      String.contains (Pattern "Active:") inbox.reply `shouldEqual` false
 
     it "applies daily no-publication survival penalty on sleep" do
       let lowCredibilityState = initialTestState

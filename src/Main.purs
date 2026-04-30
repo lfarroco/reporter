@@ -31,12 +31,6 @@ pad2 value =
 clockLabel :: GameState -> String
 clockLabel state = pad2 state.currentHour <> ":" <> pad2 state.currentMinute
 
-activeLeadLabel :: GameState -> String
-activeLeadLabel state =
-  case state.activeDailyLead of
-    Just _ -> "set"
-    Nothing -> "none"
-
 timeOfDayLabel :: GameState -> String
 timeOfDayLabel state =
   case state.timeOfDay of
@@ -60,7 +54,6 @@ frameForState state page lastMessage =
           <> " | credibility " <> formatOneDecimal state.credibility
           <> " | insight " <> show state.insight
           <> " | inbox " <> show (Array.length state.emailInbox)
-          <> " | active lead " <> activeLeadLabel state
       messageSection =
         case lastMessage of
           Just message -> "Last event:\n" <> message <> "\n\n"

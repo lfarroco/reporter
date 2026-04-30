@@ -341,7 +341,7 @@ dayEndMinute = 0
 defaultDailyLead :: DailyLead
 defaultDailyLead =
   { id: DailyLeadId "daily-marina-check"
-  , title: "Morning Inbox: verify marina movement claims"
+  , title: "Tip: verify pre-dawn marina movement claims"
   , storyName: "Marina Smuggling"
   , deadlineHour: 18
   , deadlineMinute: 0
@@ -437,49 +437,6 @@ dimensionChecklistLine leads =
 clampPercent :: Number -> Number
 clampPercent value = max 0.0 (min 100.0 value)
 
-infoMeterBar :: Number -> String
-infoMeterBar score =
-  let
-    normalized = clampPercent score
-    filled = Int.round (normalized / 10.0)
-    cells = Array.range 1 10
-  in
-    "["
-      <> intercalate "" (map (\cell -> if cell <= filled then "#" else "-") cells)
-      <> "]"
-
-storyBuilderAssignmentLines :: GameState -> String -> Array Lead -> Array String
-storyBuilderAssignmentLines state storyName leads =
-  let
-    info = informationScore state leads
-    covered = coveredDimensionCount leads
-  in
-    case activeDailyLeadForStory storyName state of
-      Just dailyLead ->
-        let
-          ready = meetsDailyLeadRequirements dailyLead state leads
-          missingDimensions = max 0 (dailyLead.minimumDimensions - covered)
-          missingInfo = max 0.0 (dailyLead.minimumInformationScore - info)
-        in
-          [ "Publication minimum: " <> show dailyLead.minimumDimensions <> " dimensions, " <> show dailyLead.minimumInformationScore <> " info"
-          , "Information: " <> infoMeterBar info <> " " <> show info <> "/100"
-              <> if ready then
-                  " (ready)"
-                else
-                  " (need +" <> show missingInfo <> ")"
-          , "Dimension coverage: " <> show covered <> "/5"
-              <> if ready || missingDimensions == 0 then
-                  ""
-                else
-                  " (need +" <> show missingDimensions <> ")"
-          ]
-
-      Nothing ->
-        [ "Publication minimum: no active assignment gate"
-        , "Information: " <> infoMeterBar info <> " " <> show info <> "/100"
-        , "Dimension coverage: " <> show covered <> "/5"
-        ]
-
 renderStoryBuilderScreen :: GameData -> GameState -> String
 renderStoryBuilderScreen gameData state =
   let
@@ -491,20 +448,17 @@ renderStoryBuilderScreen gameData state =
       Nothing ->
         baseHeader
           <> "Story Desk\n"
-          <> activeAssignmentLine state
-          <> "\nChoose a story to work on."
+          <> "Choose a story to work on."
 
       Just storyName ->
         let
           leads = selectedLeadsForActiveStory gameData state
           summaryLines =
             [ "Story Draft: " <> storyName
-            , activeAssignmentLine state
             , selectionProgressLine gameData state
             , draftPreviewLine gameData state
             , dimensionChecklistLine leads
             ]
-              <> storyBuilderAssignmentLines state storyName leads
         in
           baseHeader <> intercalate "\n" summaryLines
 
@@ -597,20 +551,8 @@ currentOptions gameData state@{ activeDialogue, notebookOpen, notebookSection, s
                   []
                 else
                   [ { label: "investigate (✨1 IP)", action: InvestigateLocationAction } ]
-              inboxOptions =
-                if state.location.name == "Player Office" then
-                  map
-                    (\dailyLead ->
-                      { label: "set active assignment: " <> dailyLead.title
-                      , action: SetActiveDailyLeadAction dailyLead.id
-                      }
-                    )
-                    (Array.filter (\dailyLead -> not (isDailyLeadExpiredForCurrentShift state dailyLead)) state.emailInbox)
-                else
-                  []
             in
               gameData.locationOptions state
-                <> inboxOptions
                 <> map _.option visibleSecrets
                 <> investigateOption
                 <> [ { label: "view notebook", action: ViewNotebookAction } ]
@@ -704,15 +646,6 @@ draftPreviewLine gameData state =
       "Draft preview - truth: " <> show (truthScore leads)
         <> " | coherence: " <> show (coherenceScore leads)
         <> " | completeness: " <> show (completenessScore leads)
-
-activeAssignmentLine :: GameState -> String
-activeAssignmentLine state =
-  case activeDailyLeadRecord state of
-    Just dailyLead ->
-      "Active assignment: " <> dailyLead.title
-        <> " (story: " <> dailyLead.storyName <> ", deadline " <> pad2 dailyLead.deadlineHour <> ":" <> pad2 dailyLead.deadlineMinute <> ")"
-    Nothing ->
-      "Active assignment: none"
 
 selectionFeedbackReply :: GameData -> String -> GameState -> String
 selectionFeedbackReply gameData base state =
@@ -1174,26 +1107,6 @@ storyBuilderOptions gameData state =
             )
             storyLeadIds
 
-        boostOptions =
-          case activeDailyLeadForStory storyName state of
-            Just _ ->
-              Array.mapMaybe
-                (\leadId -> do
-                  lead <- gameData.findLead leadId
-                  if not (elem leadId state.selectedStoryLeads) then
-                    Nothing
-                  else
-                    Just
-                      { label:
-                          "boost info for selected lead: " <> lead.description
-                            <> " (+" <> show (leadBoostFor leadId state) <> " current)"
-                      , action: BoostLeadAction leadId 1
-                      }
-                )
-                storyLeadIds
-            Nothing ->
-              []
-
         lockedLeadSlots =
           Array.mapMaybe
             (\entry ->
@@ -1223,7 +1136,6 @@ storyBuilderOptions gameData state =
         discoveredLeadOptions
           <> publishOptions
           <> [ { label: "back to stories", action: BackToStoryListAction } ]
-          <> boostOptions
           <> lockedLeadSlots
 
 renderNotebook :: GameData -> GameState -> String
@@ -1284,12 +1196,6 @@ activeDailyLeadRecord state =
   case state.activeDailyLead of
     Just dailyLeadId -> findDailyLead dailyLeadId state.emailInbox
     Nothing -> Nothing
-
-activeDailyLeadForStory :: String -> GameState -> Maybe DailyLead
-activeDailyLeadForStory storyName state =
-  case activeDailyLeadRecord state of
-    Just dailyLead | dailyLead.storyName == storyName -> Just dailyLead
-    _ -> Nothing
 
 clockMinutes :: GameState -> Int
 clockMinutes state = state.currentHour * 60 + state.currentMinute
@@ -1360,44 +1266,18 @@ coveredDimensionCount leads =
   in
     Array.length coveredDimensions
 
-meetsDailyLeadRequirements :: DailyLead -> GameState -> Array Lead -> Boolean
-meetsDailyLeadRequirements dailyLead state leads =
-  coveredDimensionCount leads >= dailyLead.minimumDimensions
-    && informationScore state leads >= dailyLead.minimumInformationScore
-
-dailyLeadGateReply :: DailyLead -> GameState -> Array Lead -> String
-dailyLeadGateReply dailyLead state leads =
-  let
-    dimensionsCovered = coveredDimensionCount leads
-    info = informationScore state leads
-    missingDimensions = max 0 (dailyLead.minimumDimensions - dimensionsCovered)
-    missingInfo = max 0.0 (dailyLead.minimumInformationScore - info)
-  in
-    "Daily assignment gate: publication blocked.\n"
-      <> "Assignment: " <> dailyLead.title <> "\n"
-      <> "Needed dimensions: " <> show dailyLead.minimumDimensions <> " (you have " <> show dimensionsCovered <> ")\n"
-      <> "Needed information score: " <> show dailyLead.minimumInformationScore <> " (you have " <> show info <> ")\n"
-      <> "Missing: " <> show missingDimensions <> " dimensions and " <> show missingInfo <> " information points."
-
 renderDailyLeadInbox :: GameState -> String
 renderDailyLeadInbox state =
   let
-    activeLine =
-      case activeDailyLeadRecord state of
-        Just dailyLead -> "Active: " <> dailyLead.title <> " (deadline " <> pad2 dailyLead.deadlineHour <> ":" <> pad2 dailyLead.deadlineMinute <> ")"
-        Nothing -> "Active: none"
-
     inboxLines =
       map
         (\dailyLead ->
           "- " <> dailyLead.title
             <> " [story: " <> dailyLead.storyName <> "]"
-            <> " [deadline " <> pad2 dailyLead.deadlineHour <> ":" <> pad2 dailyLead.deadlineMinute <> "]"
-            <> " [min dims " <> show dailyLead.minimumDimensions <> ", min info " <> show dailyLead.minimumInformationScore <> "]"
         )
         state.emailInbox
   in
-    "Inbox\n" <> activeLine <> "\n" <> if Array.null inboxLines then "- empty" else intercalate "\n" inboxLines
+    "Inbox\n" <> if Array.null inboxLines then "- empty" else intercalate "\n" inboxLines
 
 truthScore :: Array Lead -> Number
 truthScore leads =
@@ -1503,43 +1383,9 @@ renderDayEndReport gameData state =
           stories
         )
 
-isPublishedBeforeDeadline :: DailyLead -> PublishedStory -> Boolean
-isPublishedBeforeDeadline dailyLead story =
-  let
-    storyMinutes = story.publishedHour * 60 + story.publishedMinute
-    deadlineMinutes = dailyLead.deadlineHour * 60 + dailyLead.deadlineMinute
-  in
-    storyMinutes <= deadlineMinutes
-
 latestPublishedForStory :: String -> Array PublishedStory -> Maybe PublishedStory
 latestPublishedForStory storyName stories =
   Array.find (\story -> story.storyName == Just storyName) (Array.reverse stories)
-
-dailyLeadOutcomeLine :: GameState -> String
-dailyLeadOutcomeLine state =
-  case activeDailyLeadRecord state of
-    Nothing -> "No active assignment was tracked today."
-    Just dailyLead ->
-      case latestPublishedForStory dailyLead.storyName state.dailyPublishedStories of
-        Nothing -> "Assignment missed: " <> dailyLead.title <> " (deadline " <> pad2 dailyLead.deadlineHour <> ":" <> pad2 dailyLead.deadlineMinute <> ")."
-        Just story ->
-          if isPublishedBeforeDeadline dailyLead story then
-            "Assignment completed on time: " <> dailyLead.title <> "."
-          else
-            "Assignment completed late: " <> dailyLead.title <> "."
-
-dailyLeadCredibilityDelta :: GameState -> Number
-dailyLeadCredibilityDelta state =
-  case activeDailyLeadRecord state of
-    Nothing -> 0.0
-    Just dailyLead ->
-      case latestPublishedForStory dailyLead.storyName state.dailyPublishedStories of
-        Nothing -> -0.1
-        Just story ->
-          if isPublishedBeforeDeadline dailyLead story then
-            0.05
-          else
-            -0.05
 
 publishStory :: GameData -> GameState -> StepResult
 publishStory gameData state =
@@ -1553,29 +1399,6 @@ publishStory gameData state =
       { state
       , reply: "Select at least one lead before publishing."
       }
-    else if
-      case state.activeStoryId of
-        Just storyName ->
-          case activeDailyLeadForStory storyName state of
-            Just dailyLead -> not (meetsDailyLeadRequirements dailyLead state leads)
-            Nothing -> false
-        Nothing -> false
-      then
-        case state.activeStoryId of
-          Just storyName ->
-            case activeDailyLeadForStory storyName state of
-              Just dailyLead ->
-                { state
-                , reply: dailyLeadGateReply dailyLead state leads
-                }
-              Nothing ->
-                { state
-                , reply: "Daily assignment requirements are not met."
-                }
-          Nothing ->
-            { state
-            , reply: "Daily assignment requirements are not met."
-            }
     else if isLowConfidencePublish truth completeness && not state.publishConfirmPending then
       { state: state { publishConfirmPending = true }
       , reply:
@@ -1676,8 +1499,7 @@ applyAction gameData selectedLabel action state =
         nextLabel = String.toLower (describeTimeOfDay nextTimeOfDay)
 
         noPublicationDelta = if Array.null state.dailyPublishedStories then -0.1 else 0.0
-        assignmentDelta = dailyLeadCredibilityDelta state
-        credibilityAfterDay = adjustCredibility (noPublicationDelta + assignmentDelta) state
+        credibilityAfterDay = adjustCredibility noPublicationDelta state
 
         afterSleep = credibilityAfterDay
           { timeOfDay = nextTimeOfDay
@@ -1688,7 +1510,6 @@ applyAction gameData selectedLabel action state =
           , coffeeBreaksToday = 0
           , npcPatience = []
           , dailyPublishedStories = []
-          , activeDailyLead = Nothing
           , emailInbox = [ defaultDailyLead ]
           , inboxSeededToday = true
           }
@@ -1721,9 +1542,7 @@ applyAction gameData selectedLabel action state =
             "No stories were filed today.\n"
           else
             renderDayEndReport gameData state <> "\n")
-            <> dailyLeadOutcomeLine state <> "\n"
             <> "Daily publication penalty: " <> formatSignedTenth noPublicationDelta <> "\n"
-            <> "Daily assignment result: " <> formatSignedTenth assignmentDelta <> "\n"
       in
         { state: endgameState
         , reply:
@@ -1750,19 +1569,12 @@ applyAction gameData selectedLabel action state =
     SetActiveDailyLeadAction dailyLeadId ->
       case findDailyLead dailyLeadId state.emailInbox of
         Just dailyLead ->
-          if isDailyLeadExpiredForCurrentShift state dailyLead then
-            { state
-            , reply: "That assignment has expired for this shift."
-            }
-          else
-            { state: state { activeDailyLead = Just dailyLeadId }
-            , reply:
-                "Active assignment set: " <> dailyLead.title
-                  <> " (deadline " <> pad2 dailyLead.deadlineHour <> ":" <> pad2 dailyLead.deadlineMinute <> ")"
-            }
+          { state
+          , reply: "Story tip noted: " <> dailyLead.title
+          }
         Nothing ->
           { state
-          , reply: "That assignment is no longer in your inbox."
+          , reply: "That story tip is no longer in your inbox."
           }
 
     WaitAction minutes ->

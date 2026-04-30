@@ -621,10 +621,10 @@ This phase adds a newsroom-style day loop where the player runs a small local ne
 - [x] Apply time costs to movement, dialogue, investigation, and publish actions
 - [x] Add `WaitAction` and `CoffeeBreakAction` with balanced effects
 - [x] Add `DailyLead` model, inbox state, and day-start email seeding
-- [x] Add office email-check option and active lead selection flow
+- [x] Add office email-check option for passive story-tip review
 - [x] Add information score calculation and daily lead publish gate
 - [x] Add `BoostLeadAction` insight-to-information mechanic with caps
 - [x] Add daily lead result handling plus no-publication survival penalty
-- [x] Expose inbox/active-lead/time status in CLI output
+- [x] Expose inbox/time status in CLI output
 - [x] Add focused tests in `test/Main.purs`
 - [x] Run `npm test --silent`
