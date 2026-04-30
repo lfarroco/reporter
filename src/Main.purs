@@ -68,7 +68,7 @@ frameForState state page lastMessage =
       helpText = renderListPromptHelp totalPages
   in
     String.joinWith "\n"
-      [ "Local Reporter CLI (live screen mode)"
+      [ "Local Reporter"
       , "========================================"
       , status
       , ""
