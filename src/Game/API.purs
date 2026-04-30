@@ -288,7 +288,7 @@ createInitialState gameData startLocationId =
   , insight: 3
   , maxInsight: 5
   , coffeeBreaksToday: 0
-  , emailInbox: [ defaultDailyLead ]
+  , emailInbox: []
   , activeDailyLead: Nothing
   , leadBoosts: []
   , npcPatience: []
@@ -305,7 +305,7 @@ createInitialState gameData startLocationId =
   , unlockedLocationSecrets: []
   , investigationSeed: 17
   , resolvedStories: []
-  , inboxSeededToday: true
+  , inboxSeededToday: false
   }
 
 resolveLocation :: GameData -> LocationId -> Location
@@ -337,18 +337,6 @@ dayEndHour = 22
 
 dayEndMinute :: Int
 dayEndMinute = 0
-
-defaultDailyLead :: DailyLead
-defaultDailyLead =
-  { id: DailyLeadId "daily-marina-check"
-  , title: "Tip: verify pre-dawn marina movement claims"
-  , storyName: "Marina Smuggling"
-  , deadlineHour: 18
-  , deadlineMinute: 0
-  , minimumDimensions: 3
-  , minimumInformationScore: 60.0
-  , bonusObjective: Just "Include at least one photo lead if possible."
-  }
 
 minutesPerDay :: Int
 minutesPerDay = 24 * 60
@@ -1510,8 +1498,8 @@ applyAction gameData selectedLabel action state =
           , coffeeBreaksToday = 0
           , npcPatience = []
           , dailyPublishedStories = []
-          , emailInbox = [ defaultDailyLead ]
-          , inboxSeededToday = true
+          , emailInbox = []
+          , inboxSeededToday = false
           }
 
         endgameState =
