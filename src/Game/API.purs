@@ -1,4 +1,58 @@
-module Game.API where
+module Game.API
+  ( module Game.API.Types
+  , module Game.API.Clock
+  , module Game.API.Scoring
+  , module Game.API.Trust
+  , module Game.API.Notebook
+  , module Game.API.StoryBuilder
+  , resolveLocation
+  , createInitialState
+  , describeLocation
+  , canMoveTo
+  , leaveDialogueOptionsLast
+  , waitMenuOptions
+  , currentOptions
+  , optionsText
+  , addMetDialogue
+  , addDiscoveredLead
+  , addItem
+  , addSelectedStoryLead
+  , removeSelectedStoryLead
+  , storyDraftLeadIds
+  , removeStoryDraft
+  , upsertStoryDraft
+  , insightQuestionKey
+  , normalizeInsightQuestionLabel
+  , displayOptionLabel
+  , displayOption
+  , hasAskedInsightQuestion
+  , addAskedInsightQuestion
+  , addUnlockedLocationSecret
+  , addResolvedStory
+  , nextInvestigationSeed
+  , pickInvestigationSecret
+  , renderNoticeBoard
+  , speechLine
+  , discoverLeadReply
+  , discoverLead
+  , gainItemReply
+  , gainItem
+  , selectedLeads
+  , findDailyLead
+  , activeDailyLeadRecord
+  , clockMinutes
+  , dailyLeadDeadlineMinutes
+  , isDailyLeadExpiredForCurrentShift
+  , renderDailyLeadInbox
+  , renderDayEndReport
+  , latestPublishedForStory
+  , applyPublishConsequences
+  , publishStory
+  , applyAction
+  , selectOption
+  , handleChoiceInput
+  , handleTextInput
+  ) where
 
 import Prelude
 
@@ -10,261 +64,25 @@ import Data.String (Pattern(..))
 import Data.String.Common as String
 import Data.String.CodeUnits as CodeUnits
 
-newtype LocationId = LocationId String
+import Game.API.Types
+import Game.API.Clock
+import Game.API.Scoring
+import Game.API.Trust
+import Game.API.Notebook
+import Game.API.StoryBuilder
 
-derive instance eqLocationId :: Eq LocationId
+resolveLocation :: GameData -> LocationId -> Location
+resolveLocation gameData locationId =
+  case gameData.findLocation locationId of
+    Just location -> location
+    Nothing ->
+      { id: locationId
+      , name: "Unknown"
+      , connectsTo: []
+      , dayDescription: "Nothing useful stands out here."
+      , nightDescription: "Nothing useful stands out here in the dark."
+      }
 
-data TimeOfDay
-  = Day
-  | Night
-
-derive instance eqTimeOfDay :: Eq TimeOfDay
-
-type Location =
-  { id :: LocationId
-  , name :: String
-  , connectsTo :: Array LocationId
-  , dayDescription :: String
-  , nightDescription :: String
-  }
-
-newtype DialogueId = DialogueId String
-
-derive instance eqDialogueId :: Eq DialogueId
-
-instance showDialogueId :: Show DialogueId where
-  show (DialogueId id) = "DialogueId(" <> id <> ")"
-
-newtype LeadId = LeadId String
-
-derive instance eqLeadId :: Eq LeadId
-
-newtype ItemId = ItemId String
-
-derive instance eqItemId :: Eq ItemId
-
-newtype HypothesisId = HypothesisId String
-
-derive instance eqHypothesisId :: Eq HypothesisId
-
-newtype DailyLeadId = DailyLeadId String
-
-derive instance eqDailyLeadId :: Eq DailyLeadId
-
-data LeadType
-  = InterviewLead
-  | ObservationLead
-  | PhotoLead
-  | DocumentLead
-
-data Support
-  = Supports
-  | Refutes
-  | Neutral
-
-derive instance eqSupport :: Eq Support
-
-data StoryDimension
-  = WhoDimension
-  | WhatDimension
-  | WhenDimension
-  | WhereDimension
-  | HowDimension
-
-derive instance eqStoryDimension :: Eq StoryDimension
-
-type Lead =
-  { id :: LeadId
-  , description :: String
-  , leadType :: LeadType
-  , reliability :: Number
-  , falseLead :: Boolean
-  , restricted :: Boolean
-  , source :: String
-  , sourceDialogueId :: Maybe DialogueId
-  , relatedTo :: Array HypothesisId
-  , dimensions :: Array StoryDimension
-  , supportsOrContradicts :: Support
-  }
-
-type Hypothesis =
-  { id :: HypothesisId
-  , description :: String
-  }
-
-data OptionAction
-  = MoveToAction LocationId
-  | SleepAction
-  | OpenWaitMenuAction
-  | CloseWaitMenuAction
-  | WaitAction Int
-  | CoffeeBreakAction
-  | CheckEmailAction
-  | SetActiveDailyLeadAction DailyLeadId
-  | ReadNoticeBoardAction
-  | StartDialogueAction DialogueId
-  | SetDialogueNodeAction String String
-  | ClearDialogueNodeAction String
-  | SpeakAction String
-  | SpeakAndDiscoverLeadAction String LeadId
-  | SpeakAndGainItemAction String ItemId
-  | SpeakAndAdjustTrustAction DialogueId Number String
-  | SpeakAdjustTrustAndGainItemAction DialogueId Number String ItemId
-  | SpeakAdjustTrustAndDiscoverLeadAction DialogueId Number String LeadId
-  | UseCameraAction String LeadId
-  | OpenStoryBuilderAction
-  | OpenStoryForEditingAction String
-  | BackToStoryListAction
-  | SelectStoryLeadAction LeadId
-  | BoostLeadAction LeadId Int
-  | DeselectStoryLeadAction LeadId
-  | PublishStoryAction
-  | ConfirmPublishStoryAction
-  | CancelPublishStoryAction
-  | CloseStoryBuilderAction
-  | EndDialogueAction
-  | ViewNotebookAction
-  | ShowPeopleNotebookAction
-  | OpenNotebookPersonAction DialogueId
-  | BackToNotebookPeopleAction
-  | ShowEvidenceNotebookAction
-  | ShowStoriesNotebookAction
-  | OpenNotebookStoryAction String
-  | BackToNotebookSectionsAction
-  | BackToNotebookStoriesAction
-  | CloseNotebookAction
-  | SpendIPAndSpeakAction Int String
-  | SpendPatienceAndSpeakAction DialogueId Int String
-  | OpenLocationPeopleAction
-  | CloseLocationPeopleAction
-  | InvestigateLocationAction
-
-data NotebookSection
-  = NotebookSections
-  | NotebookPeople
-  | NotebookPerson DialogueId
-  | NotebookEvidence
-  | NotebookStories
-  | NotebookStory String
-
-type PlayerOption =
-  { label :: String
-  , action :: OptionAction
-  }
-
-type LocationSecret =
-  { key :: String
-  , option :: PlayerOption
-  }
-
-type StoryInfo =
-  { name :: String
-  , leadIds :: Array LeadId
-  }
-
-type GameData =
-  { findLocation :: LocationId -> Maybe Location
-  , findLead :: LeadId -> Maybe Lead
-  , hypotheses :: Array Hypothesis
-  , stories :: Array StoryInfo
-  , itemName :: ItemId -> String
-  , describeLocationFlavor :: GameState -> String
-  , locationOptions :: GameState -> Array PlayerOption
-  , locationSecrets :: GameState -> Array LocationSecret
-  , dialogueOptions :: GameState -> DialogueId -> Array PlayerOption
-  , locationPeopleOptions :: GameState -> Array PlayerOption
-  , describeDialogue :: DialogueId -> String
-  , dialogueGreeting :: DialogueId -> String
-  , notebookEntryForDialogue :: DialogueId -> String
-  }
-
-type NPCTrust =
-  { dialogueId :: DialogueId
-  , trust :: Number
-  }
-
-type ReputationEvent =
-  { dialogueId :: DialogueId
-  , delta :: Number
-  , reason :: String
-  }
-
-type PublishedStory =
-  { storyName :: Maybe String
-  , leads :: Array LeadId
-  , truth :: Number
-  , coherence :: Number
-  , completeness :: Number
-  , publishedHour :: Int
-  , publishedMinute :: Int
-  }
-
-type DailyLead =
-  { id :: DailyLeadId
-  , title :: String
-  , storyName :: String
-  , deadlineHour :: Int
-  , deadlineMinute :: Int
-  , minimumDimensions :: Int
-  , minimumInformationScore :: Number
-  , bonusObjective :: Maybe String
-  }
-
-type LeadBoost =
-  { leadId :: LeadId
-  , boost :: Number
-  }
-
-type StoryDraft =
-  { storyName :: String
-  , leadIds :: Array LeadId
-  }
-
-type GameState =
-  { location :: Location
-  , timeOfDay :: TimeOfDay
-  , currentHour :: Int
-  , currentMinute :: Int
-  , activeDialogue :: Maybe DialogueId
-  , activeDialogueNode :: Maybe String
-  , notebookOpen :: Boolean
-  , notebookSection :: NotebookSection
-  , storyBuilderOpen :: Boolean
-  , metDialogues :: Array DialogueId
-  , npcTrust :: Array NPCTrust
-  , reputationEvents :: Array ReputationEvent
-  , discoveredLeads :: Array LeadId
-  , selectedStoryLeads :: Array LeadId
-  , storyDrafts :: Array StoryDraft
-  , inventory :: Array ItemId
-  , credibility :: Number
-  , insight :: Int
-  , maxInsight :: Int
-  , coffeeBreaksToday :: Int
-  , emailInbox :: Array DailyLead
-  , activeDailyLead :: Maybe DailyLeadId
-  , leadBoosts :: Array LeadBoost
-  , npcPatience :: Array { dialogueId :: DialogueId, patience :: Int }
-  , dailyPublishedStories :: Array PublishedStory
-  , winPending :: Boolean
-  , gameOver :: Boolean
-  , victoryAchieved :: Boolean
-  , noticeBoard :: Array String
-  , activeStoryId :: Maybe String
-  , publishConfirmPending :: Boolean
-  , askedInsightQuestions :: Array String
-  , locationPeopleOpen :: Boolean
-  , waitMenuOpen :: Boolean
-  , unlockedLocationSecrets :: Array String
-  , investigationSeed :: Int
-  , resolvedStories :: Array String
-  , inboxSeededToday :: Boolean
-  }
-
-type StepResult =
-  { state :: GameState
-  , reply :: String
-  }
 
 createInitialState :: GameData -> LocationId -> GameState
 createInitialState gameData startLocationId =
@@ -308,75 +126,6 @@ createInitialState gameData startLocationId =
   , inboxSeededToday: false
   }
 
-resolveLocation :: GameData -> LocationId -> Location
-resolveLocation gameData locationId =
-  case gameData.findLocation locationId of
-    Just location -> location
-    Nothing ->
-      { id: locationId
-      , name: "Unknown"
-      , connectsTo: []
-      , dayDescription: "Nothing useful stands out here."
-      , nightDescription: "Nothing useful stands out here in the dark."
-      }
-
-describeTimeOfDay :: TimeOfDay -> String
-describeTimeOfDay timeOfDay =
-  case timeOfDay of
-    Day -> "Day"
-    Night -> "Night"
-
-dayStartHour :: Int
-dayStartHour = 8
-
-dayStartMinute :: Int
-dayStartMinute = 0
-
-dayEndHour :: Int
-dayEndHour = 22
-
-dayEndMinute :: Int
-dayEndMinute = 0
-
-minutesPerDay :: Int
-minutesPerDay = 24 * 60
-
-timeOfDayFromHour :: Int -> TimeOfDay
-timeOfDayFromHour hour
-  | hour >= dayStartHour && hour < dayEndHour = Day
-  | otherwise = Night
-
-normalizeClockMinutes :: Int -> Int
-normalizeClockMinutes minutes =
-  ((minutes `mod` minutesPerDay) + minutesPerDay) `mod` minutesPerDay
-
-advanceTime :: Int -> GameState -> GameState
-advanceTime minutes state =
-  let
-    currentTotal = (state.currentHour * 60) + state.currentMinute
-    nextTotal = normalizeClockMinutes (currentTotal + minutes)
-    nextHour = Int.quot nextTotal 60
-    nextMinute = nextTotal `mod` 60
-  in
-    state
-      { currentHour = nextHour
-      , currentMinute = nextMinute
-      , timeOfDay = timeOfDayFromHour nextHour
-      }
-
-pad2 :: Int -> String
-pad2 value =
-  if value < 10 then
-    "0" <> show value
-  else
-    show value
-
-clockLabel :: GameState -> String
-clockLabel state = pad2 state.currentHour <> ":" <> pad2 state.currentMinute
-
-addTimeCost :: Int -> StepResult -> StepResult
-addTimeCost minutes result =
-  result { state = advanceTime minutes result.state }
 
 describeLocation :: GameData -> GameState -> String
 describeLocation gameData state@{ location, timeOfDay, activeDialogue, notebookOpen, storyBuilderOpen } =
@@ -395,60 +144,6 @@ describeLocation gameData state@{ location, timeOfDay, activeDialogue, notebookO
         <> "Location: " <> location.name <> "\n"
         <> gameData.describeLocationFlavor state
 
-renderStoryDimension :: StoryDimension -> String
-renderStoryDimension dimension =
-  case dimension of
-    WhoDimension -> "who"
-    WhatDimension -> "what"
-    WhenDimension -> "when"
-    WhereDimension -> "where"
-    HowDimension -> "how"
-
-hasCoveredDimension :: StoryDimension -> Array Lead -> Boolean
-hasCoveredDimension dimension leads =
-  Array.any (\lead -> elem dimension lead.dimensions) leads
-
-dimensionChecklistLine :: Array Lead -> String
-dimensionChecklistLine leads =
-  let
-    dimensions = [ WhoDimension, WhatDimension, WhenDimension, WhereDimension, HowDimension ]
-  in
-    "5 W/H: "
-      <> intercalate " "
-          (map
-            (\dimension ->
-              "[" <> (if hasCoveredDimension dimension leads then "x" else " ") <> "] " <> renderStoryDimension dimension
-            )
-            dimensions
-          )
-
-clampPercent :: Number -> Number
-clampPercent value = max 0.0 (min 100.0 value)
-
-renderStoryBuilderScreen :: GameData -> GameState -> String
-renderStoryBuilderScreen gameData state =
-  let
-    baseHeader =
-      "Time: " <> describeTimeOfDay state.timeOfDay <> "\n"
-        <> "Location: " <> state.location.name <> "\n"
-  in
-    case state.activeStoryId of
-      Nothing ->
-        baseHeader
-          <> "Story Desk\n"
-          <> "Choose a story to work on."
-
-      Just storyName ->
-        let
-          leads = selectedLeadsForActiveStory gameData state
-          summaryLines =
-            [ "Story Draft: " <> storyName
-            , selectionProgressLine gameData state
-            , draftPreviewLine gameData state
-            , dimensionChecklistLine leads
-            ]
-        in
-          baseHeader <> intercalate "\n" summaryLines
 
 canMoveTo :: LocationId -> GameState -> Boolean
 canMoveTo destination { location } = elem destination location.connectsTo
@@ -590,195 +285,6 @@ upsertStoryDraft storyName leadIds storyDrafts =
   else
     removeStoryDraft storyName storyDrafts <> [ { storyName, leadIds } ]
 
-storyLeadIdsByName :: GameData -> String -> Array LeadId
-storyLeadIdsByName gameData storyName =
-  case Array.find (\story -> story.name == storyName) gameData.stories of
-    Just story -> story.leadIds
-    Nothing -> []
-
-selectedLeadsForActiveStory :: GameData -> GameState -> Array Lead
-selectedLeadsForActiveStory gameData state =
-  case state.activeStoryId of
-    Just storyName ->
-      let
-        storyLeadIds = storyLeadIdsByName gameData storyName
-        filteredIds = Array.filter (\leadId -> elem leadId storyLeadIds) state.selectedStoryLeads
-      in
-        Array.mapMaybe gameData.findLead filteredIds
-
-    Nothing ->
-      []
-
-selectionProgressLine :: GameData -> GameState -> String
-selectionProgressLine gameData state =
-  case state.activeStoryId of
-    Just storyName ->
-      let
-        storyLeadIds = storyLeadIdsByName gameData storyName
-        discoveredCount = Array.length (Array.filter (\leadId -> elem leadId state.discoveredLeads) storyLeadIds)
-        selectedCount = Array.length (Array.filter (\leadId -> elem leadId state.selectedStoryLeads) storyLeadIds)
-      in
-        "Selected leads: " <> show selectedCount <> "/" <> show discoveredCount <> " discovered"
-
-    Nothing ->
-      "Selected leads: 0"
-
-draftPreviewLine :: GameData -> GameState -> String
-draftPreviewLine gameData state =
-  let
-    leads = selectedLeadsForActiveStory gameData state
-  in
-    if Array.null leads then
-      "Draft preview: choose at least one lead."
-    else
-      "Draft preview - truth: " <> show (truthScore leads)
-        <> " | coherence: " <> show (coherenceScore leads)
-        <> " | completeness: " <> show (completenessScore leads)
-
-selectionFeedbackReply :: GameData -> String -> GameState -> String
-selectionFeedbackReply gameData base state =
-  base <> "\n" <> selectionProgressLine gameData state <> "\n" <> draftPreviewLine gameData state
-
-isLowConfidencePublish :: Number -> Number -> Boolean
-isLowConfidencePublish truth completeness =
-  truth < 0.5 && completeness < 0.5
-
-publishRiskLabel :: Number -> Number -> String
-publishRiskLabel truth completeness
-  | truth >= 0.8 && completeness >= 0.7 = "low"
-  | truth >= 0.6 && completeness >= 0.5 = "medium"
-  | otherwise = "high"
-
-formatSignedTenth :: Number -> String
-formatSignedTenth value =
-  let
-    rounded = Int.toNumber (Int.round (value * 10.0)) / 10.0
-    sign = if rounded > 0.0 then "+" else ""
-  in
-    sign <> show rounded
-
-clampTrust :: Number -> Number
-clampTrust trust = max 0.0 (min 1.0 trust)
-
-clampCredibility :: Number -> Number
-clampCredibility credibility = max 0.0 (min 1.0 credibility)
-
-isAtOrBelowZero :: Number -> Boolean
-isAtOrBelowZero value = value <= 1.0e-9
-
-trustFor :: DialogueId -> GameState -> Number
-trustFor dialogueId { npcTrust } =
-  case Array.find (\entry -> entry.dialogueId == dialogueId) npcTrust of
-    Just entry -> entry.trust
-    Nothing -> 0.5
-
-setTrust :: DialogueId -> Number -> Array NPCTrust -> Array NPCTrust
-setTrust dialogueId trust npcTrust =
-  let
-    nextEntry = { dialogueId, trust: clampTrust trust }
-  in
-    case Array.findIndex (\entry -> entry.dialogueId == dialogueId) npcTrust of
-      Just index -> Array.updateAt index nextEntry npcTrust # case _ of
-        Just updated -> updated
-        Nothing -> npcTrust
-      Nothing -> npcTrust <> [ nextEntry ]
-
-adjustTrust :: DialogueId -> Number -> GameState -> GameState
-adjustTrust dialogueId delta state =
-  let
-    nextTrust = trustFor dialogueId state + delta
-  in
-    state { npcTrust = setTrust dialogueId nextTrust state.npcTrust }
-
-addReputationEvent :: DialogueId -> Number -> String -> GameState -> GameState
-addReputationEvent dialogueId delta reason state =
-  if delta == 0.0 then
-    state
-  else
-    state { reputationEvents = state.reputationEvents <> [ { dialogueId, delta, reason } ] }
-
-adjustTrustWithReason :: DialogueId -> Number -> String -> GameState -> GameState
-adjustTrustWithReason dialogueId requestedDelta reason state =
-  let
-    before = trustFor dialogueId state
-    withTrust = adjustTrust dialogueId requestedDelta state
-    after = trustFor dialogueId withTrust
-  in
-    addReputationEvent dialogueId (after - before) reason withTrust
-
-adjustCredibility :: Number -> GameState -> GameState
-adjustCredibility delta state =
-  state { credibility = clampCredibility (state.credibility + delta) }
-
-adjustAllTrust :: Number -> GameState -> GameState
-adjustAllTrust delta state =
-  state
-    { npcTrust =
-        map
-          (\entry -> entry { trust = clampTrust (entry.trust + delta) })
-          state.npcTrust
-    }
-
-addUniqueDialogueId :: DialogueId -> Array DialogueId -> Array DialogueId
-addUniqueDialogueId dialogueId dialogueIds =
-  if elem dialogueId dialogueIds then dialogueIds else dialogueIds <> [ dialogueId ]
-
-sourceDialogueIds :: Array Lead -> Array DialogueId
-sourceDialogueIds leads =
-  Array.foldl
-    (\acc lead ->
-      case lead.sourceDialogueId of
-        Just dialogueId -> addUniqueDialogueId dialogueId acc
-        Nothing -> acc
-    )
-    []
-    leads
-
--- | Returns starting patience for an NPC based on current trust level.
-startingPatience :: Number -> Int
-startingPatience trust
-  | trust >= 0.7 = 120
-  | trust >= 0.4 = 100
-  | otherwise = 80
-
--- | Returns remaining patience for the given NPC, defaulting to trust-derived starting value.
-patienceFor :: DialogueId -> GameState -> Int
-patienceFor dialogueId state =
-  case Array.find (\entry -> entry.dialogueId == dialogueId) state.npcPatience of
-    Just entry -> entry.patience
-    Nothing -> startingPatience (trustFor dialogueId state)
-
-setPatienceEntry :: DialogueId -> Int -> Array { dialogueId :: DialogueId, patience :: Int } -> Array { dialogueId :: DialogueId, patience :: Int }
-setPatienceEntry dialogueId patience npcPatience =
-  let nextEntry = { dialogueId, patience }
-  in
-    case Array.findIndex (\entry -> entry.dialogueId == dialogueId) npcPatience of
-      Just index -> Array.updateAt index nextEntry npcPatience # case _ of
-        Just updated -> updated
-        Nothing -> npcPatience
-      Nothing -> npcPatience <> [ nextEntry ]
-
--- | Deducts `cost` patience from the given NPC.
-depletePatience :: DialogueId -> Int -> GameState -> GameState
-depletePatience dialogueId cost state =
-  let next = patienceFor dialogueId state - cost
-  in state { npcPatience = setPatienceEntry dialogueId next state.npcPatience }
-
--- | Returns true when the player's trust with the NPC meets the threshold.
-trustGate :: DialogueId -> Number -> GameState -> Boolean
-trustGate dialogueId minTrust state = trustFor dialogueId state >= minTrust
-
--- | Returns true when player credibility meets the threshold.
-credibilityGate :: Number -> GameState -> Boolean
-credibilityGate minCredibility state = state.credibility >= minCredibility
-
--- | Returns true when the player has discovered the given lead.
-leadGate :: LeadId -> GameState -> Boolean
-leadGate leadId state = elem leadId state.discoveredLeads
-
--- | Returns true when the current time of day matches.
-timeGate :: TimeOfDay -> GameState -> Boolean
-timeGate requiredTime state = state.timeOfDay == requiredTime
 
 applyPublishConsequences :: Number -> Array Lead -> GameState -> GameState
 applyPublishConsequences truth leads state =
@@ -885,253 +391,6 @@ renderNoticeBoard { noticeBoard } =
   else
     "Notice Board\n" <> intercalate "\n" (map (\line -> "- " <> line) noticeBoard)
 
-reputationPercent :: DialogueId -> GameState -> Int
-reputationPercent dialogueId state =
-  Int.round (trustFor dialogueId state * 100.0)
-
-formatSignedReputationDelta :: Number -> String
-formatSignedReputationDelta delta =
-  let
-    points = Int.round (delta * 100.0)
-    sign = if points > 0 then "+" else ""
-  in
-    sign <> show points
-
-renderNotebookPerson :: GameData -> GameState -> DialogueId -> String
-renderNotebookPerson gameData state dialogueId =
-  let
-    eventLines =
-      map
-        (\event ->
-          "- " <> formatSignedReputationDelta event.delta <> " " <> event.reason
-        )
-        (Array.filter (\event -> event.dialogueId == dialogueId) state.reputationEvents)
-  in
-    gameData.describeDialogue dialogueId <> "\n"
-      <> gameData.notebookEntryForDialogue dialogueId <> "\n"
-      <> "reputation: " <> show (reputationPercent dialogueId state) <> "/100\n"
-      <> "events:\n"
-      <> if Array.null eventLines then "- none yet" else intercalate "\n" eventLines
-
-notebookPeopleOptions :: GameData -> GameState -> Array PlayerOption
-notebookPeopleOptions gameData state =
-  let
-    personOptions =
-      map
-        (\dialogueId ->
-          { label: gameData.describeDialogue dialogueId <> " (" <> show (reputationPercent dialogueId state) <> "/100)"
-          , action: OpenNotebookPersonAction dialogueId
-          }
-        )
-        state.metDialogues
-  in
-    personOptions
-      <> [ { label: "back", action: BackToNotebookSectionsAction }
-         , { label: "close notebook", action: CloseNotebookAction }
-         ]
-
-renderPeopleNotebook :: GameData -> GameState -> String
-renderPeopleNotebook gameData state =
-  if Array.null state.metDialogues then
-    "none"
-  else
-    intercalate "\n"
-      (map
-        (\dialogueId ->
-          gameData.describeDialogue dialogueId <> " (" <> show (reputationPercent dialogueId state) <> "/100)"
-            <> " - " <> gameData.notebookEntryForDialogue dialogueId
-        )
-        state.metDialogues
-      )
-
-describeLeadType :: LeadType -> String
-describeLeadType leadType =
-  case leadType of
-    InterviewLead -> "interview"
-    ObservationLead -> "observation"
-    PhotoLead -> "photo"
-    DocumentLead -> "document"
-
-renderEvidenceNotebook :: GameData -> GameState -> String
-renderEvidenceNotebook gameData { discoveredLeads } =
-  if Array.null discoveredLeads then
-    "none"
-  else
-    intercalate "\n"
-      (Array.mapMaybe
-        (\leadId -> do
-          lead <- gameData.findLead leadId
-          pure (describeLeadType lead.leadType <> ": " <> lead.description)
-        )
-        discoveredLeads
-      )
-
-hypothesisConfidence :: GameData -> GameState -> HypothesisId -> Number
-hypothesisConfidence gameData { discoveredLeads } hypothesisId =
-  let
-    relatedLeads =
-      Array.mapMaybe
-        (\leadId -> do
-          lead <- gameData.findLead leadId
-          if elem hypothesisId lead.relatedTo then Just lead else Nothing
-        )
-        discoveredLeads
-
-    supportSum =
-      Array.foldl
-        (\acc lead ->
-          case lead.supportsOrContradicts of
-            Supports -> acc + lead.reliability
-            _ -> acc
-        )
-        0.0
-        relatedLeads
-
-    refuteSum =
-      Array.foldl
-        (\acc lead ->
-          case lead.supportsOrContradicts of
-            Refutes -> acc + lead.reliability
-            _ -> acc
-        )
-        0.0
-        relatedLeads
-
-    denominator = supportSum + refuteSum
-  in
-    if denominator == 0.0 then
-      0.5
-    else
-      supportSum / denominator
-
-renderStoriesNotebook :: GameData -> GameState -> String
-renderStoriesNotebook gameData state =
-  let
-    discoveredStories = discoveredStorySummaries gameData state
-  in
-    if Array.null discoveredStories then
-      "none"
-    else
-      intercalate "\n" (map _.summary discoveredStories)
-
-discoveredStorySummaries :: GameData -> GameState -> Array { name :: String, summary :: String }
-discoveredStorySummaries gameData { discoveredLeads } =
-  Array.mapMaybe
-    (\story ->
-      let
-        discoveredStoryLeadIds =
-          Array.filter (\leadId -> elem leadId discoveredLeads) story.leadIds
-      in
-        if Array.null discoveredStoryLeadIds then
-          Nothing
-        else
-          Just
-            { name: story.name
-            , summary:
-                story.name
-                  <> "\n"
-                  <> intercalate "\n"
-                      (Array.mapMaybe
-                        (\leadId -> do
-                          lead <- gameData.findLead leadId
-                          pure ("- " <> lead.description)
-                        )
-                        discoveredStoryLeadIds
-                      )
-            }
-    )
-    gameData.stories
-
-renderNotebookStory :: GameData -> GameState -> String -> String
-renderNotebookStory gameData { discoveredLeads } storyName =
-  case Array.find (\story -> story.name == storyName) gameData.stories of
-    Nothing ->
-      "Story not found."
-    Just story ->
-      let
-        discoveredStoryLeads =
-          Array.mapMaybe
-            (\leadId -> do
-              if elem leadId discoveredLeads then gameData.findLead leadId else Nothing
-            )
-            story.leadIds
-      in
-        if Array.null discoveredStoryLeads then
-          "No discovered leads yet for this story."
-        else
-          story.name <> "\n" <> intercalate "\n" (map (\lead -> "- " <> lead.description) discoveredStoryLeads)
-
-notebookStoryOptions :: GameData -> GameState -> Array PlayerOption
-notebookStoryOptions gameData state =
-  let
-    storyOptions =
-      map
-        (\story -> { label: story.name, action: OpenNotebookStoryAction story.name })
-        (discoveredStorySummaries gameData state)
-  in
-    storyOptions
-      <> [ { label: "back", action: BackToNotebookSectionsAction }
-         , { label: "close notebook", action: CloseNotebookAction }
-         ]
-
-storyBuilderOptions :: GameData -> GameState -> Array PlayerOption
-storyBuilderOptions gameData state =
-  case state.activeStoryId of
-    Nothing ->
-      map (\story -> { label: story.name, action: OpenStoryForEditingAction story.name }) gameData.stories
-        <> [ { label: "close notebook", action: CloseStoryBuilderAction } ]
-    Just storyName ->
-      let
-        storyLeadIds = storyLeadIdsByName gameData storyName
-        discoveredLeadOptions =
-          Array.mapMaybe
-            (\leadId -> do
-              lead <- gameData.findLead leadId
-              if not (elem leadId state.discoveredLeads) then Nothing
-              else if elem leadId state.selectedStoryLeads then
-                Just { label: "[x] - " <> lead.description, action: DeselectStoryLeadAction leadId }
-              else
-                Just { label: "[ ] - " <> lead.description, action: SelectStoryLeadAction leadId }
-            )
-            storyLeadIds
-
-        lockedLeadSlots =
-          Array.mapMaybe
-            (\entry ->
-              if entry.discovered then
-                Nothing
-              else
-                Just { label: "[ ] - undiscovered lead #" <> show entry.index, action: SelectStoryLeadAction entry.leadId }
-            )
-            (Array.mapWithIndex
-              (\idx leadId ->
-                { index: idx + 1
-                , leadId
-                , discovered: elem leadId state.discoveredLeads
-                }
-              )
-              storyLeadIds
-            )
-
-        publishOptions =
-          if state.publishConfirmPending then
-            [ { label: "publish anyway", action: ConfirmPublishStoryAction }
-            , { label: "keep editing", action: CancelPublishStoryAction }
-            ]
-          else
-            [ { label: "publish story", action: PublishStoryAction } ]
-      in
-        discoveredLeadOptions
-          <> publishOptions
-          <> [ { label: "back to stories", action: BackToStoryListAction } ]
-          <> lockedLeadSlots
-
-renderNotebook :: GameData -> GameState -> String
-renderNotebook gameData state =
-  "Notebook\n"
-    <> "people: " <> renderPeopleNotebook gameData state <> "\n"
-    <> "evidence: " <> renderEvidenceNotebook gameData state <> "\n"
-    <> "stories: " <> renderStoriesNotebook gameData state
 
 speechLine :: String -> String
 speechLine line = "💬 " <> line
@@ -1195,64 +454,6 @@ isDailyLeadExpiredForCurrentShift :: GameState -> DailyLead -> Boolean
 isDailyLeadExpiredForCurrentShift state dailyLead =
   clockMinutes state > dailyLeadDeadlineMinutes dailyLead
 
-leadBoostFor :: LeadId -> GameState -> Number
-leadBoostFor leadId state =
-  case Array.find (\entry -> entry.leadId == leadId) state.leadBoosts of
-    Just entry -> entry.boost
-    Nothing -> 0.0
-
-setLeadBoost :: LeadId -> Number -> Array LeadBoost -> Array LeadBoost
-setLeadBoost leadId boost leadBoosts =
-  let
-    nextEntry = { leadId, boost }
-  in
-    case Array.findIndex (\entry -> entry.leadId == leadId) leadBoosts of
-      Just index -> Array.updateAt index nextEntry leadBoosts # case _ of
-        Just updated -> updated
-        Nothing -> leadBoosts
-      Nothing -> leadBoosts <> [ nextEntry ]
-
-leadBoostCap :: Number
-leadBoostCap = 15.0
-
-leadBoostDelta :: Number -> Int -> Number
-leadBoostDelta currentBoost insightSpent
-  | insightSpent <= 0 = 0.0
-  | currentBoost < 5.0 = Int.toNumber insightSpent * 5.0
-  | currentBoost < 10.0 = Int.toNumber insightSpent * 3.0
-  | otherwise = Int.toNumber insightSpent * 1.5
-
-boostedLeadScore :: GameState -> Lead -> Number
-boostedLeadScore state lead =
-  min 100.0 (lead.reliability * 100.0 + leadBoostFor lead.id state)
-
-informationScore :: GameState -> Array Lead -> Number
-informationScore state leads =
-  if Array.null leads then
-    0.0
-  else
-    let
-      total = Array.foldl (\acc lead -> acc + boostedLeadScore state lead) 0.0 leads
-    in
-      total / Int.toNumber (Array.length leads)
-
-coveredDimensionCount :: Array Lead -> Int
-coveredDimensionCount leads =
-  let
-    coveredDimensions =
-      Array.foldl
-        (\acc lead ->
-          Array.foldl
-            (\accInner dimension ->
-              if elem dimension accInner then accInner else accInner <> [ dimension ]
-            )
-            acc
-            lead.dimensions
-        )
-        []
-        leads
-  in
-    Array.length coveredDimensions
 
 renderDailyLeadInbox :: GameState -> String
 renderDailyLeadInbox state =
@@ -1267,77 +468,6 @@ renderDailyLeadInbox state =
   in
     "Inbox\n" <> if Array.null inboxLines then "- empty" else intercalate "\n" inboxLines
 
-truthScore :: Array Lead -> Number
-truthScore leads =
-  if Array.null leads then
-    0.0
-  else
-    let
-      total =
-        Array.foldl
-          (\acc lead ->
-            if lead.falseLead then
-              acc
-            else
-              acc + lead.reliability
-          )
-          0.0
-          leads
-    in
-      total / Int.toNumber (Array.length leads)
-
-coherenceScore :: Array Lead -> Number
-coherenceScore leads =
-  if Array.null leads then
-    0.0
-  else
-    let
-      allHypotheses =
-        Array.foldl
-          (\acc lead ->
-            Array.foldl
-              (\accInner hypothesisId ->
-                if elem hypothesisId accInner then accInner else accInner <> [ hypothesisId ]
-              )
-              acc
-              lead.relatedTo
-          )
-          []
-          leads
-
-      maxCount =
-        Array.foldl
-          (\acc hypothesisId ->
-            let
-              count = Array.length (Array.filter (\lead -> elem hypothesisId lead.relatedTo) leads)
-            in
-              if count > acc then count else acc
-          )
-          0
-          allHypotheses
-    in
-      Int.toNumber maxCount / Int.toNumber (Array.length leads)
-
-completenessScore :: Array Lead -> Number
-completenessScore leads =
-  if Array.null leads then
-    0.0
-  else
-    let
-      coveredDimensions =
-        Array.foldl
-          (\acc lead ->
-            Array.foldl
-              (\accInner dimension ->
-                if elem dimension accInner then accInner else accInner <> [ dimension ]
-              )
-              acc
-              lead.dimensions
-          )
-          []
-          leads
-    in
-      Int.toNumber (Array.length coveredDimensions) / 5.0
 
 renderDayEndReport :: GameData -> GameState -> String
 renderDayEndReport gameData state =
