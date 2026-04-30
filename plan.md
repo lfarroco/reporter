@@ -578,9 +578,11 @@ This phase adds a newsroom-style day loop where the player runs a small local ne
   - minimum information score
   - optional bonus objective
 - Add inbox state to `GameState` (for example `emailInbox :: Array DailyLead` and `activeDailyLead :: Maybe DailyLead`).
-- Seed one low-stakes inbox lead at day start (examples: car crash follow-up, pie contest verification).
 - Add an option to check newspaper email from office (and optionally by phone later).
 - Expose active lead and inbox status in the main status line and/or notebook.
+
+Future follow-up for 11.4:
+- Add optional/dynamic inbox tip generation so some days contain one or more leads while other days remain empty.
 
 **11.5 Add information score and publish gate** `[completed]`
 - Add `informationScore :: Array Lead -> Number` in `Game.API` (0-100 scale).
@@ -620,7 +622,7 @@ This phase adds a newsroom-style day loop where the player runs a small local ne
 - [x] Add clock fields and deterministic time-advance helper in `Game.API`
 - [x] Apply time costs to movement, dialogue, investigation, and publish actions
 - [x] Add `WaitAction` and `CoffeeBreakAction` with balanced effects
-- [x] Add `DailyLead` model, inbox state, and day-start email seeding
+- [x] Add `DailyLead` model and inbox state
 - [x] Add office email-check option for passive story-tip review
 - [x] Add information score calculation and daily lead publish gate
 - [x] Add `BoostLeadAction` insight-to-information mechanic with caps
@@ -628,3 +630,4 @@ This phase adds a newsroom-style day loop where the player runs a small local ne
 - [x] Expose inbox/time status in CLI output
 - [x] Add focused tests in `test/Main.purs`
 - [x] Run `npm test --silent`
+- [ ] Add optional/dynamic inbox tip generation so empty-inbox days and lead days both occur naturally
