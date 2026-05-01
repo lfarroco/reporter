@@ -1,7 +1,7 @@
 module Game.Data.Types where
 
 import Data.Maybe (Maybe)
-import Game.API (DialogueId, Lead, GameState, Hypothesis, LocationId, PlayerOption, TimeOfDay)
+import Game.API (DialogueId, Lead, GameState, LocationId, PlayerOption, TimeOfDay)
 
 type Dialogue =
   { id :: DialogueId
@@ -42,7 +42,6 @@ type RootDialogueContribution =
 
 type StoryContribution =
   { name :: String
-  , hypotheses :: Array Hypothesis
   , leads :: Array Lead
   , dialogueContributions :: Array DialogueContribution
   , starterRootDialogueContributions :: Array RootDialogueContribution

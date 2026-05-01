@@ -7,13 +7,12 @@ import Game.Data.Characters (describeDialogue, dialogueGreeting, locationPeopleO
 import Game.Data.Ids (playerOfficeId)
 import Game.Data.Items (cameraItemId, itemName, pressPassItemId)
 import Game.Data.Locations (findLocation)
-import Game.Data.Stories (allNoticeboardLeads, allHypotheses, allStories, compositeDialogueOptions, compositeFindLead, compositeLocationDescription, compositeLocationOptions, compositeLocationSecrets)
+import Game.Data.Stories (allNoticeboardLeads, allStories, compositeDialogueOptions, compositeFindLead, compositeLocationDescription, compositeLocationOptions, compositeLocationSecrets)
 
 gameData :: GameData
 gameData =
   { findLocation
   , findLead: compositeFindLead
-  , hypotheses: allHypotheses
   , stories: map (\s -> { name: s.name, leadIds: map _.id s.leads }) allStories
   , itemName
   , describeLocationFlavor: compositeLocationDescription

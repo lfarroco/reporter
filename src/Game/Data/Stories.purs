@@ -5,7 +5,7 @@ import Prelude
 import Data.Array as Array
 import Data.Foldable (any, elem)
 import Data.Maybe (Maybe(..))
-import Game.API (DialogueId, Lead, LeadId, GameState, Hypothesis, LocationId(..), LocationSecret, PlayerOption, TimeOfDay(..))
+import Game.API (DialogueId, Lead, LeadId, GameState, LocationId(..), LocationSecret, PlayerOption, TimeOfDay(..))
 import Game.Data.Characters (baseDialogueOptions)
 import Game.Data.Locations (baseLocationOptions)
 import Game.Data.Stories.GnomeTheft as GnomeTheft
@@ -19,9 +19,6 @@ allStories =
   , MysterySmell.storyContribution
   , GnomeTheft.storyContribution
   ]
-
-allHypotheses :: Array Hypothesis
-allHypotheses = Array.concatMap _.hypotheses allStories
 
 allLeads :: Array Lead
 allLeads = Array.concatMap _.leads allStories

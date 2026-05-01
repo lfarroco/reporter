@@ -6,7 +6,7 @@ import Data.Array as Array
 import Data.Foldable (elem)
 import Data.Int as Int
 import Data.Maybe (Maybe(..))
-import Game.API.Types (GameState, HypothesisId, Lead, LeadBoost, LeadId, Support(..))
+import Game.API.Types (GameState, Lead, LeadBoost, LeadId, Support(..))
 
 clampPercent :: Number -> Number
 clampPercent value = max 0.0 (min 100.0 value)
@@ -41,36 +41,7 @@ truthScore leads =
       total / Int.toNumber (Array.length leads)
 
 coherenceScore :: Array Lead -> Number
-coherenceScore leads =
-  if Array.null leads then
-    0.0
-  else
-    let
-      allHypotheses =
-        Array.foldl
-          (\acc lead ->
-            Array.foldl
-              (\accInner hypothesisId ->
-                if elem hypothesisId accInner then accInner else accInner <> [ hypothesisId ]
-              )
-              acc
-              lead.relatedTo
-          )
-          []
-          leads
-
-      maxCount =
-        Array.foldl
-          (\acc hypothesisId ->
-            let
-              count = Array.length (Array.filter (\lead -> elem hypothesisId lead.relatedTo) leads)
-            in
-              if count > acc then count else acc
-          )
-          0
-          allHypotheses
-    in
-      Int.toNumber maxCount / Int.toNumber (Array.length leads)
+coherenceScore _ = 1.0
 
 completenessScore :: Array Lead -> Number
 completenessScore leads =
@@ -152,35 +123,4 @@ informationScore state leads =
     in
       total / Int.toNumber (Array.length leads)
 
-hypothesisConfidence :: Array Lead -> HypothesisId -> Number
-hypothesisConfidence discoveredLeads hypothesisId =
-  let
-    relatedLeads =
-      Array.filter (\lead -> elem hypothesisId lead.relatedTo) discoveredLeads
 
-    supportSum =
-      Array.foldl
-        (\acc lead ->
-          case lead.supportsOrContradicts of
-            Supports -> acc + lead.reliability
-            _ -> acc
-        )
-        0.0
-        relatedLeads
-
-    refuteSum =
-      Array.foldl
-        (\acc lead ->
-          case lead.supportsOrContradicts of
-            Supports -> acc
-            _ -> acc + lead.reliability
-        )
-        0.0
-        relatedLeads
-
-    denominator = supportSum + refuteSum
-  in
-    if denominator == 0.0 then
-      0.5
-    else
-      supportSum / denominator

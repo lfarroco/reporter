@@ -4,33 +4,11 @@ import Prelude
 
 import Data.Foldable (elem)
 import Data.Maybe (Maybe(..))
-import Game.API (Lead, LeadId(..), LeadType(..), GameState, Hypothesis, HypothesisId(..), LocationId(..), OptionAction(..), PlayerOption, StoryDimension(..), Support(..), TimeOfDay(..), credibilityGate, trustGate)
+import Game.API (Lead, LeadId(..), LeadType(..), GameState, LocationId(..), OptionAction(..), PlayerOption, StoryDimension(..), Support(..), TimeOfDay(..), credibilityGate, trustGate)
 import Game.Data.Ids (dockWorkerDialogueId, marinaId, marinaWarehouseId, mayorDialogueId, mayorOfficeId)
 import Game.Data.Items (cameraItemId, rustyKeyItemId)
 import Game.Data.Stories.Options (anyLeadKnown, backAndLeave, eitherOption, option, optionsWhen, optionsWhenAnyLead, repeatableIpQuestion)
 import Game.Data.Types (StoryContribution)
-
-marinaSmugglingHypothesisId :: HypothesisId
-marinaSmugglingHypothesisId = HypothesisId "marina-smuggling"
-
-dockWorkerSideOperationHypothesisId :: HypothesisId
-dockWorkerSideOperationHypothesisId = HypothesisId "dock-worker-side-operation"
-
-routineMaintenanceHypothesisId :: HypothesisId
-routineMaintenanceHypothesisId = HypothesisId "routine-maintenance"
-
-hypotheses :: Array Hypothesis
-hypotheses =
-  [ { id: marinaSmugglingHypothesisId
-    , description: "The mayor is smuggling goods through the marina"
-    }
-  , { id: dockWorkerSideOperationHypothesisId
-    , description: "The dock worker is running an unauthorized side operation"
-    }
-  , { id: routineMaintenanceHypothesisId
-    , description: "The noise was routine maintenance"
-    }
-  ]
 
 lateNightCrateMovementLeadId :: LeadId
 lateNightCrateMovementLeadId = LeadId "late-night-crate-movement"
@@ -63,7 +41,6 @@ lateNightCrateMovementLead =
   , restricted: false
   , source: "Dock Worker"
   , sourceDialogueId: Just dockWorkerDialogueId
-  , relatedTo: [ marinaSmugglingHypothesisId ]
   , dimensions: [ WhoDimension, WhatDimension, WhenDimension, WhereDimension ]
   , supportsOrContradicts: Supports
   , reactions: []
@@ -79,7 +56,6 @@ unmarkedCratesLead =
   , restricted: false
   , source: "Dock Worker"
   , sourceDialogueId: Just dockWorkerDialogueId
-  , relatedTo: [ marinaSmugglingHypothesisId ]
   , dimensions: [ WhatDimension, WhereDimension ]
   , supportsOrContradicts: Supports
   , reactions: []
@@ -95,7 +71,6 @@ mayorInspectsGateLead =
   , restricted: false
   , source: "Dock Worker"
   , sourceDialogueId: Just dockWorkerDialogueId
-  , relatedTo: [ marinaSmugglingHypothesisId ]
   , dimensions: [ WhoDimension, WhatDimension, WhereDimension ]
   , supportsOrContradicts: Supports
   , reactions: []
@@ -111,7 +86,6 @@ mayorCarBeforeDawnLead =
   , restricted: false
   , source: "Dock Worker"
   , sourceDialogueId: Just dockWorkerDialogueId
-  , relatedTo: [ marinaSmugglingHypothesisId ]
   , dimensions: [ WhoDimension, WhenDimension, WhereDimension ]
   , supportsOrContradicts: Supports
   , reactions: []
@@ -127,7 +101,6 @@ looseWinchLead =
   , restricted: false
   , source: "Mayor"
   , sourceDialogueId: Just mayorDialogueId
-  , relatedTo: [ routineMaintenanceHypothesisId, marinaSmugglingHypothesisId ]
   , dimensions: [ WhatDimension, HowDimension ]
   , supportsOrContradicts: Refutes
   , reactions: []
@@ -143,7 +116,6 @@ publicRecordsClaimLead =
   , restricted: false
   , source: "Mayor"
   , sourceDialogueId: Just mayorDialogueId
-  , relatedTo: [ marinaSmugglingHypothesisId ]
   , dimensions: [ WhoDimension, HowDimension ]
   , supportsOrContradicts: Neutral
   , reactions: []
@@ -159,7 +131,6 @@ cratesThroughFencePhotoLead =
   , restricted: true
   , source: "Marina Fence"
   , sourceDialogueId: Nothing
-  , relatedTo: [ marinaSmugglingHypothesisId ]
   , dimensions: [ WhatDimension, WhenDimension, WhereDimension ]
   , supportsOrContradicts: Supports
   , reactions: []
@@ -334,7 +305,6 @@ mayorRootOptions state =
 storyContribution :: StoryContribution
 storyContribution =
   { name: "Marina Smuggling"
-  , hypotheses
   , leads
   , dialogueContributions:
       [ { dialogueId: dockWorkerDialogueId, node: Just "dockworker-marina", options: dockWorkerMarinaOptions }

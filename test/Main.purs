@@ -30,8 +30,6 @@ import Game.API
   , LeadType(..)
   , GameData
   , GameState
-  , Hypothesis
-  , HypothesisId(..)
   , handleTextInput
   , ItemId(..)
   , Location
@@ -63,9 +61,6 @@ witnessDialogueId = DialogueId "witness"
 
 tipsterDialogueId :: DialogueId
 tipsterDialogueId = DialogueId "tipster"
-
-mainHypothesisId :: HypothesisId
-mainHypothesisId = HypothesisId "main-theory"
 
 supportLeadId :: LeadId
 supportLeadId = LeadId "support-lead"
@@ -100,12 +95,6 @@ betaLocation =
   , nightDescription: "Beta by night"
   }
 
-mainHypothesis :: Hypothesis
-mainHypothesis =
-  { id: mainHypothesisId
-  , description: "Main theory"
-  }
-
 supportLead :: Lead
 supportLead =
   { id: supportLeadId
@@ -116,7 +105,6 @@ supportLead =
   , restricted: false
   , source: "Witness"
   , sourceDialogueId: Just witnessDialogueId
-  , relatedTo: [ mainHypothesisId ]
   , dimensions: [ WhoDimension, WhatDimension ]
   , supportsOrContradicts: Supports
   , reactions: []
@@ -132,7 +120,6 @@ refuteLead =
   , restricted: false
   , source: "Witness"
   , sourceDialogueId: Just witnessDialogueId
-  , relatedTo: [ mainHypothesisId ]
   , dimensions: [ HowDimension ]
   , supportsOrContradicts: Refutes
   , reactions: []
@@ -148,7 +135,6 @@ photoLead =
   , restricted: true
   , source: "Fence"
   , sourceDialogueId: Nothing
-  , relatedTo: [ mainHypothesisId ]
   , dimensions: [ WhereDimension, WhenDimension ]
   , supportsOrContradicts: Supports
   , reactions: []
@@ -259,7 +245,6 @@ testGameData :: GameData
 testGameData =
   { findLocation: findLocationForTest
   , findLead: findLeadForTest
-  , hypotheses: [ mainHypothesis ]
   , stories: [ { name: "Test Story", leadIds: [ supportLeadId, refuteLeadId, photoLeadId ] } ]
   , itemName: \itemId -> if itemId == rustyKeyItemId then "Rusty Key" else "Unknown"
   , describeLocationFlavor: \state -> case state.timeOfDay of

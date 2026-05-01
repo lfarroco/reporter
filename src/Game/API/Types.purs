@@ -37,10 +37,6 @@ newtype ItemId = ItemId String
 
 derive instance eqItemId :: Eq ItemId
 
-newtype HypothesisId = HypothesisId String
-
-derive instance eqHypothesisId :: Eq HypothesisId
-
 newtype DailyLeadId = DailyLeadId String
 
 derive instance eqDailyLeadId :: Eq DailyLeadId
@@ -85,15 +81,9 @@ type Lead =
   , restricted :: Boolean
   , source :: String
   , sourceDialogueId :: Maybe DialogueId
-  , relatedTo :: Array HypothesisId
   , dimensions :: Array StoryDimension
   , supportsOrContradicts :: Support
   , reactions :: Array Reaction
-  }
-
-type Hypothesis =
-  { id :: HypothesisId
-  , description :: String
   }
 
 data OptionAction
@@ -167,7 +157,6 @@ type StoryInfo =
 type GameData =
   { findLocation :: LocationId -> Maybe Location
   , findLead :: LeadId -> Maybe Lead
-  , hypotheses :: Array Hypothesis
   , stories :: Array StoryInfo
   , itemName :: ItemId -> String
   , describeLocationFlavor :: GameState -> String

@@ -4,33 +4,11 @@ import Prelude
 
 import Data.Foldable (any, elem)
 import Data.Maybe (Maybe(..))
-import Game.API (Lead, LeadId(..), LeadType(..), GameState, Hypothesis, HypothesisId(..), LocationId(..), OptionAction(..), PlayerOption, StoryDimension(..), Support(..), TimeOfDay(..), leadGate, trustGate)
+import Game.API (Lead, LeadId(..), LeadType(..), GameState, LocationId(..), OptionAction(..), PlayerOption, StoryDimension(..), Support(..), TimeOfDay(..), leadGate, trustGate)
 import Game.Data.Ids (antiquesDealerDialogueId, groundskeeperDialogueId, mabelDialogueId, parkId, playerOfficeId, salDialogueId, timmyDialogueId)
 import Game.Data.Items (cameraItemId)
 import Game.Data.Stories.Options (backAndLeave, eitherOption, option, optionsWhen)
 import Game.Data.Types (StoryContribution)
-
-gnomeTheftHypothesisId :: HypothesisId
-gnomeTheftHypothesisId = HypothesisId "gnome-theft"
-
-groundskeeperDidItHypothesisId :: HypothesisId
-groundskeeperDidItHypothesisId = HypothesisId "gnome-theft-groundskeeper"
-
-antiquesDealerDidItHypothesisId :: HypothesisId
-antiquesDealerDidItHypothesisId = HypothesisId "gnome-theft-antiques-dealer"
-
-hypotheses :: Array Hypothesis
-hypotheses =
-  [ { id: gnomeTheftHypothesisId
-    , description: "Someone is systematically stealing garden gnomes from the park"
-    }
-  , { id: groundskeeperDidItHypothesisId
-    , description: "Bea the groundskeeper stole the gnomes"
-    }
-  , { id: antiquesDealerDidItHypothesisId
-    , description: "Otto the antiques dealer stole the gnomes for resale"
-    }
-  ]
 
 missingGnomesLeadId :: LeadId
 missingGnomesLeadId = LeadId "missing-gnomes"
@@ -72,7 +50,6 @@ missingGnomesLead =
   , restricted: false
   , source: "Mabel"
   , sourceDialogueId: Just mabelDialogueId
-  , relatedTo: [ gnomeTheftHypothesisId ]
   , dimensions: [ WhatDimension, WhenDimension, WhereDimension ]
   , supportsOrContradicts: Supports
   , reactions: []
@@ -88,7 +65,6 @@ wheelbarrowTracksLead =
   , restricted: false
   , source: "Memorial Park"
   , sourceDialogueId: Nothing
-  , relatedTo: [ gnomeTheftHypothesisId ]
   , dimensions: [ HowDimension, WhereDimension ]
   , supportsOrContradicts: Supports
   , reactions: []
@@ -104,7 +80,6 @@ timmySuspiciousFigureLead =
   , restricted: false
   , source: "Timmy"
   , sourceDialogueId: Just timmyDialogueId
-  , relatedTo: [ gnomeTheftHypothesisId ]
   , dimensions: [ WhoDimension, WhenDimension ]
   , supportsOrContradicts: Supports
   , reactions: []
@@ -120,7 +95,6 @@ gnomePhotoLead =
   , restricted: false
   , source: "Memorial Park"
   , sourceDialogueId: Nothing
-  , relatedTo: [ gnomeTheftHypothesisId ]
   , dimensions: [ WhatDimension, WhereDimension ]
   , supportsOrContradicts: Supports
   , reactions: []
@@ -136,7 +110,6 @@ mabelSuspectsGroundskeeperLead =
   , restricted: false
   , source: "Mabel"
   , sourceDialogueId: Just mabelDialogueId
-  , relatedTo: [ groundskeeperDidItHypothesisId ]
   , dimensions: [ WhoDimension, HowDimension ]
   , supportsOrContradicts: Supports
   , reactions: []
@@ -152,7 +125,6 @@ salSuspectsAntiquesDealerLead =
   , restricted: false
   , source: "Sal"
   , sourceDialogueId: Just salDialogueId
-  , relatedTo: [ antiquesDealerDidItHypothesisId ]
   , dimensions: [ WhoDimension, WhatDimension, HowDimension ]
   , supportsOrContradicts: Supports
   , reactions: []
@@ -168,7 +140,6 @@ groundskeeperAlibiLead =
   , restricted: false
   , source: "Bea"
   , sourceDialogueId: Just groundskeeperDialogueId
-  , relatedTo: [ groundskeeperDidItHypothesisId ]
   , dimensions: [ WhoDimension, WhenDimension ]
   , supportsOrContradicts: Refutes
   , reactions: []
@@ -184,7 +155,6 @@ groundskeeperMissingCartLead =
   , restricted: false
   , source: "Bea"
   , sourceDialogueId: Just groundskeeperDialogueId
-  , relatedTo: [ antiquesDealerDidItHypothesisId ]
   , dimensions: [ WhatDimension, WhenDimension, WhereDimension ]
   , supportsOrContradicts: Supports
   , reactions: []
@@ -200,7 +170,6 @@ antiquesDealerPaintLead =
   , restricted: false
   , source: "Otto"
   , sourceDialogueId: Just antiquesDealerDialogueId
-  , relatedTo: [ antiquesDealerDidItHypothesisId ]
   , dimensions: [ WhoDimension, WhatDimension, HowDimension ]
   , supportsOrContradicts: Supports
   , reactions: []
@@ -216,7 +185,6 @@ antiquesDealerLedgerLead =
   , restricted: false
   , source: "Otto"
   , sourceDialogueId: Just antiquesDealerDialogueId
-  , relatedTo: [ antiquesDealerDidItHypothesisId ]
   , dimensions: [ WhoDimension, WhatDimension, WhenDimension ]
   , supportsOrContradicts: Supports
   , reactions: []
@@ -404,7 +372,6 @@ gnomeTheftLocationDescription state@{ location, timeOfDay }
 storyContribution :: StoryContribution
 storyContribution =
   { name: "Gnome Theft"
-  , hypotheses
   , leads
   , dialogueContributions:
       [ { dialogueId: mabelDialogueId, node: Just "mabel-gnomes", options: mabelGnomesOptions }

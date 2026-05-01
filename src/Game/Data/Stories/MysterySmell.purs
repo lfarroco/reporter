@@ -4,27 +4,11 @@ import Prelude
 
 import Data.Foldable (elem)
 import Data.Maybe (Maybe(..))
-import Game.API (Lead, LeadId(..), LeadType(..), GameState, Hypothesis, HypothesisId(..), LocationId(..), OptionAction(..), PlayerOption, StoryDimension(..), Support(..), TimeOfDay(..), leadGate, trustGate)
+import Game.API (Lead, LeadId(..), LeadType(..), GameState, LocationId(..), OptionAction(..), PlayerOption, StoryDimension(..), Support(..), TimeOfDay(..), leadGate, trustGate)
 import Game.Data.Ids (dinerId, mabelDialogueId, parkId, salDialogueId, timmyDialogueId, townSquareId)
 import Game.Data.Stories.MarinaSmuggling as MarinaSmuggling
 import Game.Data.Stories.Options (backAndLeave, eitherOption, option, optionsWhen, repeatableIpQuestion)
 import Game.Data.Types (StoryContribution)
-
-mysterySmellDinerHypothesisId :: HypothesisId
-mysterySmellDinerHypothesisId = HypothesisId "mystery-smell-diner"
-
-mysterySmellSewerHypothesisId :: HypothesisId
-mysterySmellSewerHypothesisId = HypothesisId "mystery-smell-sewer"
-
-hypotheses :: Array Hypothesis
-hypotheses =
-  [ { id: mysterySmellDinerHypothesisId
-    , description: "Sal's Diner is the source of the mysterious smell"
-    }
-  , { id: mysterySmellSewerHypothesisId
-    , description: "The old sewer system is causing the mysterious odor"
-    }
-  ]
 
 smellComplaintsLeadId :: LeadId
 smellComplaintsLeadId = LeadId "smell-complaints"
@@ -51,7 +35,6 @@ smellComplaintsLead =
   , restricted: false
   , source: "Mabel"
   , sourceDialogueId: Just mabelDialogueId
-  , relatedTo: [ mysterySmellDinerHypothesisId, mysterySmellSewerHypothesisId ]
   , dimensions: [ WhatDimension, WhereDimension ]
   , supportsOrContradicts: Supports
   , reactions: []
@@ -67,7 +50,6 @@ salGreaseTrapLead =
   , restricted: false
   , source: "Sal"
   , sourceDialogueId: Just salDialogueId
-  , relatedTo: [ mysterySmellDinerHypothesisId ]
   , dimensions: [ WhatDimension, HowDimension, WhereDimension ]
   , supportsOrContradicts: Supports
   , reactions: []
@@ -83,7 +65,6 @@ healthInspectionPostponedLead =
   , restricted: false
   , source: "Timmy"
   , sourceDialogueId: Just timmyDialogueId
-  , relatedTo: [ mysterySmellDinerHypothesisId ]
   , dimensions: [ WhatDimension, WhenDimension ]
   , supportsOrContradicts: Supports
   , reactions: []
@@ -99,7 +80,6 @@ sewerVentOpenLead =
   , restricted: false
   , source: "Memorial Park"
   , sourceDialogueId: Nothing
-  , relatedTo: [ mysterySmellSewerHypothesisId ]
   , dimensions: [ WhatDimension, WhereDimension, HowDimension ]
   , supportsOrContradicts: Supports
   , reactions: []
@@ -115,7 +95,6 @@ salBlamesSewerLead =
   , restricted: false
   , source: "Sal"
   , sourceDialogueId: Just salDialogueId
-  , relatedTo: [ mysterySmellSewerHypothesisId, mysterySmellDinerHypothesisId ]
   , dimensions: [ WhatDimension, HowDimension ]
   , supportsOrContradicts: Refutes
   , reactions: []
@@ -234,7 +213,6 @@ mysterySmellLocationDescription state@{ location, timeOfDay }
 storyContribution :: StoryContribution
 storyContribution =
   { name: "Mystery Smell"
-  , hypotheses
   , leads
   , dialogueContributions:
       [ { dialogueId: mabelDialogueId, node: Just "mabel-smell", options: mabelSmellOptions }
