@@ -199,9 +199,11 @@ storyContribution =
       [ { dialogueId: mabelDialogueId, node: Just "mabel-gnomes", options: mabelGnomesOptions }
       , { dialogueId: timmyDialogueId, node: Just "timmy-gnomes", options: timmyGnomesOptions }
       ]
+    , starterRootDialogueContributions:
+      [ { dialogueId: timmyDialogueId, options: timmyRootOptions }
+      ]
   , rootDialogueContributions:
       [ { dialogueId: mabelDialogueId, options: mabelRootOptions }
-      , { dialogueId: timmyDialogueId, options: timmyRootOptions }
       ]
   , locationContributions:
       [ { locationId: parkId, options: parkLocationOptions }

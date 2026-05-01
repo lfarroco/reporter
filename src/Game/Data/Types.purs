@@ -45,6 +45,7 @@ type StoryContribution =
   , hypotheses :: Array Hypothesis
   , leads :: Array Lead
   , dialogueContributions :: Array DialogueContribution
+  , starterRootDialogueContributions :: Array RootDialogueContribution
   , rootDialogueContributions :: Array RootDialogueContribution
   , locationContributions :: Array LocationContribution
   , locationDescriptionContributions :: Array LocationDescriptionContribution

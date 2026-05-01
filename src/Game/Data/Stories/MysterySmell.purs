@@ -237,9 +237,11 @@ storyContribution =
       , { dialogueId: salDialogueId, node: Just "sal-gossip", options: salGossipOptions }
       , { dialogueId: timmyDialogueId, node: Just "timmy-tips", options: timmyTipsOptions }
       ]
-  , rootDialogueContributions:
+    , starterRootDialogueContributions:
       [ { dialogueId: salDialogueId, options: salRootOptions }
-      , { dialogueId: mabelDialogueId, options: mabelRootOptions }
+      ]
+  , rootDialogueContributions:
+      [ { dialogueId: mabelDialogueId, options: mabelRootOptions }
       ]
   , locationContributions:
       [ { locationId: parkId, options: parkLocationOptions }

@@ -3,6 +3,7 @@ module Game.Data.Stories where
 import Prelude
 
 import Data.Array as Array
+import Data.Foldable (any, elem)
 import Data.Maybe (Maybe(..))
 import Game.API (DialogueId, Lead, LeadId, GameState, Hypothesis, LocationId(..), LocationSecret, PlayerOption, TimeOfDay(..))
 import Game.Data.Characters (baseDialogueOptions)
@@ -62,15 +63,36 @@ toLocationSecrets locationId options =
 storyRootDialogueContributions :: Array { dialogueId :: DialogueId, options :: GameState -> Array PlayerOption }
 storyRootDialogueContributions = Array.concatMap _.rootDialogueContributions allStories
 
-matchingRootDialogueContributions :: DialogueId -> Array { dialogueId :: DialogueId, options :: GameState -> Array PlayerOption }
-matchingRootDialogueContributions dialogueId =
-  Array.filter (\contribution -> contribution.dialogueId == dialogueId) storyRootDialogueContributions
+storyStarted :: StoryContribution -> GameState -> Boolean
+storyStarted story state =
+  story.name `elem` state.resolvedStories
+    || any (\lead -> lead.id `elem` state.discoveredLeads) story.leads
+
+matchingStarterRootDialogueContributions :: DialogueId -> StoryContribution -> Array { dialogueId :: DialogueId, options :: GameState -> Array PlayerOption }
+matchingStarterRootDialogueContributions dialogueId story =
+  Array.filter (\contribution -> contribution.dialogueId == dialogueId) story.starterRootDialogueContributions
+
+matchingUnlockedRootDialogueContributions :: GameState -> DialogueId -> StoryContribution -> Array { dialogueId :: DialogueId, options :: GameState -> Array PlayerOption }
+matchingUnlockedRootDialogueContributions state dialogueId story =
+  if storyStarted story state then
+    Array.filter (\contribution -> contribution.dialogueId == dialogueId) story.rootDialogueContributions
+  else
+    []
+
+rootDialogueOptionsFor :: GameState -> DialogueId -> Array PlayerOption
+rootDialogueOptionsFor state dialogueId =
+  Array.concatMap
+    (\story ->
+      Array.concatMap (\contribution -> contribution.options state) (matchingStarterRootDialogueContributions dialogueId story)
+        <> Array.concatMap (\contribution -> contribution.options state) (matchingUnlockedRootDialogueContributions state dialogueId story)
+    )
+    allStories
 
 compositeDialogueOptions :: GameState -> DialogueId -> Array PlayerOption
 compositeDialogueOptions state dialogueId =
   case state.activeDialogueNode of
-    Nothing -> 
-      baseDialogueOptions state dialogueId <> Array.concatMap (\contribution -> contribution.options state) (matchingRootDialogueContributions dialogueId)
+    Nothing ->
+      baseDialogueOptions state dialogueId <> rootDialogueOptionsFor state dialogueId
     Just _ -> Array.concatMap (\contribution -> contribution.options state) (matchingDialogueContributions state dialogueId)
 
 compositeLocationOptions :: GameState -> Array PlayerOption

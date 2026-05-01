@@ -335,10 +335,12 @@ storyContribution =
       , { dialogueId: mayorDialogueId, node: Just "mayor-marina", options: mayorMarinaOptions }
       , { dialogueId: mayorDialogueId, node: Just "mayor-records", options: mayorRecordsOptions }
       ]
-  , rootDialogueContributions:
+    , starterRootDialogueContributions:
       [ { dialogueId: dockWorkerDialogueId, options: dockWorkerRootOptions }
       , { dialogueId: mayorDialogueId, options: mayorRootOptions }
       ]
+  , rootDialogueContributions:
+      []
   , locationContributions:
       [ { locationId: marinaId, options: marinaLocationOptions }
       , { locationId: mayorOfficeId, options: mayorOfficeLocationOptions }
