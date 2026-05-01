@@ -248,6 +248,7 @@ storyContribution =
   , rootDialogueContributions:
       [ { dialogueId: mabelDialogueId, options: mabelRootOptions }
       ]
+    , alwaysVisibleLocationContributions: []
   , locationContributions:
       [ { locationId: parkId, options: parkLocationOptions }
       , { locationId: townSquareId, options: townSquareLocationOptions }

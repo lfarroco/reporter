@@ -2,7 +2,7 @@ module Game.Data.Stories.GnomeTheft where
 
 import Prelude
 
-import Data.Foldable (elem)
+import Data.Foldable (any, elem)
 import Data.Maybe (Maybe(..))
 import Game.API (Lead, LeadId(..), LeadType(..), GameState, Hypothesis, HypothesisId(..), LocationId(..), OptionAction(..), PlayerOption, StoryDimension(..), Support(..), TimeOfDay(..), leadGate, trustGate)
 import Game.Data.Ids (antiquesDealerDialogueId, groundskeeperDialogueId, mabelDialogueId, parkId, playerOfficeId, salDialogueId, timmyDialogueId)
@@ -239,6 +239,10 @@ leads =
 gnomeTheftResolved :: GameState -> Boolean
 gnomeTheftResolved state = "Gnome Theft" `elem` state.resolvedStories
 
+gnomeTheftStarted :: GameState -> Boolean
+gnomeTheftStarted state =
+  gnomeTheftResolved state || any (\lead -> lead.id `elem` state.discoveredLeads) leads
+
 mabelGnomesOptions :: GameState -> Array PlayerOption
 mabelGnomesOptions state =
   if gnomeTheftResolved state then
@@ -320,9 +324,16 @@ parkLocationOptions state =
     , option "look at the wheelbarrow tracks" (SpeakAndDiscoverLeadAction "Fresh tracks cut through the grass, leading from the empty pedestals toward the marina road. The ruts are deep — whatever was in that wheelbarrow was heavier than it looked." wheelbarrowTracksLeadId)
     ]
       <> optionsWhen
-          (cameraItemId `elem` state.inventory)
+          (cameraItemId `elem` state.inventory && not (gnomeTheftStarted state))
           [ option "photograph the empty gnome pedestals" (UseCameraAction "You snap a photo of the empty pedestals. The scrape marks and a single tiny gnome hat left behind tell a sad, absurd story." gnomePhotoLeadId)
           ]
+
+parkAlwaysVisibleOptions :: GameState -> Array PlayerOption
+parkAlwaysVisibleOptions state =
+  optionsWhen
+    (not (gnomeTheftResolved state) && gnomeTheftStarted state && cameraItemId `elem` state.inventory)
+    [ option "photograph the empty gnome pedestals" (UseCameraAction "You snap a photo of the empty pedestals. The scrape marks and a single tiny gnome hat left behind tell a sad, absurd story." gnomePhotoLeadId)
+    ]
 
 playerOfficeLocationOptions :: GameState -> Array PlayerOption
 playerOfficeLocationOptions state =
@@ -410,6 +421,9 @@ storyContribution =
       , { dialogueId: salDialogueId, options: salRootOptions }
       , { dialogueId: groundskeeperDialogueId, options: groundskeeperRootOptions }
       , { dialogueId: antiquesDealerDialogueId, options: antiquesDealerRootOptions }
+      ]
+    , alwaysVisibleLocationContributions:
+      [ { locationId: parkId, options: parkAlwaysVisibleOptions }
       ]
   , locationContributions:
       [ { locationId: parkId, options: parkLocationOptions }

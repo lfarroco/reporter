@@ -47,6 +47,7 @@ type StoryContribution =
   , dialogueContributions :: Array DialogueContribution
   , starterRootDialogueContributions :: Array RootDialogueContribution
   , rootDialogueContributions :: Array RootDialogueContribution
+  , alwaysVisibleLocationContributions :: Array LocationContribution
   , locationContributions :: Array LocationContribution
   , locationDescriptionContributions :: Array LocationDescriptionContribution
   , noticeboardLeads :: Array String

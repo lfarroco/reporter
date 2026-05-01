@@ -482,8 +482,9 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       let openNotebook = selectOption testGameData 8 leave.state
       let people = selectOption testGameData 1 openNotebook.state
 
-      people.reply `shouldEqual`
-        "People\nwitness (80/100) - Witness: saw movement near the crates."
+      String.contains (Pattern "witness") people.reply `shouldEqual` true
+      String.contains (Pattern "80/100") people.reply `shouldEqual` true
+      String.contains (Pattern "Witness: saw movement near the crates.") people.reply `shouldEqual` true
       labels people.state `shouldEqual` [ "witness (80/100)", "back", "close notebook" ]
 
       let person = selectOption testGameData 1 people.state

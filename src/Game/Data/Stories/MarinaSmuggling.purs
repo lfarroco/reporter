@@ -348,6 +348,7 @@ storyContribution =
       ]
   , rootDialogueContributions:
       []
+    , alwaysVisibleLocationContributions: []
   , locationContributions:
       [ { locationId: marinaId, options: marinaLocationOptions }
       , { locationId: mayorOfficeId, options: mayorOfficeLocationOptions }

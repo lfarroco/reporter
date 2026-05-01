@@ -39,6 +39,10 @@ storyLocationContributions :: Array LocationContribution
 storyLocationContributions =
   Array.concatMap _.locationContributions allStories
 
+alwaysVisibleStoryLocationContributions :: Array LocationContribution
+alwaysVisibleStoryLocationContributions =
+  Array.concatMap _.alwaysVisibleLocationContributions allStories
+
 storyLocationDescriptionContributions :: Array (GameState -> Maybe String)
 storyLocationDescriptionContributions =
   Array.concatMap (_.locationDescriptionContributions >>> map _.describe) allStories
@@ -52,6 +56,10 @@ matchingDialogueContributions state dialogueId =
 matchingLocationContributions :: GameState -> Array LocationContribution
 matchingLocationContributions state =
   Array.filter (\contribution -> contribution.locationId == state.location.id) storyLocationContributions
+
+matchingAlwaysVisibleLocationContributions :: GameState -> Array LocationContribution
+matchingAlwaysVisibleLocationContributions state =
+  Array.filter (\contribution -> contribution.locationId == state.location.id) alwaysVisibleStoryLocationContributions
 
 locationSecretKey :: LocationId -> String -> String
 locationSecretKey (LocationId locationId) label = locationId <> "|" <> label
@@ -98,6 +106,7 @@ compositeDialogueOptions state dialogueId =
 compositeLocationOptions :: GameState -> Array PlayerOption
 compositeLocationOptions state =
   baseLocationOptions state
+    <> Array.concatMap (\contribution -> contribution.options state) (matchingAlwaysVisibleLocationContributions state)
 
 baseLocationDescription :: GameState -> String
 baseLocationDescription { location, timeOfDay } =

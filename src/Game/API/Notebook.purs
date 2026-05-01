@@ -7,6 +7,7 @@ import Data.Foldable (elem, intercalate)
 import Data.Maybe (Maybe(..))
 import Game.API.Trust (formatSignedReputationDelta, reputationPercent)
 import Game.API.StoryBuilder (renderLeadTable)
+import Game.API.Table (renderTable, Column)
 import Game.API.Types (DialogueId, GameData, GameState, LeadId, LeadType(..), NotebookSection(..), OptionAction(..), PlayerOption, StoryInfo)
 
 describeLeadType :: LeadType -> String
@@ -55,14 +56,20 @@ renderPeopleNotebook gameData state =
   if Array.null state.metDialogues then
     "none"
   else
-    intercalate "\n"
-      (map
-        (\dialogueId ->
-          gameData.describeDialogue dialogueId <> " (" <> show (reputationPercent dialogueId state) <> "/100)"
-            <> " - " <> gameData.notebookEntryForDialogue dialogueId
-        )
-        state.metDialogues
-      )
+    let
+      rows = map (\ dialogueId ->
+        { name: gameData.describeDialogue dialogueId
+        , reputation: show (reputationPercent dialogueId state) <> "/100"
+        , notes: gameData.notebookEntryForDialogue dialogueId
+        }) state.metDialogues
+      columns :: Array (Column { name :: String, reputation :: String, notes :: String })
+      columns =
+        [ { header: "name",       render: _.name, maxWidth: Nothing }
+        , { header: "reputation", render: _.reputation, maxWidth: Nothing }
+        , { header: "notes",      render: _.notes, maxWidth: Just 56 }
+        ]
+    in
+      renderTable columns rows
 
 discoveredStorySummaries :: GameData -> GameState -> Array { name :: String, summary :: String }
 discoveredStorySummaries gameData { discoveredLeads } =
