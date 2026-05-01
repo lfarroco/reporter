@@ -6,6 +6,7 @@ import Data.Array as Array
 import Data.Foldable (elem, intercalate)
 import Data.Maybe (Maybe(..))
 import Game.API.Trust (formatSignedReputationDelta, reputationPercent)
+import Game.API.StoryBuilder (renderLeadTable)
 import Game.API.Types (DialogueId, GameData, GameState, LeadId, LeadType(..), NotebookSection(..), OptionAction(..), PlayerOption, StoryInfo)
 
 describeLeadType :: LeadType -> String
@@ -77,16 +78,12 @@ discoveredStorySummaries gameData { discoveredLeads } =
           Just
             { name: story.name
             , summary:
-                story.name
-                  <> "\n"
-                  <> intercalate "\n"
-                      (Array.mapMaybe
-                        (\leadId -> do
-                          lead <- gameData.findLead leadId
-                          pure ("- " <> lead.description)
-                        )
-                        discoveredStoryLeadIds
-                      )
+                let
+                  leads = Array.mapMaybe gameData.findLead discoveredStoryLeadIds
+                in
+                  story.name
+                    <> "\n"
+                    <> renderLeadTable leads
             }
     )
     gameData.stories
@@ -118,7 +115,7 @@ renderNotebookStory gameData { discoveredLeads } storyName =
         if Array.null discoveredStoryLeads then
           "No discovered leads yet for this story."
         else
-          story.name <> "\n" <> intercalate "\n" (map (\lead -> "- " <> lead.description) discoveredStoryLeads)
+          story.name <> "\n" <> renderLeadTable discoveredStoryLeads
 
 notebookStoryOptions :: GameData -> GameState -> Array PlayerOption
 notebookStoryOptions gameData state =

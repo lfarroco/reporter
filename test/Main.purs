@@ -518,7 +518,9 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       labels opened.state `shouldEqual` [ "people", "stories", "close notebook" ]
 
       let stories = selectOption testGameData 2 opened.state
-      stories.reply `shouldEqual` "Stories\nTest Story\n- Support clue from scene."
+      String.contains (Pattern "Test Story") stories.reply `shouldEqual` true
+      String.contains (Pattern "Support clue from scene.") stories.reply `shouldEqual` true
+      String.contains (Pattern "Witness") stories.reply `shouldEqual` true
 
     it "uses injected location flavor from GameData instead of hardcoded API story text" do
       let customGameData =
@@ -565,11 +567,13 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       let support = selectOption notebookStoryData 6 initialTestState
       let openNotebook = selectOption notebookStoryData 8 support.state
       let storiesAfterSupport = selectOption notebookStoryData 2 openNotebook.state
-      storiesAfterSupport.reply `shouldEqual` "Stories\nTest Story\n- Support clue from scene."
+      String.contains (Pattern "Test Story") storiesAfterSupport.reply `shouldEqual` true
+      String.contains (Pattern "Support clue from scene.") storiesAfterSupport.reply `shouldEqual` true
       labels storiesAfterSupport.state `shouldEqual` [ "Test Story", "back", "close notebook" ]
 
       let openStory = selectOption notebookStoryData 1 storiesAfterSupport.state
-      openStory.reply `shouldEqual` "Story\nTest Story\n- Support clue from scene."
+      String.contains (Pattern "Test Story") openStory.reply `shouldEqual` true
+      String.contains (Pattern "Support clue from scene.") openStory.reply `shouldEqual` true
       labels openStory.state `shouldEqual` [ "back to stories", "back", "close notebook" ]
 
       let sleepToNight = selectOption notebookStoryData 1 support.state
@@ -577,7 +581,10 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       let photo = selectOption notebookStoryData 2 toBeta.state
       let notebookAtBeta = selectOption notebookStoryData 3 photo.state
       let storiesAfterPhoto = selectOption notebookStoryData 2 notebookAtBeta.state
-      String.contains (Pattern "Test Story\n- Support clue from scene.\nSide Story\n- Photo of suspicious crates.") storiesAfterPhoto.reply `shouldEqual` true
+      String.contains (Pattern "Test Story") storiesAfterPhoto.reply `shouldEqual` true
+      String.contains (Pattern "Support clue from scene.") storiesAfterPhoto.reply `shouldEqual` true
+      String.contains (Pattern "Side Story") storiesAfterPhoto.reply `shouldEqual` true
+      String.contains (Pattern "Photo of suspicious crates.") storiesAfterPhoto.reply `shouldEqual` true
 
     it "opens story builder, selects leads, and publishes a story evaluation" do
       let support = selectOption testGameData 6 initialTestState

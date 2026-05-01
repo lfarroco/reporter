@@ -5,7 +5,7 @@ import Prelude
 import Data.Array as Array
 import Data.Foldable (elem, intercalate)
 import Data.Maybe (Maybe(..))
-import Data.String as String
+import Game.API.Table (renderTable, Column)
 import Game.API.Clock (describeTimeOfDay)
 import Game.API.Scoring (completenessScore, coherenceScore, truthScore)
 import Game.API.Types (GameData, GameState, Lead, LeadId, OptionAction(..), PlayerOption, Reaction, Sentiment(..), StoryDimension(..))
@@ -30,30 +30,16 @@ renderReactions reactions =
   if Array.null reactions then "-"
   else intercalate ", " (map renderReaction reactions)
 
-padRight :: Int -> String -> String
-padRight n s =
-  let padding = n - String.length s
-  in if padding <= 0 then s else s <> String.fromCodePointArray (Array.replicate padding (String.codePointFromChar ' '))
+leadColumns :: Array (Column Lead)
+leadColumns =
+  [ { header: "description", render: _.description }
+  , { header: "source",      render: _.source }
+  , { header: "rel",         render: \lead -> show lead.reliability }
+  , { header: "reactions",   render: \lead -> renderReactions lead.reactions }
+  ]
 
-leadTableRow :: Lead -> String
-leadTableRow lead =
-  "| " <> padRight 30 lead.description
-    <> " | " <> padRight 12 lead.source
-    <> " | " <> padRight 5 (show lead.reliability)
-    <> " | " <> renderReactions lead.reactions
-    <> " |"
-
-leadTableHeader :: String
-leadTableHeader =
-  "| " <> padRight 30 "description"
-    <> " | " <> padRight 12 "source"
-    <> " | " <> padRight 5 "rel"
-    <> " | reactions |"
-    <> "\n"
-    <> "| " <> String.fromCodePointArray (Array.replicate 32 (String.codePointFromChar '-'))
-    <> "| " <> String.fromCodePointArray (Array.replicate 14 (String.codePointFromChar '-'))
-    <> "| " <> String.fromCodePointArray (Array.replicate 7 (String.codePointFromChar '-'))
-    <> "| ----------- |"
+renderLeadTable :: Array Lead -> String
+renderLeadTable = renderTable leadColumns
 
 hasCoveredDimension :: StoryDimension -> Array Lead -> Boolean
 hasCoveredDimension dimension leads =
@@ -144,7 +130,7 @@ renderStoryBuilderScreen gameData state =
               (Array.filter (\lid -> elem lid state.discoveredLeads) storyLeadIds)
           tableLines =
             if Array.null discoveredLeads then []
-            else [ leadTableHeader ] <> map leadTableRow discoveredLeads
+            else [ renderLeadTable discoveredLeads ]
           summaryLines =
             [ "Story Draft: " <> storyName
             , selectionProgressLine gameData state
