@@ -209,11 +209,13 @@ salRootOptions state =
 
 mabelRootOptions :: GameState -> Array PlayerOption
 mabelRootOptions state =
-  [ eitherOption
-      (mysterySmellResolved state)
-      (option "ask if the square smells better" (SetDialogueNodeAction "mabel-smell" "Finally, a sensible question."))
-      (option "ask about the mysterious smell" (SetDialogueNodeAction "mabel-smell" "THE SMELL. Yes. Let me tell you about THE SMELL."))
-  ]
+  optionsWhen
+    (mysterySmellResolved state || leadGate smellComplaintsLeadId state)
+    [ eitherOption
+        (mysterySmellResolved state)
+        (option "ask if the square smells better" (SetDialogueNodeAction "mabel-smell" "Finally, a sensible question."))
+        (option "ask about the mysterious smell" (SetDialogueNodeAction "mabel-smell" "THE SMELL. Yes. Let me tell you about THE SMELL."))
+    ]
 
 mysterySmellLocationDescription :: GameState -> Maybe String
 mysterySmellLocationDescription state@{ location, timeOfDay }

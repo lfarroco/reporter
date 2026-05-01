@@ -160,11 +160,13 @@ playerOfficeLocationOptions state =
 
 mabelRootOptions :: GameState -> Array PlayerOption
 mabelRootOptions state =
-  [ eitherOption
-      (gnomeTheftResolved state)
-      (option "ask about the recovered gnomes" (SetDialogueNodeAction "mabel-gnomes" "Recovered and accounted for. Finally, a civilized question."))
-      (option "ask about the garden gnomes" (SetDialogueNodeAction "mabel-gnomes" "The gnomes! Oh, the poor gnomes. Sit down, this is going to take a while."))
-  ]
+  optionsWhen
+    (gnomeTheftResolved state || leadGate missingGnomesLeadId state)
+    [ eitherOption
+        (gnomeTheftResolved state)
+        (option "ask about the recovered gnomes" (SetDialogueNodeAction "mabel-gnomes" "Recovered and accounted for. Finally, a civilized question."))
+        (option "ask about the garden gnomes" (SetDialogueNodeAction "mabel-gnomes" "The gnomes! Oh, the poor gnomes. Sit down, this is going to take a while."))
+    ]
 
 timmyRootOptions :: GameState -> Array PlayerOption
 timmyRootOptions state =
