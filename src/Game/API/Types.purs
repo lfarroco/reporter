@@ -58,6 +58,15 @@ data Support
 
 derive instance eqSupport :: Eq Support
 
+data Sentiment
+  = Likes
+  | Dislikes
+
+type Reaction =
+  { name :: String
+  , sentiment :: Sentiment
+  }
+
 data StoryDimension
   = WhoDimension
   | WhatDimension
@@ -79,6 +88,7 @@ type Lead =
   , relatedTo :: Array HypothesisId
   , dimensions :: Array StoryDimension
   , supportsOrContradicts :: Support
+  , reactions :: Array Reaction
   }
 
 type Hypothesis =

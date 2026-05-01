@@ -66,6 +66,7 @@ lateNightCrateMovementLead =
   , relatedTo: [ marinaSmugglingHypothesisId ]
   , dimensions: [ WhoDimension, WhatDimension, WhenDimension, WhereDimension ]
   , supportsOrContradicts: Supports
+  , reactions: []
   }
 
 unmarkedCratesLead :: Lead
@@ -81,6 +82,7 @@ unmarkedCratesLead =
   , relatedTo: [ marinaSmugglingHypothesisId ]
   , dimensions: [ WhatDimension, WhereDimension ]
   , supportsOrContradicts: Supports
+  , reactions: []
   }
 
 mayorInspectsGateLead :: Lead
@@ -96,6 +98,7 @@ mayorInspectsGateLead =
   , relatedTo: [ marinaSmugglingHypothesisId ]
   , dimensions: [ WhoDimension, WhatDimension, WhereDimension ]
   , supportsOrContradicts: Supports
+  , reactions: []
   }
 
 mayorCarBeforeDawnLead :: Lead
@@ -111,6 +114,7 @@ mayorCarBeforeDawnLead =
   , relatedTo: [ marinaSmugglingHypothesisId ]
   , dimensions: [ WhoDimension, WhenDimension, WhereDimension ]
   , supportsOrContradicts: Supports
+  , reactions: []
   }
 
 looseWinchLead :: Lead
@@ -126,6 +130,7 @@ looseWinchLead =
   , relatedTo: [ routineMaintenanceHypothesisId, marinaSmugglingHypothesisId ]
   , dimensions: [ WhatDimension, HowDimension ]
   , supportsOrContradicts: Refutes
+  , reactions: []
   }
 
 publicRecordsClaimLead :: Lead
@@ -141,6 +146,7 @@ publicRecordsClaimLead =
   , relatedTo: [ marinaSmugglingHypothesisId ]
   , dimensions: [ WhoDimension, HowDimension ]
   , supportsOrContradicts: Neutral
+  , reactions: []
   }
 
 cratesThroughFencePhotoLead :: Lead
@@ -156,6 +162,7 @@ cratesThroughFencePhotoLead =
   , relatedTo: [ marinaSmugglingHypothesisId ]
   , dimensions: [ WhatDimension, WhenDimension, WhereDimension ]
   , supportsOrContradicts: Supports
+  , reactions: []
   }
 
 leads :: Array Lead

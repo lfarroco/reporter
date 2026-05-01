@@ -5,9 +5,10 @@ import Prelude
 import Data.Array as Array
 import Data.Foldable (elem, intercalate)
 import Data.Maybe (Maybe(..))
+import Data.String as String
 import Game.API.Clock (describeTimeOfDay)
 import Game.API.Scoring (completenessScore, coherenceScore, truthScore)
-import Game.API.Types (GameData, GameState, Lead, LeadId, OptionAction(..), PlayerOption, StoryDimension(..))
+import Game.API.Types (GameData, GameState, Lead, LeadId, OptionAction(..), PlayerOption, Reaction, Sentiment(..), StoryDimension(..))
 
 renderStoryDimension :: StoryDimension -> String
 renderStoryDimension dimension =
@@ -17,6 +18,42 @@ renderStoryDimension dimension =
     WhenDimension -> "when"
     WhereDimension -> "where"
     HowDimension -> "how"
+
+renderReaction :: Reaction -> String
+renderReaction r =
+  r.name <> case r.sentiment of
+    Likes -> "+"
+    Dislikes -> "-"
+
+renderReactions :: Array Reaction -> String
+renderReactions reactions =
+  if Array.null reactions then "-"
+  else intercalate ", " (map renderReaction reactions)
+
+padRight :: Int -> String -> String
+padRight n s =
+  let padding = n - String.length s
+  in if padding <= 0 then s else s <> String.fromCodePointArray (Array.replicate padding (String.codePointFromChar ' '))
+
+leadTableRow :: Lead -> String
+leadTableRow lead =
+  "| " <> padRight 30 lead.description
+    <> " | " <> padRight 12 lead.source
+    <> " | " <> padRight 5 (show lead.reliability)
+    <> " | " <> renderReactions lead.reactions
+    <> " |"
+
+leadTableHeader :: String
+leadTableHeader =
+  "| " <> padRight 30 "description"
+    <> " | " <> padRight 12 "source"
+    <> " | " <> padRight 5 "rel"
+    <> " | reactions |"
+    <> "\n"
+    <> "| " <> String.fromCodePointArray (Array.replicate 32 (String.codePointFromChar '-'))
+    <> "| " <> String.fromCodePointArray (Array.replicate 14 (String.codePointFromChar '-'))
+    <> "| " <> String.fromCodePointArray (Array.replicate 7 (String.codePointFromChar '-'))
+    <> "| ----------- |"
 
 hasCoveredDimension :: StoryDimension -> Array Lead -> Boolean
 hasCoveredDimension dimension leads =
@@ -101,6 +138,13 @@ renderStoryBuilderScreen gameData state =
       Just storyName ->
         let
           leads = selectedLeadsForActiveStory gameData state
+          storyLeadIds = storyLeadIdsByName gameData storyName
+          discoveredLeads =
+            Array.mapMaybe gameData.findLead
+              (Array.filter (\lid -> elem lid state.discoveredLeads) storyLeadIds)
+          tableLines =
+            if Array.null discoveredLeads then []
+            else [ leadTableHeader ] <> map leadTableRow discoveredLeads
           summaryLines =
             [ "Story Draft: " <> storyName
             , selectionProgressLine gameData state
@@ -108,7 +152,7 @@ renderStoryBuilderScreen gameData state =
             , dimensionChecklistLine leads
             ]
         in
-          baseHeader <> intercalate "\n" summaryLines
+          baseHeader <> intercalate "\n" (summaryLines <> tableLines)
 
 storyBuilderOptions :: GameData -> GameState -> Array PlayerOption
 storyBuilderOptions gameData state =

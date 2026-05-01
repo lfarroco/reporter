@@ -15,6 +15,7 @@ import CLI.Terminal
 import Data.Array as Array
 import Data.Int as Int
 import Data.Maybe (Maybe(..))
+import Data.String (Pattern(..))
 import Data.String as String
 import Effect (Effect)
 import Effect.Console (log)
@@ -41,6 +42,34 @@ formatOneDecimal :: Number -> String
 formatOneDecimal value =
   show (Int.toNumber (Int.round (value * 10.0)) / 10.0)
 
+clampZeroToTen :: Int -> Int
+clampZeroToTen value =
+  if value < 0 then
+    0
+  else if value > 10 then
+    10
+  else
+    value
+
+credibilityMeter :: Number -> String
+credibilityMeter credibility =
+  let
+    filled = clampZeroToTen (Int.round (credibility * 10.0))
+    empty = 10 - filled
+  in
+    "[" <> String.joinWith "" (Array.replicate filled "#") <> String.joinWith "" (Array.replicate empty "-") <> "]"
+
+stripRedundantContext :: String -> String
+stripRedundantContext text =
+  case Array.uncons (String.split (Pattern "\n") text) of
+    Just { head: first, tail: remaining } ->
+      case Array.uncons remaining of
+        Just { head: second, tail: rest }
+          | String.contains (Pattern "Time:") first && String.contains (Pattern "Location:") second ->
+              String.joinWith "\n" rest
+        _ -> text
+    Nothing -> text
+
 frameForState :: GameState -> Int -> Maybe String -> String
 frameForState state page lastMessage =
   let
@@ -48,12 +77,13 @@ frameForState state page lastMessage =
       totalPages = pageCount optionLabels
       safePage = clampPage page totalPages
       status =
-        "Status: " <> clockLabel state
-          <> " | time " <> timeOfDayLabel state
-          <> " | location " <> state.location.name
-          <> " | credibility " <> formatOneDecimal state.credibility
+        clockLabel state
+          <> " | " <> timeOfDayLabel state
+          <> " | " <> state.location.name
+          <> " | credibility " <> formatOneDecimal state.credibility <> " " <> credibilityMeter state.credibility
           <> " | insight " <> show state.insight
           <> " | inbox " <> show (Array.length state.emailInbox)
+      locationText = stripRedundantContext (describeLocation gameData state)
       messageSection =
         case lastMessage of
           Just message -> "Last event:\n" <> message <> "\n\n"
@@ -62,10 +92,11 @@ frameForState state page lastMessage =
   in
     String.joinWith "\n"
       [ "Local Reporter"
-      , "========================================"
-      , status
+      , "+----------------------------------------------------------------------+"
+      , "| " <> status
+      , "+----------------------------------------------------------------------+"
       , ""
-      , describeLocation gameData state
+      , locationText
       , ""
       , "Available options:"
       , renderNumberedListPage safePage optionLabels

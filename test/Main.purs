@@ -119,6 +119,7 @@ supportLead =
   , relatedTo: [ mainHypothesisId ]
   , dimensions: [ WhoDimension, WhatDimension ]
   , supportsOrContradicts: Supports
+  , reactions: []
   }
 
 refuteLead :: Lead
@@ -134,6 +135,7 @@ refuteLead =
   , relatedTo: [ mainHypothesisId ]
   , dimensions: [ HowDimension ]
   , supportsOrContradicts: Refutes
+  , reactions: []
   }
 
 photoLead :: Lead
@@ -149,6 +151,7 @@ photoLead =
   , relatedTo: [ mainHypothesisId ]
   , dimensions: [ WhereDimension, WhenDimension ]
   , supportsOrContradicts: Supports
+  , reactions: []
   }
 
 findLocationForTest :: LocationId -> Maybe Location

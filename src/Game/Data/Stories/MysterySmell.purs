@@ -54,6 +54,7 @@ smellComplaintsLead =
   , relatedTo: [ mysterySmellDinerHypothesisId, mysterySmellSewerHypothesisId ]
   , dimensions: [ WhatDimension, WhereDimension ]
   , supportsOrContradicts: Supports
+  , reactions: []
   }
 
 salGreaseTrapLead :: Lead
@@ -69,6 +70,7 @@ salGreaseTrapLead =
   , relatedTo: [ mysterySmellDinerHypothesisId ]
   , dimensions: [ WhatDimension, HowDimension, WhereDimension ]
   , supportsOrContradicts: Supports
+  , reactions: []
   }
 
 healthInspectionPostponedLead :: Lead
@@ -84,6 +86,7 @@ healthInspectionPostponedLead =
   , relatedTo: [ mysterySmellDinerHypothesisId ]
   , dimensions: [ WhatDimension, WhenDimension ]
   , supportsOrContradicts: Supports
+  , reactions: []
   }
 
 sewerVentOpenLead :: Lead
@@ -99,6 +102,7 @@ sewerVentOpenLead =
   , relatedTo: [ mysterySmellSewerHypothesisId ]
   , dimensions: [ WhatDimension, WhereDimension, HowDimension ]
   , supportsOrContradicts: Supports
+  , reactions: []
   }
 
 salBlamesSewerLead :: Lead
@@ -114,6 +118,7 @@ salBlamesSewerLead =
   , relatedTo: [ mysterySmellSewerHypothesisId, mysterySmellDinerHypothesisId ]
   , dimensions: [ WhatDimension, HowDimension ]
   , supportsOrContradicts: Refutes
+  , reactions: []
   }
 
 leads :: Array Lead

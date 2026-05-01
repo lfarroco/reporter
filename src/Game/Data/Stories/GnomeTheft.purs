@@ -75,6 +75,7 @@ missingGnomesLead =
   , relatedTo: [ gnomeTheftHypothesisId ]
   , dimensions: [ WhatDimension, WhenDimension, WhereDimension ]
   , supportsOrContradicts: Supports
+  , reactions: []
   }
 
 wheelbarrowTracksLead :: Lead
@@ -90,6 +91,7 @@ wheelbarrowTracksLead =
   , relatedTo: [ gnomeTheftHypothesisId ]
   , dimensions: [ HowDimension, WhereDimension ]
   , supportsOrContradicts: Supports
+  , reactions: []
   }
 
 timmySuspiciousFigureLead :: Lead
@@ -105,6 +107,7 @@ timmySuspiciousFigureLead =
   , relatedTo: [ gnomeTheftHypothesisId ]
   , dimensions: [ WhoDimension, WhenDimension ]
   , supportsOrContradicts: Supports
+  , reactions: []
   }
 
 gnomePhotoLead :: Lead
@@ -120,6 +123,7 @@ gnomePhotoLead =
   , relatedTo: [ gnomeTheftHypothesisId ]
   , dimensions: [ WhatDimension, WhereDimension ]
   , supportsOrContradicts: Supports
+  , reactions: []
   }
 
 mabelSuspectsGroundskeeperLead :: Lead
@@ -135,6 +139,7 @@ mabelSuspectsGroundskeeperLead =
   , relatedTo: [ groundskeeperDidItHypothesisId ]
   , dimensions: [ WhoDimension, HowDimension ]
   , supportsOrContradicts: Supports
+  , reactions: []
   }
 
 salSuspectsAntiquesDealerLead :: Lead
@@ -150,6 +155,7 @@ salSuspectsAntiquesDealerLead =
   , relatedTo: [ antiquesDealerDidItHypothesisId ]
   , dimensions: [ WhoDimension, WhatDimension, HowDimension ]
   , supportsOrContradicts: Supports
+  , reactions: []
   }
 
 groundskeeperAlibiLead :: Lead
@@ -165,6 +171,7 @@ groundskeeperAlibiLead =
   , relatedTo: [ groundskeeperDidItHypothesisId ]
   , dimensions: [ WhoDimension, WhenDimension ]
   , supportsOrContradicts: Refutes
+  , reactions: []
   }
 
 groundskeeperMissingCartLead :: Lead
@@ -180,6 +187,7 @@ groundskeeperMissingCartLead =
   , relatedTo: [ antiquesDealerDidItHypothesisId ]
   , dimensions: [ WhatDimension, WhenDimension, WhereDimension ]
   , supportsOrContradicts: Supports
+  , reactions: []
   }
 
 antiquesDealerPaintLead :: Lead
@@ -195,6 +203,7 @@ antiquesDealerPaintLead =
   , relatedTo: [ antiquesDealerDidItHypothesisId ]
   , dimensions: [ WhoDimension, WhatDimension, HowDimension ]
   , supportsOrContradicts: Supports
+  , reactions: []
   }
 
 antiquesDealerLedgerLead :: Lead
@@ -210,6 +219,7 @@ antiquesDealerLedgerLead =
   , relatedTo: [ antiquesDealerDidItHypothesisId ]
   , dimensions: [ WhoDimension, WhatDimension, WhenDimension ]
   , supportsOrContradicts: Supports
+  , reactions: []
   }
 
 leads :: Array Lead
