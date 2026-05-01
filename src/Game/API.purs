@@ -192,7 +192,6 @@ currentOptions gameData state@{ activeDialogue, notebookOpen, notebookSection, s
           case notebookSection of
             NotebookSections ->
               [ { label: "people", action: ShowPeopleNotebookAction }
-              , { label: "evidence", action: ShowEvidenceNotebookAction }
               , { label: "stories", action: ShowStoriesNotebookAction }
               , { label: "close notebook", action: CloseNotebookAction }
               ]
@@ -200,10 +199,6 @@ currentOptions gameData state@{ activeDialogue, notebookOpen, notebookSection, s
               notebookPeopleOptions gameData state
             NotebookPerson _ ->
               [ { label: "back to people", action: BackToNotebookPeopleAction }
-              , { label: "close notebook", action: CloseNotebookAction }
-              ]
-            NotebookEvidence ->
-              [ { label: "back", action: BackToNotebookSectionsAction }
               , { label: "close notebook", action: CloseNotebookAction }
               ]
             NotebookStories ->
@@ -1015,11 +1010,6 @@ applyAction gameData selectedLabel action state =
     BackToNotebookPeopleAction ->
       { state: state { notebookSection = NotebookPeople }
       , reply: "People\n" <> renderPeopleNotebook gameData state
-      }
-
-    ShowEvidenceNotebookAction ->
-      { state: state { notebookSection = NotebookEvidence }
-      , reply: "Evidence\n" <> renderEvidenceNotebook gameData state
       }
 
     ShowStoriesNotebookAction ->

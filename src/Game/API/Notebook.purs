@@ -63,20 +63,6 @@ renderPeopleNotebook gameData state =
         state.metDialogues
       )
 
-renderEvidenceNotebook :: GameData -> GameState -> String
-renderEvidenceNotebook gameData { discoveredLeads } =
-  if Array.null discoveredLeads then
-    "none"
-  else
-    intercalate "\n"
-      (Array.mapMaybe
-        (\leadId -> do
-          lead <- gameData.findLead leadId
-          pure (describeLeadType lead.leadType <> ": " <> lead.description)
-        )
-        discoveredLeads
-      )
-
 discoveredStorySummaries :: GameData -> GameState -> Array { name :: String, summary :: String }
 discoveredStorySummaries gameData { discoveredLeads } =
   Array.mapMaybe
@@ -151,5 +137,4 @@ renderNotebook :: GameData -> GameState -> String
 renderNotebook gameData state =
   "Notebook\n"
     <> "people: " <> renderPeopleNotebook gameData state <> "\n"
-    <> "evidence: " <> renderEvidenceNotebook gameData state <> "\n"
     <> "stories: " <> renderStoriesNotebook gameData state

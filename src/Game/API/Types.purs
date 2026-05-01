@@ -121,7 +121,6 @@ data OptionAction
   | ShowPeopleNotebookAction
   | OpenNotebookPersonAction DialogueId
   | BackToNotebookPeopleAction
-  | ShowEvidenceNotebookAction
   | ShowStoriesNotebookAction
   | OpenNotebookStoryAction String
   | BackToNotebookSectionsAction
@@ -137,7 +136,6 @@ data NotebookSection
   = NotebookSections
   | NotebookPeople
   | NotebookPerson DialogueId
-  | NotebookEvidence
   | NotebookStories
   | NotebookStory String
 
