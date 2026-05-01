@@ -5,7 +5,9 @@ import Prelude
 import Data.Array as Array
 import Data.Maybe (Maybe(..))
 import Game.API (DialogueId, GameState, LocationId, OptionAction(..), PlayerOption, TimeOfDay)
+import Game.Data.Characters.AntiquesDealer (antiquesDealer, antiquesDealerDialogue, antiquesDealerRootOptions)
 import Game.Data.Characters.DockWorker (dockWorker, dockWorkerDialogue, dockWorkerRootOptions)
+import Game.Data.Characters.Groundskeeper (groundskeeper, groundskeeperDialogue, groundskeeperRootOptions)
 import Game.Data.Characters.Mabel (mabel, mabelDialogue, mabelRootOptions)
 import Game.Data.Characters.Mayor (mayor, mayorDialogue, mayorRootOptions)
 import Game.Data.Characters.Sal (sal, salDialogue, salRootOptions)
@@ -13,10 +15,10 @@ import Game.Data.Characters.Timmy (timmy, timmyDialogue, timmyRootOptions)
 import Game.Data.Types (Dialogue, NPC)
 
 npcs :: Array NPC
-npcs = [ dockWorker, mayor, sal, mabel, timmy ]
+npcs = [ dockWorker, mayor, sal, mabel, timmy, groundskeeper, antiquesDealer ]
 
 dialogues :: Array Dialogue
-dialogues = [ dockWorkerDialogue, mayorDialogue, salDialogue, mabelDialogue, timmyDialogue ]
+dialogues = [ dockWorkerDialogue, mayorDialogue, salDialogue, mabelDialogue, timmyDialogue, groundskeeperDialogue, antiquesDealerDialogue ]
 
 rootDialogueOptions :: Array { dialogueId :: DialogueId, options :: GameState -> Array PlayerOption }
 rootDialogueOptions =
@@ -25,6 +27,8 @@ rootDialogueOptions =
   , { dialogueId: salDialogue.id, options: salRootOptions }
   , { dialogueId: mabelDialogue.id, options: mabelRootOptions }
   , { dialogueId: timmyDialogue.id, options: timmyRootOptions }
+  , { dialogueId: groundskeeperDialogue.id, options: groundskeeperRootOptions }
+  , { dialogueId: antiquesDealerDialogue.id, options: antiquesDealerRootOptions }
   ]
 
 findDialogue :: DialogueId -> Maybe Dialogue

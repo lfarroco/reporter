@@ -5,7 +5,7 @@ import Prelude
 import Data.Foldable (elem)
 import Data.Maybe (Maybe(..))
 import Game.API (Lead, LeadId(..), LeadType(..), GameState, Hypothesis, HypothesisId(..), LocationId(..), OptionAction(..), PlayerOption, StoryDimension(..), Support(..), TimeOfDay(..), leadGate, trustGate)
-import Game.Data.Ids (mabelDialogueId, parkId, playerOfficeId, timmyDialogueId)
+import Game.Data.Ids (antiquesDealerDialogueId, groundskeeperDialogueId, mabelDialogueId, parkId, playerOfficeId, salDialogueId, timmyDialogueId)
 import Game.Data.Items (cameraItemId)
 import Game.Data.Stories.Options (backAndLeave, eitherOption, option, optionsWhen)
 import Game.Data.Types (StoryContribution)
@@ -13,10 +13,22 @@ import Game.Data.Types (StoryContribution)
 gnomeTheftHypothesisId :: HypothesisId
 gnomeTheftHypothesisId = HypothesisId "gnome-theft"
 
+groundskeeperDidItHypothesisId :: HypothesisId
+groundskeeperDidItHypothesisId = HypothesisId "gnome-theft-groundskeeper"
+
+antiquesDealerDidItHypothesisId :: HypothesisId
+antiquesDealerDidItHypothesisId = HypothesisId "gnome-theft-antiques-dealer"
+
 hypotheses :: Array Hypothesis
 hypotheses =
   [ { id: gnomeTheftHypothesisId
     , description: "Someone is systematically stealing garden gnomes from the park"
+    }
+  , { id: groundskeeperDidItHypothesisId
+    , description: "Bea the groundskeeper stole the gnomes"
+    }
+  , { id: antiquesDealerDidItHypothesisId
+    , description: "Otto the antiques dealer stole the gnomes for resale"
     }
   ]
 
@@ -31,6 +43,24 @@ timmySuspiciousFigureLeadId = LeadId "timmy-suspicious-figure"
 
 gnomePhotoLeadId :: LeadId
 gnomePhotoLeadId = LeadId "gnome-photo"
+
+mabelSuspectsGroundskeeperLeadId :: LeadId
+mabelSuspectsGroundskeeperLeadId = LeadId "mabel-suspects-groundskeeper"
+
+salSuspectsAntiquesDealerLeadId :: LeadId
+salSuspectsAntiquesDealerLeadId = LeadId "sal-suspects-antiques-dealer"
+
+groundskeeperAlibiLeadId :: LeadId
+groundskeeperAlibiLeadId = LeadId "groundskeeper-alibi"
+
+groundskeeperMissingCartLeadId :: LeadId
+groundskeeperMissingCartLeadId = LeadId "groundskeeper-missing-cart"
+
+antiquesDealerPaintLeadId :: LeadId
+antiquesDealerPaintLeadId = LeadId "antiques-dealer-paint"
+
+antiquesDealerLedgerLeadId :: LeadId
+antiquesDealerLedgerLeadId = LeadId "antiques-dealer-ledger"
 
 missingGnomesLead :: Lead
 missingGnomesLead =
@@ -92,12 +122,108 @@ gnomePhotoLead =
   , supportsOrContradicts: Supports
   }
 
+mabelSuspectsGroundskeeperLead :: Lead
+mabelSuspectsGroundskeeperLead =
+  { id: mabelSuspectsGroundskeeperLeadId
+  , description: "Mabel insists Bea is the culprit because she 'always has a wheelbarrow and too much access to gnome-adjacent infrastructure.'"
+  , leadType: InterviewLead
+  , reliability: 0.35
+  , falseLead: true
+  , restricted: false
+  , source: "Mabel"
+  , sourceDialogueId: Just mabelDialogueId
+  , relatedTo: [ groundskeeperDidItHypothesisId ]
+  , dimensions: [ WhoDimension, HowDimension ]
+  , supportsOrContradicts: Supports
+  }
+
+salSuspectsAntiquesDealerLead :: Lead
+salSuspectsAntiquesDealerLead =
+  { id: salSuspectsAntiquesDealerLeadId
+  , description: "Sal says Otto has been asking if anyone is selling 'vintage lawn statuary' and paid cash for a hand truck last week."
+  , leadType: InterviewLead
+  , reliability: 0.6
+  , falseLead: false
+  , restricted: false
+  , source: "Sal"
+  , sourceDialogueId: Just salDialogueId
+  , relatedTo: [ antiquesDealerDidItHypothesisId ]
+  , dimensions: [ WhoDimension, WhatDimension, HowDimension ]
+  , supportsOrContradicts: Supports
+  }
+
+groundskeeperAlibiLead :: Lead
+groundskeeperAlibiLead =
+  { id: groundskeeperAlibiLeadId
+  , description: "Bea shows you greenhouse irrigation logs stamped at 2:47 AM and 3:02 AM, placing her at the park greenhouse during the theft window."
+  , leadType: InterviewLead
+  , reliability: 0.8
+  , falseLead: false
+  , restricted: false
+  , source: "Bea"
+  , sourceDialogueId: Just groundskeeperDialogueId
+  , relatedTo: [ groundskeeperDidItHypothesisId ]
+  , dimensions: [ WhoDimension, WhenDimension ]
+  , supportsOrContradicts: Refutes
+  }
+
+groundskeeperMissingCartLead :: Lead
+groundskeeperMissingCartLead =
+  { id: groundskeeperMissingCartLeadId
+  , description: "Bea reports her small maintenance cart vanished the same night as the gnomes and reappeared near the marina alley with blue ceramic dust in it."
+  , leadType: InterviewLead
+  , reliability: 0.7
+  , falseLead: false
+  , restricted: false
+  , source: "Bea"
+  , sourceDialogueId: Just groundskeeperDialogueId
+  , relatedTo: [ antiquesDealerDidItHypothesisId ]
+  , dimensions: [ WhatDimension, WhenDimension, WhereDimension ]
+  , supportsOrContradicts: Supports
+  }
+
+antiquesDealerPaintLead :: Lead
+antiquesDealerPaintLead =
+  { id: antiquesDealerPaintLeadId
+  , description: "Otto's loading gloves have pale blue ceramic paint flecks that match scrape marks on the empty park pedestals."
+  , leadType: ObservationLead
+  , reliability: 0.85
+  , falseLead: false
+  , restricted: false
+  , source: "Otto"
+  , sourceDialogueId: Just antiquesDealerDialogueId
+  , relatedTo: [ antiquesDealerDidItHypothesisId ]
+  , dimensions: [ WhoDimension, WhatDimension, HowDimension ]
+  , supportsOrContradicts: Supports
+  }
+
+antiquesDealerLedgerLead :: Lead
+antiquesDealerLedgerLead =
+  { id: antiquesDealerLedgerLeadId
+  , description: "Otto's resale ledger contains a crossed-out line item: '3 painted dwarf figures, pickup before dawn, no questions.'"
+  , leadType: ObservationLead
+  , reliability: 0.9
+  , falseLead: false
+  , restricted: false
+  , source: "Otto"
+  , sourceDialogueId: Just antiquesDealerDialogueId
+  , relatedTo: [ antiquesDealerDidItHypothesisId ]
+  , dimensions: [ WhoDimension, WhatDimension, WhenDimension ]
+  , supportsOrContradicts: Supports
+  }
+
 leads :: Array Lead
 leads =
   [ missingGnomesLead
   , wheelbarrowTracksLead
   , timmySuspiciousFigureLead
   , gnomePhotoLead
+  , mabelSuspectsGroundskeeperLead
+  , salSuspectsAntiquesDealerLead
+  , groundskeeperAlibiLead
+  , groundskeeperMissingCartLead
+  , antiquesDealerPaintLead
+  , antiquesDealerLedgerLead
   ]
 
 gnomeTheftResolved :: GameState -> Boolean
@@ -115,10 +241,50 @@ mabelGnomesOptions state =
       (trustGate mabelDialogueId 0.6 state)
       [ option "ask about the missing gnomes" (SpeakAndDiscoverLeadAction "Three gnomes. GONE. Gerald, Beatrice, and Little Felipe. They were the heart and soul of this park. I've filed a police report, but Officer Dan just laughed. LAUGHED. This is a crime against whimsy and I will NOT rest until justice is served." missingGnomesLeadId)
       ]
-      <> [ option "ask about the park" (SpeakAction "This park used to be the jewel of the community. Now look at it. Empty pedestals everywhere. It's like a tiny crime scene. A TINY crime scene!")
+      <> [ option "ask who she suspects" (SpeakAndDiscoverLeadAction "Bea had access, tools, and those carts. You tell me who else could move three gnomes before sunrise! This is groundskeeper-adjacent behavior." mabelSuspectsGroundskeeperLeadId)
+         , option "ask about the park" (SpeakAction "This park used to be the jewel of the community. Now look at it. Empty pedestals everywhere. It's like a tiny crime scene. A TINY crime scene!")
          , option "ask if she saw anything suspicious" (SpeakAction "I go to bed at 8:30 sharp. But I heard wheelbarrow sounds at 3 AM last Tuesday. A WHEELBARROW. In the NIGHT. Who uses a wheelbarrow at 3 AM unless they're up to no good?")
          ]
       <> backAndLeave "There's more to this town than gnomes, unfortunately."
+
+salGnomesOptions :: GameState -> Array PlayerOption
+salGnomesOptions state =
+  if gnomeTheftResolved state then
+    [ option "ask if he still blames Otto" (SpeakAction "I blame fewer people these days. But Otto still gives me the kind of smile that makes me check my tip jar.")
+    , option "ask what changed after the case" (SpeakAction "Folks started labeling their lawn art and locking sheds. Great for security, bad for spontaneous whimsy.")
+    ]
+      <> backAndLeave "At least nobody's smuggling dwarves anymore."
+  else
+    [ option "ask who he suspects" (SpeakAndDiscoverLeadAction "Otto. Easy. Guy keeps asking around for 'collectible lawn statuary' like that's a normal phrase. Also bought a hand truck off me and paid in exact cash." salSuspectsAntiquesDealerLeadId)
+    , option "ask if he saw anything that night" (SpeakAction "Didn't see the thief, but I heard metal wheels clattering toward the marina alley around 3-ish.")
+    ]
+      <> backAndLeave "If you crack it, I want exclusive pie-shop rights to the interview."
+
+groundskeeperGnomesOptions :: GameState -> Array PlayerOption
+groundskeeperGnomesOptions state =
+  if gnomeTheftResolved state then
+    [ option "ask if she forgave the rumors" (SpeakAction "Mostly. I got an apology card and a seed packet, so we're making progress.")
+    , option "ask how park security changed" (SpeakAction "We added lock brackets to each pedestal and a neighborhood watch rota. Decorative, but effective.")
+    ]
+      <> backAndLeave "Now if you'll excuse me, these begonias won't deadhead themselves."
+  else
+    [ option "ask where she was during the theft" (SpeakAndDiscoverLeadAction "In the greenhouse fixing the irrigation timer. Look: stamped logs, 2:47 and 3:02 AM. I was wrist-deep in muddy valves, not stealing gnomes." groundskeeperAlibiLeadId)
+    , option "ask about her wheelbarrow" (SpeakAndDiscoverLeadAction "My maintenance cart went missing that same night and turned up by the marina alley with blue ceramic dust in it. Someone borrowed my gear for the job." groundskeeperMissingCartLeadId)
+    ]
+      <> backAndLeave "Please print the part where I'm innocent in large, legible letters."
+
+antiquesDealerGnomesOptions :: GameState -> Array PlayerOption
+antiquesDealerGnomesOptions state =
+  if gnomeTheftResolved state then
+    [ option "ask if business recovered" (SpeakAction "I'm operating under strict bookkeeping now. Apparently 'trust me' is no longer acceptable documentation.")
+    , option "ask what he learned" (SpeakAction "Never underestimate how attached people are to tiny ceramic faces.")
+    ]
+      <> backAndLeave "I have absolutely no interest in garden statuary anymore."
+  else
+    [ option "ask about paint on his gloves" (SpeakAndDiscoverLeadAction "It's probably warehouse paint. Or boat paint. Lots of paints around here. Very common paint situation." antiquesDealerPaintLeadId)
+    , option "ask to see his resale ledger" (SpeakAndDiscoverLeadAction "That line? 'Three painted dwarf figures, pickup before dawn.' It's crossed out, so technically it never happened." antiquesDealerLedgerLeadId)
+    ]
+      <> backAndLeave "We're done here unless you're buying a very legal grandfather clock."
 
 timmyGnomesOptions :: GameState -> Array PlayerOption
 timmyGnomesOptions state =
@@ -179,6 +345,30 @@ timmyRootOptions state =
   else
     []
 
+salRootOptions :: GameState -> Array PlayerOption
+salRootOptions state =
+  [ eitherOption
+      (gnomeTheftResolved state)
+      (option "ask about post-case diner gossip" (SetDialogueNodeAction "sal-gnomes" "Case is over, but the diner archive remains open."))
+      (option "ask who Sal suspects in the gnome case" (SetDialogueNodeAction "sal-gnomes" "Now THIS is a story I can help with."))
+  ]
+
+groundskeeperRootOptions :: GameState -> Array PlayerOption
+groundskeeperRootOptions state =
+  [ eitherOption
+      (gnomeTheftResolved state)
+      (option "ask about park security after the case" (SetDialogueNodeAction "groundskeeper-gnomes" "Happy to discuss repairs, rumors, and vindication."))
+      (option "ask about the missing gnomes investigation" (SetDialogueNodeAction "groundskeeper-gnomes" "Good. Ask direct questions and maybe people stop side-eyeing me."))
+  ]
+
+antiquesDealerRootOptions :: GameState -> Array PlayerOption
+antiquesDealerRootOptions state =
+  [ eitherOption
+      (gnomeTheftResolved state)
+      (option "ask about his post-case inventory" (SetDialogueNodeAction "antiques-dealer-gnomes" "Everything in stock is documented now. Ask your follow-up."))
+      (option "ask about his connection to the missing gnomes" (SetDialogueNodeAction "antiques-dealer-gnomes" "Connection? Strong word. But fine, ask."))
+  ]
+
 gnomeTheftLocationDescription :: GameState -> Maybe String
 gnomeTheftLocationDescription state@{ location, timeOfDay }
   | not (gnomeTheftResolved state) = Nothing
@@ -198,12 +388,18 @@ storyContribution =
   , dialogueContributions:
       [ { dialogueId: mabelDialogueId, node: Just "mabel-gnomes", options: mabelGnomesOptions }
       , { dialogueId: timmyDialogueId, node: Just "timmy-gnomes", options: timmyGnomesOptions }
+      , { dialogueId: salDialogueId, node: Just "sal-gnomes", options: salGnomesOptions }
+      , { dialogueId: groundskeeperDialogueId, node: Just "groundskeeper-gnomes", options: groundskeeperGnomesOptions }
+      , { dialogueId: antiquesDealerDialogueId, node: Just "antiques-dealer-gnomes", options: antiquesDealerGnomesOptions }
       ]
     , starterRootDialogueContributions:
       [ { dialogueId: timmyDialogueId, options: timmyRootOptions }
       ]
   , rootDialogueContributions:
       [ { dialogueId: mabelDialogueId, options: mabelRootOptions }
+      , { dialogueId: salDialogueId, options: salRootOptions }
+      , { dialogueId: groundskeeperDialogueId, options: groundskeeperRootOptions }
+      , { dialogueId: antiquesDealerDialogueId, options: antiquesDealerRootOptions }
       ]
   , locationContributions:
       [ { locationId: parkId, options: parkLocationOptions }

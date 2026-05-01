@@ -37,3 +37,9 @@ mabelDialogueId = DialogueId "mabel"
 
 timmyDialogueId :: DialogueId
 timmyDialogueId = DialogueId "timmy"
+
+groundskeeperDialogueId :: DialogueId
+groundskeeperDialogueId = DialogueId "groundskeeper"
+
+antiquesDealerDialogueId :: DialogueId
+antiquesDealerDialogueId = DialogueId "antiques-dealer"
