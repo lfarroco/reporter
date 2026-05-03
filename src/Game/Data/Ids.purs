@@ -23,6 +23,9 @@ dinerId = LocationId "diner"
 parkId :: LocationId
 parkId = LocationId "park"
 
+forestId :: LocationId
+forestId = LocationId "forest"
+
 dockWorkerDialogueId :: DialogueId
 dockWorkerDialogueId = DialogueId "dock-worker"
 

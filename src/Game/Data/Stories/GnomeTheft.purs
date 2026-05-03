@@ -5,76 +5,57 @@ import Prelude
 import Data.Foldable (any, elem)
 import Data.Maybe (Maybe(..))
 import Game.API (Lead, LeadId(..), LeadType(..), GameState, LocationId(..), OptionAction(..), PlayerOption, StoryDimension(..), Support(..), TimeOfDay(..), leadGate, trustGate)
-import Game.Data.Ids (antiquesDealerDialogueId, groundskeeperDialogueId, mabelDialogueId, parkId, playerOfficeId, salDialogueId, timmyDialogueId)
+import Game.Data.Ids (forestId, groundskeeperDialogueId, mabelDialogueId, parkId, playerOfficeId, salDialogueId, timmyDialogueId)
 import Game.Data.Items (cameraItemId)
 import Game.Data.Stories.Options (backAndLeave, eitherOption, option, optionsWhen)
 import Game.Data.Types (StoryContribution)
 
 {-
-Gnome Theft Story Reference
+Gnome Theft Story Idea
 
-Story premise:
-Three garden gnomes disappear overnight from Memorial Park. What starts as a
-small-town oddity becomes a full investigation about motive, opportunity, and
-misdirection.
+This chapter is intentionally strange and unresolved.
+The gnomes are not stolen for profit and there is no confirmed culprit yet.
+Instead, the mystery is about discovering that someone (or something) moved the
+missing park gnomes into the forest and arranged them in a deliberate inward-
+facing circle.
 
-What happened:
-- The gnomes are removed from their pedestals before dawn.
-- Wheelbarrow tracks and scrape marks indicate planned transport, not vandalism.
-- Early suspicion falls on the groundskeeper because of access to park tools.
-- The trail shifts toward marina-adjacent movement and resale activity.
-- Evidence from Otto's gloves and ledger ties the theft to attempted resale.
+The investigation tone should feel playful, eerie, and local: neighbors trade
+rumors, witnesses share partial details, and the player gathers small clues
+that point away from a normal theft motive.
 
-People involved:
-- Mabel: reports the theft, frames the stakes, and pushes initial suspicion
-  toward Bea.
-- Timmy: provides a low-reliability eyewitness account of a trenchcoat figure
-  moving a wheelbarrow at night.
-- Sal: points toward Otto and supplies motive-adjacent gossip from diner intel.
-- Bea (groundskeeper): initially suspected; provides alibi logs and reports the
-  missing maintenance cart used in the theft.
-- Otto (antiques dealer): key suspect whose physical and documentary evidence
-  confirms involvement.
-
-Data modeling intent:
-The declarations below encode this arc as leads, dialogue branches, location
-observations, and post-resolution world-state flavor.
+For now, the story resolves around finding and documenting the circle rather
+than naming who did it. A future follow-up can add the culprit path once this
+atmosphere-first version is fully playtested.
 -}
 
 missingGnomesLeadId :: LeadId
 missingGnomesLeadId = LeadId "missing-gnomes"
 
-wheelbarrowTracksLeadId :: LeadId
-wheelbarrowTracksLeadId = LeadId "wheelbarrow-tracks"
+parkDragMarksLeadId :: LeadId
+parkDragMarksLeadId = LeadId "park-drag-marks"
 
-timmySuspiciousFigureLeadId :: LeadId
-timmySuspiciousFigureLeadId = LeadId "timmy-suspicious-figure"
+timmyLanternLeadId :: LeadId
+timmyLanternLeadId = LeadId "timmy-lantern"
 
 gnomePhotoLeadId :: LeadId
 gnomePhotoLeadId = LeadId "gnome-photo"
 
-mabelSuspectsGroundskeeperLeadId :: LeadId
-mabelSuspectsGroundskeeperLeadId = LeadId "mabel-suspects-groundskeeper"
+groundskeeperTreeLineLeadId :: LeadId
+groundskeeperTreeLineLeadId = LeadId "groundskeeper-tree-line"
 
-salSuspectsAntiquesDealerLeadId :: LeadId
-salSuspectsAntiquesDealerLeadId = LeadId "sal-suspects-antiques-dealer"
+salForestRumorLeadId :: LeadId
+salForestRumorLeadId = LeadId "sal-forest-rumor"
 
-groundskeeperAlibiLeadId :: LeadId
-groundskeeperAlibiLeadId = LeadId "groundskeeper-alibi"
+forestCircleLeadId :: LeadId
+forestCircleLeadId = LeadId "forest-circle"
 
-groundskeeperMissingCartLeadId :: LeadId
-groundskeeperMissingCartLeadId = LeadId "groundskeeper-missing-cart"
-
-antiquesDealerPaintLeadId :: LeadId
-antiquesDealerPaintLeadId = LeadId "antiques-dealer-paint"
-
-antiquesDealerLedgerLeadId :: LeadId
-antiquesDealerLedgerLeadId = LeadId "antiques-dealer-ledger"
+mabelCirclePatternLeadId :: LeadId
+mabelCirclePatternLeadId = LeadId "mabel-circle-pattern"
 
 missingGnomesLead :: Lead
 missingGnomesLead =
   { id: missingGnomesLeadId
-  , description: "Three garden gnomes vanished from Memorial Park overnight. Mabel described the scene as 'a crime against whimsy.'"
+  , description: "Three garden gnomes vanished from Memorial Park overnight. Mabel calls it a cultural emergency."
   , leadType: InterviewLead
   , restricted: false
   , source: "Mabel"
@@ -84,10 +65,10 @@ missingGnomesLead =
   , reactions: []
   }
 
-wheelbarrowTracksLead :: Lead
-wheelbarrowTracksLead =
-  { id: wheelbarrowTracksLeadId
-  , description: "Fresh wheelbarrow tracks lead away from the empty gnome pedestals, heading toward the marina road."
+parkDragMarksLead :: Lead
+parkDragMarksLead =
+  { id: parkDragMarksLeadId
+  , description: "Scuffed grooves and snapped twigs run from the empty pedestals toward the treeline behind the park."
   , leadType: ObservationLead
   , restricted: false
   , source: "Memorial Park"
@@ -97,15 +78,15 @@ wheelbarrowTracksLead =
   , reactions: []
   }
 
-timmySuspiciousFigureLead :: Lead
-timmySuspiciousFigureLead =
-  { id: timmySuspiciousFigureLeadId
-  , description: "Timmy claims he saw a figure in a trenchcoat wheeling 'something lumpy' past the park at night."
+timmyLanternLead :: Lead
+timmyLanternLead =
+  { id: timmyLanternLeadId
+  , description: "Timmy saw lantern light bobbing near the forest path before dawn and heard ceramic clinking."
   , leadType: InterviewLead
   , restricted: false
   , source: "Timmy"
   , sourceDialogueId: Just timmyDialogueId
-  , dimensions: [ WhoDimension, WhenDimension ]
+  , dimensions: [ WhenDimension, WhereDimension ]
   , supportsOrContradicts: Supports
   , reactions: []
   }
@@ -113,106 +94,78 @@ timmySuspiciousFigureLead =
 gnomePhotoLead :: Lead
 gnomePhotoLead =
   { id: gnomePhotoLeadId
-  , description: "A photo of the empty gnome pedestals shows fresh scrape marks and a single tiny hat left behind."
+  , description: "A photo of the empty pedestals captures scrape lines and a trail of pine needles in fresh mud."
   , leadType: PhotoLead
   , restricted: false
   , source: "Memorial Park"
   , sourceDialogueId: Nothing
+  , dimensions: [ WhatDimension, WhereDimension, HowDimension ]
+  , supportsOrContradicts: Supports
+  , reactions: []
+  }
+
+groundskeeperTreeLineLead :: Lead
+groundskeeperTreeLineLead =
+  { id: groundskeeperTreeLineLeadId
+  , description: "The groundskeeper found disturbed soil and a path cut through low brush leading from the park to the old forest clearing."
+  , leadType: InterviewLead
+  , restricted: false
+  , source: "Bea"
+  , sourceDialogueId: Just groundskeeperDialogueId
+  , dimensions: [ WhereDimension, HowDimension ]
+  , supportsOrContradicts: Supports
+  , reactions: []
+  }
+
+salForestRumorLead :: Lead
+salForestRumorLead =
+  { id: salForestRumorLeadId
+  , description: "Sal says late-night hikers keep reporting the missing little statues standing in a ring in the woods, facing inward."
+  , leadType: InterviewLead
+  , restricted: false
+  , source: "Sal"
+  , sourceDialogueId: Just salDialogueId
   , dimensions: [ WhatDimension, WhereDimension ]
   , supportsOrContradicts: Supports
   , reactions: []
   }
 
-mabelSuspectsGroundskeeperLead :: Lead
-mabelSuspectsGroundskeeperLead =
-  { id: mabelSuspectsGroundskeeperLeadId
-  , description: "Mabel insists Bea is the culprit because she 'always has a wheelbarrow and too much access to gnome-adjacent infrastructure.'"
+forestCircleLead :: Lead
+forestCircleLead =
+  { id: forestCircleLeadId
+  , description: "In a forest clearing, the missing gnomes are arranged in a perfect circle with their hats pointed inward, as if staged for a ritual nobody will admit to planning."
+  , leadType: ObservationLead
+  , restricted: false
+  , source: "Forest"
+  , sourceDialogueId: Nothing
+  , dimensions: [ WhatDimension, WhereDimension, HowDimension ]
+  , supportsOrContradicts: Supports
+  , reactions: []
+  }
+
+mabelCirclePatternLead :: Lead
+mabelCirclePatternLead =
+  { id: mabelCirclePatternLeadId
+  , description: "Mabel notes that each gnome faces the center at matching angles, too precise to be random mischief."
   , leadType: InterviewLead
   , restricted: false
   , source: "Mabel"
   , sourceDialogueId: Just mabelDialogueId
-  , dimensions: [ WhoDimension, HowDimension ]
-  , supportsOrContradicts: Supports
-  , reactions: []
-  }
-
-salSuspectsAntiquesDealerLead :: Lead
-salSuspectsAntiquesDealerLead =
-  { id: salSuspectsAntiquesDealerLeadId
-  , description: "Sal says Otto has been asking if anyone is selling 'vintage lawn statuary' and paid cash for a hand truck last week."
-  , leadType: InterviewLead
-  , restricted: false
-  , source: "Sal"
-  , sourceDialogueId: Just salDialogueId
-  , dimensions: [ WhoDimension, WhatDimension, HowDimension ]
-  , supportsOrContradicts: Supports
-  , reactions: []
-  }
-
-groundskeeperAlibiLead :: Lead
-groundskeeperAlibiLead =
-  { id: groundskeeperAlibiLeadId
-  , description: "Bea shows you greenhouse irrigation logs stamped at 2:47 AM and 3:02 AM, placing her at the park greenhouse during the theft window."
-  , leadType: InterviewLead
-  , restricted: false
-  , source: "Bea"
-  , sourceDialogueId: Just groundskeeperDialogueId
-  , dimensions: [ WhoDimension, WhenDimension ]
-  , supportsOrContradicts: Refutes
-  , reactions: []
-  }
-
-groundskeeperMissingCartLead :: Lead
-groundskeeperMissingCartLead =
-  { id: groundskeeperMissingCartLeadId
-  , description: "Bea reports her small maintenance cart vanished the same night as the gnomes and reappeared near the marina alley with blue ceramic dust in it."
-  , leadType: InterviewLead
-  , restricted: false
-  , source: "Bea"
-  , sourceDialogueId: Just groundskeeperDialogueId
-  , dimensions: [ WhatDimension, WhenDimension, WhereDimension ]
-  , supportsOrContradicts: Supports
-  , reactions: []
-  }
-
-antiquesDealerPaintLead :: Lead
-antiquesDealerPaintLead =
-  { id: antiquesDealerPaintLeadId
-  , description: "Otto's loading gloves have pale blue ceramic paint flecks that match scrape marks on the empty park pedestals."
-  , leadType: ObservationLead
-  , restricted: false
-  , source: "Otto"
-  , sourceDialogueId: Just antiquesDealerDialogueId
-  , dimensions: [ WhoDimension, WhatDimension, HowDimension ]
-  , supportsOrContradicts: Supports
-  , reactions: []
-  }
-
-antiquesDealerLedgerLead :: Lead
-antiquesDealerLedgerLead =
-  { id: antiquesDealerLedgerLeadId
-  , description: "Otto's resale ledger contains a crossed-out line item: '3 painted dwarf figures, pickup before dawn, no questions.'"
-  , leadType: ObservationLead
-  , restricted: false
-  , source: "Otto"
-  , sourceDialogueId: Just antiquesDealerDialogueId
-  , dimensions: [ WhoDimension, WhatDimension, WhenDimension ]
-  , supportsOrContradicts: Supports
+  , dimensions: [ WhatDimension, HowDimension ]
+  , supportsOrContradicts: Neutral
   , reactions: []
   }
 
 leads :: Array Lead
 leads =
   [ missingGnomesLead
-  , wheelbarrowTracksLead
-  , timmySuspiciousFigureLead
+  , parkDragMarksLead
+  , timmyLanternLead
   , gnomePhotoLead
-  , mabelSuspectsGroundskeeperLead
-  , salSuspectsAntiquesDealerLead
-  , groundskeeperAlibiLead
-  , groundskeeperMissingCartLead
-  , antiquesDealerPaintLead
-  , antiquesDealerLedgerLead
+  , groundskeeperTreeLineLead
+  , salForestRumorLead
+  , forestCircleLead
+  , mabelCirclePatternLead
   ]
 
 gnomeTheftResolved :: GameState -> Boolean
@@ -225,93 +178,94 @@ gnomeTheftStarted state =
 mabelGnomesOptions :: GameState -> Array PlayerOption
 mabelGnomesOptions state =
   if gnomeTheftResolved state then
-    [ option "ask if the gnomes are back" (SpeakAction "All three are back where they belong, and I have started a rotating neighborhood watch. We take whimsy security seriously now.")
-    , option "ask how she's marking the occasion" (SpeakAction "I commissioned tiny nameplates for each pedestal. If this town forgets again, I will remind it loudly.")
+    [ option "ask whether the park feels normal again" (SpeakAction "Normal? Hardly. But we've moved from crisis to baffling civic folklore, which is an improvement.")
+    , option "ask what she thinks the circle means" (SpeakAction "Meaning is above my pay grade. My job was to raise the alarm, and your job was to find them. Teamwork.")
     ]
-      <> backAndLeave "Justice for whimsy, at last."
+      <> backAndLeave "No culprit, no confession, and somehow this still counts as closure."
   else
     optionsWhen
       (trustGate mabelDialogueId 0.6 state)
-      [ option "ask about the missing gnomes" (SpeakAndDiscoverLeadAction "Three gnomes. GONE. Gerald, Beatrice, and Little Felipe. They were the heart and soul of this park. I've filed a police report, but Officer Dan just laughed. LAUGHED. This is a crime against whimsy and I will NOT rest until justice is served." missingGnomesLeadId)
+      [ option "ask about the missing gnomes" (SpeakAndDiscoverLeadAction "Three gnomes. GONE. Gerald, Beatrice, and Little Felipe. If this town has any remaining standards, we will find them before someone starts stealing birdbaths too." missingGnomesLeadId)
       ]
-      <> [ option "ask who she suspects" (SpeakAndDiscoverLeadAction "Bea had access, tools, and those carts. You tell me who else could move three gnomes before sunrise! This is groundskeeper-adjacent behavior." mabelSuspectsGroundskeeperLeadId)
-         , option "ask about the park" (SpeakAction "This park used to be the jewel of the community. Now look at it. Empty pedestals everywhere. It's like a tiny crime scene. A TINY crime scene!")
-         , option "ask if she saw anything suspicious" (SpeakAction "I go to bed at 8:30 sharp. But I heard wheelbarrow sounds at 3 AM last Tuesday. A WHEELBARROW. In the NIGHT. Who uses a wheelbarrow at 3 AM unless they're up to no good?")
+      <> [ option "ask what looked strange at the scene" (SpeakAction "The pedestals were clean, not smashed. Whoever moved them treated this like choreography.")
+         , option "ask what she needs from your reporting" (SpeakAction "Facts, photos, and zero lazy jokes. This is whimsy journalism at its highest stakes.")
          ]
-      <> backAndLeave "There's more to this town than gnomes, unfortunately."
+      <> optionsWhen
+          (leadGate forestCircleLeadId state)
+          [ option "ask about the gnome circle pattern" (SpeakAndDiscoverLeadAction "The circle is precise: equal spacing, all hats angled inward. That's arrangement, not random dumping." mabelCirclePatternLeadId)
+          ]
+      <> backAndLeave "Follow the evidence, not the gossip."
 
 salGnomesOptions :: GameState -> Array PlayerOption
 salGnomesOptions state =
   if gnomeTheftResolved state then
-    [ option "ask if he still blames Otto" (SpeakAction "I blame fewer people these days. But Otto still gives me the kind of smile that makes me check my tip jar.")
-    , option "ask what changed after the case" (SpeakAction "Folks started labeling their lawn art and locking sheds. Great for security, bad for spontaneous whimsy.")
+    [ option "ask if diner gossip settled down" (SpeakAction "Not settled, exactly. The theory menu just got longer and weirder.")
+    , option "ask if anyone confessed" (SpeakAction "Nope. Everyone swears they only saw shadows and heard ceramic clinks.")
     ]
-      <> backAndLeave "At least nobody's smuggling dwarves anymore."
+      <> backAndLeave "Mystery thrives, pie still sells."
   else
-    [ option "ask who he suspects" (SpeakAndDiscoverLeadAction "Otto. Easy. Guy keeps asking around for 'collectible lawn statuary' like that's a normal phrase. Also bought a hand truck off me and paid in exact cash." salSuspectsAntiquesDealerLeadId)
-    , option "ask if he saw anything that night" (SpeakAction "Didn't see the thief, but I heard metal wheels clattering toward the marina alley around 3-ish.")
+    [ option "ask what rumors he's hearing" (SpeakAndDiscoverLeadAction "Night hikers keep saying the missing gnomes are standing in a ring in the woods. Sounds ridiculous, which is exactly why I believe it." salForestRumorLeadId)
+    , option "ask if anyone was selling gnomes" (SpeakAction "No market chatter. If this was resale, someone forgot to do the resale part.")
     ]
-      <> backAndLeave "If you crack it, I want exclusive pie-shop rights to the interview."
+      <> backAndLeave "If you solve it, I get first quote rights."
 
 groundskeeperGnomesOptions :: GameState -> Array PlayerOption
 groundskeeperGnomesOptions state =
   if gnomeTheftResolved state then
-    [ option "ask if she forgave the rumors" (SpeakAction "Mostly. I got an apology card and a seed packet, so we're making progress.")
-    , option "ask how park security changed" (SpeakAction "We added lock brackets to each pedestal and a neighborhood watch rota. Decorative, but effective.")
+    [ option "ask how the park changed" (SpeakAction "I've reinforced the pedestals, but honestly I still check the treeline whenever the wind shifts.")
+    , option "ask if she found more traces" (SpeakAction "Nothing new. Just the same old path into the forest and too many questions.")
     ]
-      <> backAndLeave "Now if you'll excuse me, these begonias won't deadhead themselves."
+      <> backAndLeave "At least people stopped accusing random neighbors."
   else
-    [ option "ask where she was during the theft" (SpeakAndDiscoverLeadAction "In the greenhouse fixing the irrigation timer. Look: stamped logs, 2:47 and 3:02 AM. I was wrist-deep in muddy valves, not stealing gnomes." groundskeeperAlibiLeadId)
-    , option "ask about her wheelbarrow" (SpeakAndDiscoverLeadAction "My maintenance cart went missing that same night and turned up by the marina alley with blue ceramic dust in it. Someone borrowed my gear for the job." groundskeeperMissingCartLeadId)
+    [ option "ask what she found near the pedestals" (SpeakAndDiscoverLeadAction "Fresh drag marks, pine needles, and cut brush. The line runs straight to an old forest clearing." groundskeeperTreeLineLeadId)
+    , option "ask whether she suspects someone" (SpeakAction "I suspect weirdness. That's all the evidence supports right now.")
     ]
-      <> backAndLeave "Please print the part where I'm innocent in large, legible letters."
-
-antiquesDealerGnomesOptions :: GameState -> Array PlayerOption
-antiquesDealerGnomesOptions state =
-  if gnomeTheftResolved state then
-    [ option "ask if business recovered" (SpeakAction "I'm operating under strict bookkeeping now. Apparently 'trust me' is no longer acceptable documentation.")
-    , option "ask what he learned" (SpeakAction "Never underestimate how attached people are to tiny ceramic faces.")
-    ]
-      <> backAndLeave "I have absolutely no interest in garden statuary anymore."
-  else
-    [ option "ask about paint on his gloves" (SpeakAndDiscoverLeadAction "It's probably warehouse paint. Or boat paint. Lots of paints around here. Very common paint situation." antiquesDealerPaintLeadId)
-    , option "ask to see his resale ledger" (SpeakAndDiscoverLeadAction "That line? 'Three painted dwarf figures, pickup before dawn.' It's crossed out, so technically it never happened." antiquesDealerLedgerLeadId)
-    ]
-      <> backAndLeave "We're done here unless you're buying a very legal grandfather clock."
+      <> backAndLeave "If you head into the woods, bring a light."
 
 timmyGnomesOptions :: GameState -> Array PlayerOption
 timmyGnomesOptions state =
   if gnomeTheftResolved state then
-    [ option "ask about his follow-up" (SpeakAction "Headline update: 'Gnomes Recovered, Community Demands Better Tiny-Statue Security.' I'm adding charts.")
-    , option "ask if he closed the case board" (SpeakAction "I moved the yarn board to my archive wall. That's right, I have an archive wall now.")
+    [ option "ask about his final headline" (SpeakAction "'Gnomes Located in Forest Ring; Motive Unknown.' It's concise, haunting, and very me.")
+    , option "ask if he's still investigating" (SpeakAction "Always. But now it's less crime board and more folklore desk.")
     ]
-      <> backAndLeave "Case closed. Until the sequel."
+      <> backAndLeave "Case sort of closed. Vibes fully open."
   else
-    [ option "ask what he saw at the park" (SpeakAndDiscoverLeadAction "Okay so I was doing late-night surveillance — my mom thinks I'm at astronomy club — and I SAW someone. Trenchcoat. Wheelbarrow. Something lumpy in it. I couldn't see their face but they were definitely up to something. My journalistic instincts were TINGLING." timmySuspiciousFigureLeadId)
-    , option "ask about his investigation" (SpeakAction "I've been building a case. I call it 'Operation: Gnome Alone.' I have a suspect board in my room with yarn connecting things. My mom says it's 'concerning' but she doesn't understand investigative journalism.")
+    [ option "ask what he saw before dawn" (SpeakAndDiscoverLeadAction "Lantern light in the treeline. Ceramic clink-clink sounds. Then silence. It was either ritual staging or the world's most committed prank." timmyLanternLeadId)
+    , option "ask where to start looking" (SpeakAction "Take the park path and check the woods. If anything spooky happened, it happened past the treeline.")
     ]
-      <> backAndLeave "The gnome story is going to be HUGE. Front page of the Gazette for sure."
+      <> backAndLeave "If you find them, call me before you call anyone else."
 
 parkLocationOptions :: GameState -> Array PlayerOption
 parkLocationOptions state =
   if gnomeTheftResolved state then
-    [ option "inspect the restored gnome row" (SpeakAction "Gerald, Beatrice, and Little Felipe are back on their pedestals, now bolted down with almost comical seriousness.")
-    , option "read Mabel's new park sign" (SpeakAction "A hand-painted sign reads: 'These gnomes are monitored by citizens, journalists, and righteous fury.'")
+    [ option "inspect the now-empty pedestals" (SpeakAction "The pedestals remain empty, but someone has tied tiny ribbons where the gnomes used to stand.")
+    , option "read the temporary park notice" (SpeakAction "A laminated notice reads: 'The gnomes were found in the forest. Please do not rearrange additional lawn art.'")
     ]
   else
-    [ option "examine the empty gnome pedestals" (SpeakAction "Three stone pedestals sit in a row. Each has a clean outline where a gnome once stood, surrounded by a thin ring of undisturbed moss. Whoever took them was surprisingly careful — or had a lot of practice.")
-    , option "look at the wheelbarrow tracks" (SpeakAndDiscoverLeadAction "Fresh tracks cut through the grass, leading from the empty pedestals toward the marina road. The ruts are deep — whatever was in that wheelbarrow was heavier than it looked." wheelbarrowTracksLeadId)
+    [ option "examine the empty gnome pedestals" (SpeakAction "Three stone pedestals sit in a row with clean outlines where the gnomes once stood. The scene feels staged rather than chaotic.")
+    , option "inspect disturbed ground near the treeline" (SpeakAndDiscoverLeadAction "In the mud behind the pedestals, you find drag grooves mixed with pine needles leading toward the forest path." parkDragMarksLeadId)
     ]
       <> optionsWhen
           (cameraItemId `elem` state.inventory && not (gnomeTheftStarted state))
-          [ option "photograph the empty gnome pedestals" (UseCameraAction "You snap a photo of the empty pedestals. The scrape marks and a single tiny gnome hat left behind tell a sad, absurd story." gnomePhotoLeadId)
+          [ option "photograph the empty gnome pedestals" (UseCameraAction "You photograph the pedestals and catch scrape lines plus fresh pine debris in the frame." gnomePhotoLeadId)
           ]
+
+forestHiddenOptions :: GameState -> Array PlayerOption
+forestHiddenOptions state =
+  if gnomeTheftResolved state then
+    [ option "inspect the forest clearing" (SpeakAction "The clearing is quiet now, but the ring marks where the gnomes stood remain pressed into the soil.")
+    ]
+  else
+    optionsWhen
+      (gnomeTheftStarted state)
+      [ option "follow snapped branches to a hidden clearing" (SpeakAndDiscoverLeadAction "Beyond a bend in the path, you find all three missing gnomes arranged in a perfect circle, facing inward like tiny witnesses in a silent meeting." forestCircleLeadId)
+      ]
 
 parkAlwaysVisibleOptions :: GameState -> Array PlayerOption
 parkAlwaysVisibleOptions state =
   optionsWhen
     (not (gnomeTheftResolved state) && gnomeTheftStarted state && cameraItemId `elem` state.inventory)
-    [ option "photograph the empty gnome pedestals" (UseCameraAction "You snap a photo of the empty pedestals. The scrape marks and a single tiny gnome hat left behind tell a sad, absurd story." gnomePhotoLeadId)
+    [ option "photograph the empty gnome pedestals" (UseCameraAction "You photograph the pedestals and catch scrape lines plus fresh pine debris in the frame." gnomePhotoLeadId)
     ]
 
 playerOfficeLocationOptions :: GameState -> Array PlayerOption
@@ -321,7 +275,7 @@ playerOfficeLocationOptions state =
   else
     optionsWhen
       (not (leadGate missingGnomesLeadId state))
-      [ option "sort old tip envelopes" (SpeakAndDiscoverLeadAction "An unsigned envelope on your desk mentions 'late-night wheelbarrow traffic near Memorial Park' in all-caps red ink." missingGnomesLeadId)
+      [ option "sort old tip envelopes" (SpeakAndDiscoverLeadAction "An unsigned envelope mentions missing garden gnomes and a lantern seen near Memorial Park before dawn." missingGnomesLeadId)
       ]
 
 mabelRootOptions :: GameState -> Array PlayerOption
@@ -330,54 +284,52 @@ mabelRootOptions state =
     (gnomeTheftResolved state || leadGate missingGnomesLeadId state)
     [ eitherOption
         (gnomeTheftResolved state)
-        (option "ask about the recovered gnomes" (SetDialogueNodeAction "mabel-gnomes" "Recovered and accounted for. Finally, a civilized question."))
-        (option "ask about the garden gnomes" (SetDialogueNodeAction "mabel-gnomes" "The gnomes! Oh, the poor gnomes. Sit down, this is going to take a while."))
+        (option "ask about the forest-circle aftermath" (SetDialogueNodeAction "mabel-gnomes" "You found them in a circle, and somehow that is both reassuring and alarming."))
+        (option "ask about the garden gnomes" (SetDialogueNodeAction "mabel-gnomes" "The gnomes are missing and morale is collapsing. Ask quickly, then investigate."))
     ]
 
 timmyRootOptions :: GameState -> Array PlayerOption
 timmyRootOptions state =
   if gnomeTheftResolved state then
-    [ option "ask about the gnome case follow-up" (SetDialogueNodeAction "timmy-gnomes" "Case file closed, follow-up ongoing. Ask your post-case questions.")
+    [ option "ask about the forest-circle follow-up" (SetDialogueNodeAction "timmy-gnomes" "Follow-up file is open. Weirdness beat remains active.")
     ]
   else if leadGate missingGnomesLeadId state || trustGate timmyDialogueId 0.6 state then
-    [ option "ask about the gnome theft" (SetDialogueNodeAction "timmy-gnomes" "THE GNOMES! Finally someone is taking this case as seriously as I am. I've been on this since day one. Well, day three. I was sick on days one and two.")
+    [ option "ask about the gnome theft" (SetDialogueNodeAction "timmy-gnomes" "The gnome case is real, ongoing, and objectively iconic.")
     ]
   else
     []
 
 salRootOptions :: GameState -> Array PlayerOption
 salRootOptions state =
-  [ eitherOption
-      (gnomeTheftResolved state)
-      (option "ask about post-case diner gossip" (SetDialogueNodeAction "sal-gnomes" "Case is over, but the diner archive remains open."))
-      (option "ask who Sal suspects in the gnome case" (SetDialogueNodeAction "sal-gnomes" "Now THIS is a story I can help with."))
-  ]
+  optionsWhen
+    (gnomeTheftResolved state || leadGate missingGnomesLeadId state)
+    [ eitherOption
+        (gnomeTheftResolved state)
+        (option "ask about post-case diner gossip" (SetDialogueNodeAction "sal-gnomes" "Post-case chatter is thriving. Ask away."))
+        (option "ask what Sal heard about the gnomes" (SetDialogueNodeAction "sal-gnomes" "You want rumors with receipts? Pull up a stool."))
+    ]
 
 groundskeeperRootOptions :: GameState -> Array PlayerOption
 groundskeeperRootOptions state =
-  [ eitherOption
-      (gnomeTheftResolved state)
-      (option "ask about park security after the case" (SetDialogueNodeAction "groundskeeper-gnomes" "Happy to discuss repairs, rumors, and vindication."))
-      (option "ask about the missing gnomes investigation" (SetDialogueNodeAction "groundskeeper-gnomes" "Good. Ask direct questions and maybe people stop side-eyeing me."))
-  ]
-
-antiquesDealerRootOptions :: GameState -> Array PlayerOption
-antiquesDealerRootOptions state =
-  [ eitherOption
-      (gnomeTheftResolved state)
-      (option "ask about his post-case inventory" (SetDialogueNodeAction "antiques-dealer-gnomes" "Everything in stock is documented now. Ask your follow-up."))
-      (option "ask about his connection to the missing gnomes" (SetDialogueNodeAction "antiques-dealer-gnomes" "Connection? Strong word. But fine, ask."))
-  ]
+  optionsWhen
+    (gnomeTheftResolved state || leadGate missingGnomesLeadId state)
+    [ eitherOption
+        (gnomeTheftResolved state)
+        (option "ask about park repairs after the case" (SetDialogueNodeAction "groundskeeper-gnomes" "Repairs are mostly done. The mystery part is less done."))
+        (option "ask about the missing gnomes investigation" (SetDialogueNodeAction "groundskeeper-gnomes" "If you're investigating, start with the ground. It always remembers."))
+    ]
 
 gnomeTheftLocationDescription :: GameState -> Maybe String
 gnomeTheftLocationDescription state@{ location, timeOfDay }
   | not (gnomeTheftResolved state) = Nothing
   | otherwise =
       case location.id, timeOfDay, "Mystery Smell" `elem` state.resolvedStories of
-        LocationId "park", Day, true -> Just "A modest park with a gazebo, two benches, and a neatly restored row of garden gnomes. Their pedestals now have fresh bolts and hand-painted nameplates. The air is finally clean, and the park feels like itself again."
-        LocationId "park", Night, true -> Just "The park is quiet under the streetlight. The recovered gnomes stand watch from their pedestals, and the sewer vent no longer floods the path with odor."
-        LocationId "park", Day, false -> Just "A modest park with a gazebo, two benches, and a restored row of garden gnomes. Their return has become local legend, even if a faint odor still drifts in from Town Square."
-        LocationId "park", Night, false -> Just "The park is still and dark, but the gnomes are back in place. The sewer vent nearby still gurgles now and then, carrying a stubborn trace of odor."
+        LocationId "park", Day, true -> Just "The pedestals are still empty, but the panic is gone. A posted notice points curious visitors toward the now-infamous forest clearing."
+        LocationId "park", Night, true -> Just "At night the empty pedestals look less tragic and more ceremonial, as if the park itself expects the gnomes to remain in their forest circle."
+        LocationId "park", Day, false -> Just "The park feels calmer than before, even with the pedestals empty. Most conversations now end with someone saying, 'Have you seen the circle?'"
+        LocationId "park", Night, false -> Just "The park is quiet, and the missing gnome pedestals glow under the lamp like placeholders for a story that refuses to end neatly."
+        LocationId "forest", Day, _ -> Just "In the clearing, faint impressions in the dirt trace where the gnomes stood in a deliberate ring."
+        LocationId "forest", Night, _ -> Just "Moonlight catches the circular clearing where the gnomes were arranged, turning the whole site into an unsettling little stage."
         _, _, _ -> Nothing
 
 storyContribution :: StoryContribution
@@ -389,25 +341,24 @@ storyContribution =
       , { dialogueId: timmyDialogueId, node: Just "timmy-gnomes", options: timmyGnomesOptions }
       , { dialogueId: salDialogueId, node: Just "sal-gnomes", options: salGnomesOptions }
       , { dialogueId: groundskeeperDialogueId, node: Just "groundskeeper-gnomes", options: groundskeeperGnomesOptions }
-      , { dialogueId: antiquesDealerDialogueId, node: Just "antiques-dealer-gnomes", options: antiquesDealerGnomesOptions }
       ]
-    , starterRootDialogueContributions:
+  , starterRootDialogueContributions:
       [ { dialogueId: timmyDialogueId, options: timmyRootOptions }
       ]
   , rootDialogueContributions:
       [ { dialogueId: mabelDialogueId, options: mabelRootOptions }
       , { dialogueId: salDialogueId, options: salRootOptions }
       , { dialogueId: groundskeeperDialogueId, options: groundskeeperRootOptions }
-      , { dialogueId: antiquesDealerDialogueId, options: antiquesDealerRootOptions }
       ]
-    , alwaysVisibleLocationContributions:
+  , alwaysVisibleLocationContributions:
       [ { locationId: parkId, options: parkAlwaysVisibleOptions }
       ]
   , locationContributions:
       [ { locationId: parkId, options: parkLocationOptions }
+      , { locationId: forestId, options: forestHiddenOptions }
       , { locationId: playerOfficeId, options: playerOfficeLocationOptions }
       ]
-    , locationDescriptionContributions:
+  , locationDescriptionContributions:
       [ { describe: gnomeTheftLocationDescription }
       ]
   , noticeboardLeads:

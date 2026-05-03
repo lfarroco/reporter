@@ -5,8 +5,9 @@ import Prelude
 import Data.Array as Array
 import Data.Maybe (Maybe(..))
 import Game.API (GameState, Location, LocationId, PlayerOption)
-import Game.Data.Ids (dinerId, marinaId, marinaWarehouseId, mayorOfficeId, parkId, playerOfficeId, townSquareId)
+import Game.Data.Ids (dinerId, forestId, marinaId, marinaWarehouseId, mayorOfficeId, parkId, playerOfficeId, townSquareId)
 import Game.Data.Locations.Diner (dinerBaseOptions, dinerLocation)
+import Game.Data.Locations.Forest (forestBaseOptions, forestLocation)
 import Game.Data.Locations.Marina (marinaBaseOptions, marinaLocation)
 import Game.Data.Locations.MayorOffice (mayorOfficeBaseOptions, mayorOfficeLocation)
 import Game.Data.Locations.MarinaWarehouse (marinaWarehouseBaseOptions, marinaWarehouseLocation)
@@ -23,6 +24,7 @@ allLocations =
   , mayorOfficeLocation
   , dinerLocation
   , parkLocation
+  , forestLocation
   ]
 
 locationOptionProviders :: Array { locationId :: LocationId, options :: GameState -> Array PlayerOption }
@@ -34,6 +36,7 @@ locationOptionProviders =
   , { locationId: mayorOfficeId, options: mayorOfficeBaseOptions }
   , { locationId: dinerId, options: dinerBaseOptions }
   , { locationId: parkId, options: parkBaseOptions }
+  , { locationId: forestId, options: forestBaseOptions }
   ]
 
 findLocation :: LocationId -> Maybe Location
