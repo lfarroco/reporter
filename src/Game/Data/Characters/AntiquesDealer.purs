@@ -1,7 +1,7 @@
 module Game.Data.Characters.AntiquesDealer where
 
 import Game.API (GameState, OptionAction(..), PlayerOption, TimeOfDay(..))
-import Game.Data.Ids (antiquesDealerDialogueId, marinaId, dinerId)
+import Game.Data.Ids (antiquesDealerDialogueId, townSquareId, dinerId)
 import Game.Data.Types (Dialogue, NPC)
 
 antiquesDealerDialogue :: Dialogue
@@ -16,7 +16,7 @@ antiquesDealer :: NPC
 antiquesDealer =
   { dialogue: antiquesDealerDialogue
   , schedule:
-      [ { timeOfDay: Day, locationId: marinaId }
+      [ { timeOfDay: Day, locationId: townSquareId }
       , { timeOfDay: Night, locationId: dinerId }
       ]
   }

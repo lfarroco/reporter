@@ -8,14 +8,15 @@ playerOfficeId = LocationId "player-office"
 townSquareId :: LocationId
 townSquareId = LocationId "town-square"
 
+mayorOfficeId :: LocationId
+mayorOfficeId = LocationId "mayor-office"
+
+-- Legacy IDs kept for unregistered source files that still compile
 marinaId :: LocationId
 marinaId = LocationId "marina"
 
 marinaWarehouseId :: LocationId
 marinaWarehouseId = LocationId "marina-warehouse"
-
-mayorOfficeId :: LocationId
-mayorOfficeId = LocationId "mayor-office"
 
 dinerId :: LocationId
 dinerId = LocationId "diner"

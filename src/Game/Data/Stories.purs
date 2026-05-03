@@ -9,14 +9,12 @@ import Game.API (DialogueId, Lead, LeadId, GameState, LocationId(..), LocationSe
 import Game.Data.Characters (baseDialogueOptions)
 import Game.Data.Locations (baseLocationOptions)
 import Game.Data.Stories.GnomeTheft as GnomeTheft
-import Game.Data.Stories.MarinaSmuggling as MarinaSmuggling
 import Game.Data.Stories.MysterySmell as MysterySmell
 import Game.Data.Types (DialogueContribution, LocationContribution, StoryContribution)
 
 allStories :: Array StoryContribution
 allStories =
-  [ MarinaSmuggling.storyContribution
-  , MysterySmell.storyContribution
+  [ MysterySmell.storyContribution
   , GnomeTheft.storyContribution
   ]
 

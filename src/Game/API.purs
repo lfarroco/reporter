@@ -114,7 +114,7 @@ createInitialState gameData startLocationId =
   , winPending: false
   , gameOver: false
   , victoryAchieved: false
-  , noticeBoard: [ "Lead: Noise complaint at the marina last night." ]
+  , noticeBoard: []
   , activeStoryId: Nothing
   , publishConfirmPending: false
   , askedInsightQuestions: []

@@ -1,7 +1,7 @@
 module Game.Data.Characters.DockWorker where
 
 import Game.API (GameState, OptionAction(..), PlayerOption, TimeOfDay(..))
-import Game.Data.Ids (dockWorkerDialogueId, marinaId, townSquareId)
+import Game.Data.Ids (dockWorkerDialogueId, townSquareId)
 import Game.Data.Types (Dialogue, NPC)
 
 dockWorkerDialogue :: Dialogue
@@ -16,7 +16,7 @@ dockWorker :: NPC
 dockWorker =
   { dialogue: dockWorkerDialogue
   , schedule:
-      [ { timeOfDay: Day, locationId: marinaId }
+      [ { timeOfDay: Day, locationId: townSquareId }
       , { timeOfDay: Night, locationId: townSquareId }
       ]
   }
