@@ -76,8 +76,6 @@ type Lead =
   { id :: LeadId
   , description :: String
   , leadType :: LeadType
-  , reliability :: Number
-  , falseLead :: Boolean
   , restricted :: Boolean
   , source :: String
   , sourceDialogueId :: Maybe DialogueId
@@ -183,9 +181,6 @@ type ReputationEvent =
 type PublishedStory =
   { storyName :: Maybe String
   , leads :: Array LeadId
-  , truth :: Number
-  , coherence :: Number
-  , completeness :: Number
   , publishedHour :: Int
   , publishedMinute :: Int
   }

@@ -10,6 +10,37 @@ import Game.Data.Items (cameraItemId)
 import Game.Data.Stories.Options (backAndLeave, eitherOption, option, optionsWhen)
 import Game.Data.Types (StoryContribution)
 
+{-
+Gnome Theft Story Reference
+
+Story premise:
+Three garden gnomes disappear overnight from Memorial Park. What starts as a
+small-town oddity becomes a full investigation about motive, opportunity, and
+misdirection.
+
+What happened:
+- The gnomes are removed from their pedestals before dawn.
+- Wheelbarrow tracks and scrape marks indicate planned transport, not vandalism.
+- Early suspicion falls on the groundskeeper because of access to park tools.
+- The trail shifts toward marina-adjacent movement and resale activity.
+- Evidence from Otto's gloves and ledger ties the theft to attempted resale.
+
+People involved:
+- Mabel: reports the theft, frames the stakes, and pushes initial suspicion
+  toward Bea.
+- Timmy: provides a low-reliability eyewitness account of a trenchcoat figure
+  moving a wheelbarrow at night.
+- Sal: points toward Otto and supplies motive-adjacent gossip from diner intel.
+- Bea (groundskeeper): initially suspected; provides alibi logs and reports the
+  missing maintenance cart used in the theft.
+- Otto (antiques dealer): key suspect whose physical and documentary evidence
+  confirms involvement.
+
+Data modeling intent:
+The declarations below encode this arc as leads, dialogue branches, location
+observations, and post-resolution world-state flavor.
+-}
+
 missingGnomesLeadId :: LeadId
 missingGnomesLeadId = LeadId "missing-gnomes"
 
@@ -45,8 +76,6 @@ missingGnomesLead =
   { id: missingGnomesLeadId
   , description: "Three garden gnomes vanished from Memorial Park overnight. Mabel described the scene as 'a crime against whimsy.'"
   , leadType: InterviewLead
-  , reliability: 0.8
-  , falseLead: false
   , restricted: false
   , source: "Mabel"
   , sourceDialogueId: Just mabelDialogueId
@@ -60,8 +89,6 @@ wheelbarrowTracksLead =
   { id: wheelbarrowTracksLeadId
   , description: "Fresh wheelbarrow tracks lead away from the empty gnome pedestals, heading toward the marina road."
   , leadType: ObservationLead
-  , reliability: 0.75
-  , falseLead: false
   , restricted: false
   , source: "Memorial Park"
   , sourceDialogueId: Nothing
@@ -75,8 +102,6 @@ timmySuspiciousFigureLead =
   { id: timmySuspiciousFigureLeadId
   , description: "Timmy claims he saw a figure in a trenchcoat wheeling 'something lumpy' past the park at night."
   , leadType: InterviewLead
-  , reliability: 0.4
-  , falseLead: false
   , restricted: false
   , source: "Timmy"
   , sourceDialogueId: Just timmyDialogueId
@@ -90,8 +115,6 @@ gnomePhotoLead =
   { id: gnomePhotoLeadId
   , description: "A photo of the empty gnome pedestals shows fresh scrape marks and a single tiny hat left behind."
   , leadType: PhotoLead
-  , reliability: 0.85
-  , falseLead: false
   , restricted: false
   , source: "Memorial Park"
   , sourceDialogueId: Nothing
@@ -105,8 +128,6 @@ mabelSuspectsGroundskeeperLead =
   { id: mabelSuspectsGroundskeeperLeadId
   , description: "Mabel insists Bea is the culprit because she 'always has a wheelbarrow and too much access to gnome-adjacent infrastructure.'"
   , leadType: InterviewLead
-  , reliability: 0.35
-  , falseLead: true
   , restricted: false
   , source: "Mabel"
   , sourceDialogueId: Just mabelDialogueId
@@ -120,8 +141,6 @@ salSuspectsAntiquesDealerLead =
   { id: salSuspectsAntiquesDealerLeadId
   , description: "Sal says Otto has been asking if anyone is selling 'vintage lawn statuary' and paid cash for a hand truck last week."
   , leadType: InterviewLead
-  , reliability: 0.6
-  , falseLead: false
   , restricted: false
   , source: "Sal"
   , sourceDialogueId: Just salDialogueId
@@ -135,8 +154,6 @@ groundskeeperAlibiLead =
   { id: groundskeeperAlibiLeadId
   , description: "Bea shows you greenhouse irrigation logs stamped at 2:47 AM and 3:02 AM, placing her at the park greenhouse during the theft window."
   , leadType: InterviewLead
-  , reliability: 0.8
-  , falseLead: false
   , restricted: false
   , source: "Bea"
   , sourceDialogueId: Just groundskeeperDialogueId
@@ -150,8 +167,6 @@ groundskeeperMissingCartLead =
   { id: groundskeeperMissingCartLeadId
   , description: "Bea reports her small maintenance cart vanished the same night as the gnomes and reappeared near the marina alley with blue ceramic dust in it."
   , leadType: InterviewLead
-  , reliability: 0.7
-  , falseLead: false
   , restricted: false
   , source: "Bea"
   , sourceDialogueId: Just groundskeeperDialogueId
@@ -165,8 +180,6 @@ antiquesDealerPaintLead =
   { id: antiquesDealerPaintLeadId
   , description: "Otto's loading gloves have pale blue ceramic paint flecks that match scrape marks on the empty park pedestals."
   , leadType: ObservationLead
-  , reliability: 0.85
-  , falseLead: false
   , restricted: false
   , source: "Otto"
   , sourceDialogueId: Just antiquesDealerDialogueId
@@ -180,8 +193,6 @@ antiquesDealerLedgerLead =
   { id: antiquesDealerLedgerLeadId
   , description: "Otto's resale ledger contains a crossed-out line item: '3 painted dwarf figures, pickup before dawn, no questions.'"
   , leadType: ObservationLead
-  , reliability: 0.9
-  , falseLead: false
   , restricted: false
   , source: "Otto"
   , sourceDialogueId: Just antiquesDealerDialogueId

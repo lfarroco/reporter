@@ -30,8 +30,6 @@ smellComplaintsLead =
   { id: smellComplaintsLeadId
   , description: "Multiple residents have reported a persistent foul odor in the Town Square area."
   , leadType: InterviewLead
-  , reliability: 0.7
-  , falseLead: false
   , restricted: false
   , source: "Mabel"
   , sourceDialogueId: Just mabelDialogueId
@@ -45,8 +43,6 @@ salGreaseTrapLead =
   { id: salGreaseTrapLeadId
   , description: "Sal accidentally admitted the diner's grease trap hasn't been serviced in six months. 'It's not broken, it's seasoned.'"
   , leadType: InterviewLead
-  , reliability: 0.85
-  , falseLead: false
   , restricted: false
   , source: "Sal"
   , sourceDialogueId: Just salDialogueId
@@ -60,8 +56,6 @@ healthInspectionPostponedLead =
   { id: healthInspectionPostponedLeadId
   , description: "Timmy's school newspaper source (his mom) says the diner health inspection was postponed twice."
   , leadType: InterviewLead
-  , reliability: 0.6
-  , falseLead: false
   , restricted: false
   , source: "Timmy"
   , sourceDialogueId: Just timmyDialogueId
@@ -75,8 +69,6 @@ sewerVentOpenLead =
   { id: sewerVentOpenLeadId
   , description: "An old sewer vent cover near the park was found propped open with a stick. The smell is stronger nearby."
   , leadType: ObservationLead
-  , reliability: 0.65
-  , falseLead: false
   , restricted: false
   , source: "Memorial Park"
   , sourceDialogueId: Nothing
@@ -90,8 +82,6 @@ salBlamesSewerLead =
   { id: salBlamesSewerLeadId
   , description: "Sal insists the smell is 'one hundred percent the old sewer system' and definitely not his kitchen."
   , leadType: InterviewLead
-  , reliability: 0.25
-  , falseLead: true
   , restricted: false
   , source: "Sal"
   , sourceDialogueId: Just salDialogueId

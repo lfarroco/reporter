@@ -100,8 +100,6 @@ supportLead =
   { id: supportLeadId
   , description: "Support clue from scene."
   , leadType: InterviewLead
-  , reliability: 1.0
-  , falseLead: false
   , restricted: false
   , source: "Witness"
   , sourceDialogueId: Just witnessDialogueId
@@ -115,8 +113,6 @@ refuteLead =
   { id: refuteLeadId
   , description: "Refuting statement from witness."
   , leadType: InterviewLead
-  , reliability: 1.0
-  , falseLead: true
   , restricted: false
   , source: "Witness"
   , sourceDialogueId: Just witnessDialogueId
@@ -130,8 +126,6 @@ photoLead =
   { id: photoLeadId
   , description: "Photo of suspicious crates."
   , leadType: PhotoLead
-  , reliability: 0.9
-  , falseLead: false
   , restricted: true
   , source: "Fence"
   , sourceDialogueId: Nothing

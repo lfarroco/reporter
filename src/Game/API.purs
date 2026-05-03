@@ -485,10 +485,17 @@ renderDayEndReport gameData state =
                   (\leadId -> do
                     lead <- gameData.findLead leadId
                     let
-                      isTrue = not lead.falseLead && lead.supportsOrContradicts == Supports
-                      verdict = if isTrue then "TRUE!" else "FALSE!"
-                      impact = show (Int.round (lead.reliability * 10.0))
-                    pure ("- " <> lead.description <> " | " <> verdict <> " " <> (if isTrue then "+" else "-") <> impact)
+                      verdict = case lead.supportsOrContradicts of
+                        Supports -> "TRUE!"
+                        Neutral -> "UNCLEAR"
+                        Refutes -> "FALSE!"
+
+                      impactValue = Int.round (leadInformationPercent lead / 10.0)
+                      impactSign = case lead.supportsOrContradicts of
+                        Supports -> "+"
+                        Neutral -> "~"
+                        Refutes -> "-"
+                    pure ("- " <> lead.description <> " | " <> verdict <> " " <> impactSign <> show impactValue)
                   )
                   story.leads
                 )
@@ -526,9 +533,6 @@ publishStory gameData state =
         story =
           { storyName: state.activeStoryId
           , leads: map (\lead -> lead.id) leads
-          , truth
-          , coherence
-          , completeness
           , publishedHour: state.currentHour
           , publishedMinute: state.currentMinute
           }

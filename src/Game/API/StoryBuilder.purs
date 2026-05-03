@@ -34,7 +34,6 @@ leadColumns :: Array (Column Lead)
 leadColumns =
   [ { header: "description", render: _.description, maxWidth: Just 48 }
   , { header: "source",      render: _.source, maxWidth: Nothing }
-  , { header: "rel",         render: \lead -> show lead.reliability, maxWidth: Nothing }
   , { header: "reactions",   render: \lead -> renderReactions lead.reactions, maxWidth: Just 28 }
   ]
 

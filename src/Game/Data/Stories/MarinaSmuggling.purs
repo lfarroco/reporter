@@ -36,8 +36,6 @@ lateNightCrateMovementLead =
   { id: lateNightCrateMovementLeadId
   , description: "The dock worker heard chains drag and a truck leave the marina after dark with its lights off."
   , leadType: InterviewLead
-  , reliability: 0.8
-  , falseLead: false
   , restricted: false
   , source: "Dock Worker"
   , sourceDialogueId: Just dockWorkerDialogueId
@@ -51,8 +49,6 @@ unmarkedCratesLead =
   { id: unmarkedCratesLeadId
   , description: "Unmarked crates arrived at the marina, and workers were told not to ask who signed for them."
   , leadType: InterviewLead
-  , reliability: 0.75
-  , falseLead: false
   , restricted: false
   , source: "Dock Worker"
   , sourceDialogueId: Just dockWorkerDialogueId
@@ -66,8 +62,6 @@ mayorInspectsGateLead =
   { id: mayorInspectsGateLeadId
   , description: "The mayor has been inspecting the marina gate more often than usual."
   , leadType: InterviewLead
-  , reliability: 0.7
-  , falseLead: false
   , restricted: false
   , source: "Dock Worker"
   , sourceDialogueId: Just dockWorkerDialogueId
@@ -81,8 +75,6 @@ mayorCarBeforeDawnLead =
   { id: mayorCarBeforeDawnLeadId
   , description: "The dock worker saw the mayor's car outside the gate before dawn, near the unmarked crates."
   , leadType: InterviewLead
-  , reliability: 0.85
-  , falseLead: false
   , restricted: false
   , source: "Dock Worker"
   , sourceDialogueId: Just dockWorkerDialogueId
@@ -96,8 +88,6 @@ looseWinchLead =
   { id: looseWinchLeadId
   , description: "The mayor claims the marina noise complaint came from a loose winch."
   , leadType: InterviewLead
-  , reliability: 0.35
-  , falseLead: true
   , restricted: false
   , source: "Mayor"
   , sourceDialogueId: Just mayorDialogueId
@@ -111,8 +101,6 @@ publicRecordsClaimLead =
   { id: publicRecordsClaimLeadId
   , description: "The mayor insists the office records are orderly and available through the proper channel."
   , leadType: InterviewLead
-  , reliability: 0.5
-  , falseLead: false
   , restricted: false
   , source: "Mayor"
   , sourceDialogueId: Just mayorDialogueId
@@ -126,8 +114,6 @@ cratesThroughFencePhotoLead =
   { id: cratesThroughFencePhotoLeadId
   , description: "A nighttime photo captures unmarked crates stacked behind the marina fence."
   , leadType: PhotoLead
-  , reliability: 0.9
-  , falseLead: false
   , restricted: true
   , source: "Marina Fence"
   , sourceDialogueId: Nothing

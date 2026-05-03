@@ -6,7 +6,7 @@ import Data.Array as Array
 import Data.Foldable (elem)
 import Data.Int as Int
 import Data.Maybe (Maybe(..))
-import Game.API.Types (GameState, Lead, LeadBoost, LeadId, Support(..))
+import Game.API.Types (GameState, Lead, LeadBoost, LeadId, LeadType(..), Support(..))
 
 clampPercent :: Number -> Number
 clampPercent value = max 0.0 (min 100.0 value)
@@ -27,18 +27,16 @@ truthScore leads =
     0.0
   else
     let
-      total =
-        Array.foldl
-          (\acc lead ->
-            if lead.falseLead then
-              acc
-            else
-              acc + lead.reliability
-          )
-          0.0
-          leads
+      total = Array.foldl (\acc lead -> acc + leadTruthContribution lead) 0.0 leads
     in
       total / Int.toNumber (Array.length leads)
+
+leadTruthContribution :: Lead -> Number
+leadTruthContribution lead =
+  case lead.supportsOrContradicts of
+    Supports -> 1.0
+    Neutral -> 0.6
+    Refutes -> 0.4
 
 coherenceScore :: Array Lead -> Number
 coherenceScore _ = 1.0
@@ -111,7 +109,22 @@ leadBoostDelta currentBoost insightSpent
 
 boostedLeadScore :: GameState -> Lead -> Number
 boostedLeadScore state lead =
-  min 100.0 (lead.reliability * 100.0 + leadBoostFor lead.id state)
+  min 100.0 (leadInformationPercent lead + leadBoostFor lead.id state)
+
+leadInformationPercent :: Lead -> Number
+leadInformationPercent lead =
+  clampPercent (baseByType + supportAdjustment)
+  where
+  baseByType = case lead.leadType of
+    DocumentLead -> 95.0
+    PhotoLead -> 90.0
+    ObservationLead -> 80.0
+    InterviewLead -> 70.0
+
+  supportAdjustment = case lead.supportsOrContradicts of
+    Supports -> 10.0
+    Neutral -> 0.0
+    Refutes -> -15.0
 
 informationScore :: GameState -> Array Lead -> Number
 informationScore state leads =
