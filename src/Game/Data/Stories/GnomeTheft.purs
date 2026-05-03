@@ -11,7 +11,7 @@ import Game.Data.Stories.Options (backAndLeave, eitherOption, option, optionsWhe
 import Game.Data.Types (StoryContribution)
 
 {-
-Gnome Theft Story Idea
+Gnome Theft Story
 
 This chapter is intentionally strange and unresolved.
 The gnomes are not stolen for profit and there is no confirmed culprit yet.
@@ -48,6 +48,9 @@ salForestRumorLeadId = LeadId "sal-forest-rumor"
 
 forestCircleLeadId :: LeadId
 forestCircleLeadId = LeadId "forest-circle"
+
+forestCirclePhotoLeadId :: LeadId
+forestCirclePhotoLeadId = LeadId "forest-circle-photo"
 
 mabelCirclePatternLeadId :: LeadId
 mabelCirclePatternLeadId = LeadId "mabel-circle-pattern"
@@ -143,6 +146,19 @@ forestCircleLead =
   , reactions: []
   }
 
+forestCirclePhotoLead :: Lead
+forestCirclePhotoLead =
+  { id: forestCirclePhotoLeadId
+  , description: "A photo of the forest clearing captures all three gnomes in an inward-facing circle, with matching spacing and hat angles that suggest deliberate placement."
+  , leadType: PhotoLead
+  , restricted: false
+  , source: "Forest"
+  , sourceDialogueId: Nothing
+  , dimensions: [ WhatDimension, WhereDimension, HowDimension ]
+  , supportsOrContradicts: Supports
+  , reactions: []
+  }
+
 mabelCirclePatternLead :: Lead
 mabelCirclePatternLead =
   { id: mabelCirclePatternLeadId
@@ -165,6 +181,7 @@ leads =
   , groundskeeperTreeLineLead
   , salForestRumorLead
   , forestCircleLead
+  , forestCirclePhotoLead
   , mabelCirclePatternLead
   ]
 
@@ -254,12 +271,17 @@ forestHiddenOptions :: GameState -> Array PlayerOption
 forestHiddenOptions state =
   if gnomeTheftResolved state then
     [ option "inspect the forest clearing" (SpeakAction "The clearing is quiet now, but the ring marks where the gnomes stood remain pressed into the soil.")
+    , option "photograph the forest clearing" (UseCameraAction "You photograph the circular clearing where the gnomes stood. The composition makes the arrangement look intentional rather than accidental." forestCirclePhotoLeadId)
     ]
   else
     optionsWhen
       (gnomeTheftStarted state)
       [ option "follow snapped branches to a hidden clearing" (SpeakAndDiscoverLeadAction "Beyond a bend in the path, you find all three missing gnomes arranged in a perfect circle, facing inward like tiny witnesses in a silent meeting." forestCircleLeadId)
       ]
+      <> optionsWhen
+          (cameraItemId `elem` state.inventory && leadGate forestCircleLeadId state)
+          [ option "photograph the gnome circle" (UseCameraAction "You frame the ring of gnomes from above and take the shot. The inward-facing poses make the scene feel deliberate and unsettling." forestCirclePhotoLeadId)
+          ]
 
 parkAlwaysVisibleOptions :: GameState -> Array PlayerOption
 parkAlwaysVisibleOptions state =
