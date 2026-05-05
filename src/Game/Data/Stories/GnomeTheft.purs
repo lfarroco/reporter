@@ -28,36 +28,9 @@ than naming who did it. A future follow-up can add the culprit path once this
 atmosphere-first version is fully playtested.
 -}
 
-missingGnomesLeadId :: LeadId
-missingGnomesLeadId = LeadId "missing-gnomes"
-
-parkDragMarksLeadId :: LeadId
-parkDragMarksLeadId = LeadId "park-drag-marks"
-
-timmyLanternLeadId :: LeadId
-timmyLanternLeadId = LeadId "timmy-lantern"
-
-gnomePhotoLeadId :: LeadId
-gnomePhotoLeadId = LeadId "gnome-photo"
-
-groundskeeperTreeLineLeadId :: LeadId
-groundskeeperTreeLineLeadId = LeadId "groundskeeper-tree-line"
-
-salForestRumorLeadId :: LeadId
-salForestRumorLeadId = LeadId "sal-forest-rumor"
-
-forestCircleLeadId :: LeadId
-forestCircleLeadId = LeadId "forest-circle"
-
-forestCirclePhotoLeadId :: LeadId
-forestCirclePhotoLeadId = LeadId "forest-circle-photo"
-
-mabelCirclePatternLeadId :: LeadId
-mabelCirclePatternLeadId = LeadId "mabel-circle-pattern"
-
 missingGnomesLead :: Lead
 missingGnomesLead =
-  { id: missingGnomesLeadId
+  { id: LeadId "missing-gnomes"
   , description: "Three garden gnomes vanished from Memorial Park overnight. Mabel calls it a cultural emergency."
   , leadType: InterviewLead
   , restricted: false
@@ -70,7 +43,7 @@ missingGnomesLead =
 
 parkDragMarksLead :: Lead
 parkDragMarksLead =
-  { id: parkDragMarksLeadId
+  { id: LeadId "park-drag-marks"
   , description: "Scuffed grooves and snapped twigs run from the empty pedestals toward the treeline behind the park."
   , leadType: ObservationLead
   , restricted: false
@@ -83,7 +56,7 @@ parkDragMarksLead =
 
 timmyLanternLead :: Lead
 timmyLanternLead =
-  { id: timmyLanternLeadId
+  { id: LeadId "timmy-lantern"
   , description: "Timmy saw lantern light bobbing near the forest path before dawn and heard ceramic clinking."
   , leadType: InterviewLead
   , restricted: false
@@ -96,7 +69,7 @@ timmyLanternLead =
 
 gnomePhotoLead :: Lead
 gnomePhotoLead =
-  { id: gnomePhotoLeadId
+  { id: LeadId "gnome-photo"
   , description: "A photo of the empty pedestals captures scrape lines and a trail of pine needles in fresh mud."
   , leadType: PhotoLead
   , restricted: false
@@ -109,7 +82,7 @@ gnomePhotoLead =
 
 groundskeeperTreeLineLead :: Lead
 groundskeeperTreeLineLead =
-  { id: groundskeeperTreeLineLeadId
+  { id: LeadId "groundskeeper-tree-line"
   , description: "The groundskeeper found disturbed soil and a path cut through low brush leading from the park to the old forest clearing."
   , leadType: InterviewLead
   , restricted: false
@@ -122,7 +95,7 @@ groundskeeperTreeLineLead =
 
 salForestRumorLead :: Lead
 salForestRumorLead =
-  { id: salForestRumorLeadId
+  { id: LeadId "sal-forest-rumor"
   , description: "Sal says late-night hikers keep reporting the missing little statues standing in a ring in the woods, facing inward."
   , leadType: InterviewLead
   , restricted: false
@@ -135,7 +108,7 @@ salForestRumorLead =
 
 forestCircleLead :: Lead
 forestCircleLead =
-  { id: forestCircleLeadId
+  { id: LeadId "forest-circle"
   , description: "In a forest clearing, the missing gnomes are arranged in a perfect circle with their hats pointed inward, as if staged for a ritual nobody will admit to planning."
   , leadType: ObservationLead
   , restricted: false
@@ -148,7 +121,7 @@ forestCircleLead =
 
 forestCirclePhotoLead :: Lead
 forestCirclePhotoLead =
-  { id: forestCirclePhotoLeadId
+  { id: LeadId "forest-circle-photo"
   , description: "A photo of the forest clearing captures all three gnomes in an inward-facing circle, with matching spacing and hat angles that suggest deliberate placement."
   , leadType: PhotoLead
   , restricted: false
@@ -161,7 +134,7 @@ forestCirclePhotoLead =
 
 mabelCirclePatternLead :: Lead
 mabelCirclePatternLead =
-  { id: mabelCirclePatternLeadId
+  { id: LeadId "mabel-circle-pattern"
   , description: "Mabel notes that each gnome faces the center at matching angles, too precise to be random mischief."
   , leadType: InterviewLead
   , restricted: false
@@ -202,14 +175,14 @@ mabelGnomesOptions state =
   else
     optionsWhen
       (trustGate mabelDialogueId 0.6 state)
-      [ option "ask about the missing gnomes" (SpeakAndDiscoverLeadAction "Three gnomes. GONE. Gerald, Beatrice, and Little Felipe. If this town has any remaining standards, we will find them before someone starts stealing birdbaths too." missingGnomesLeadId)
+      [ option "ask about the missing gnomes" (SpeakAndDiscoverLeadAction "Three gnomes. GONE. Gerald, Beatrice, and Little Felipe. If this town has any remaining standards, we will find them before someone starts stealing birdbaths too." missingGnomesLead.id)
       ]
       <> [ option "ask what looked strange at the scene" (SpeakAction "The pedestals were clean, not smashed. Whoever moved them treated this like choreography.")
          , option "ask what she needs from your reporting" (SpeakAction "Facts, photos, and zero lazy jokes. This is whimsy journalism at its highest stakes.")
          ]
       <> optionsWhen
-          (leadGate forestCircleLeadId state)
-          [ option "ask about the gnome circle pattern" (SpeakAndDiscoverLeadAction "The circle is precise: equal spacing, all hats angled inward. That's arrangement, not random dumping." mabelCirclePatternLeadId)
+          (leadGate forestCircleLead.id state)
+          [ option "ask about the gnome circle pattern" (SpeakAndDiscoverLeadAction "The circle is precise: equal spacing, all hats angled inward. That's arrangement, not random dumping." mabelCirclePatternLead.id)
           ]
       <> backAndLeave "Follow the evidence, not the gossip."
 
@@ -221,7 +194,7 @@ salGnomesOptions state =
     ]
       <> backAndLeave "Mystery thrives, pie still sells."
   else
-    [ option "ask what rumors he's hearing" (SpeakAndDiscoverLeadAction "Night hikers keep saying the missing gnomes are standing in a ring in the woods. Sounds ridiculous, which is exactly why I believe it." salForestRumorLeadId)
+    [ option "ask what rumors he's hearing" (SpeakAndDiscoverLeadAction "Night hikers keep saying the missing gnomes are standing in a ring in the woods. Sounds ridiculous, which is exactly why I believe it." salForestRumorLead.id)
     , option "ask if anyone was selling gnomes" (SpeakAction "No market chatter. If this was resale, someone forgot to do the resale part.")
     ]
       <> backAndLeave "If you solve it, I get first quote rights."
@@ -234,7 +207,7 @@ groundskeeperGnomesOptions state =
     ]
       <> backAndLeave "At least people stopped accusing random neighbors."
   else
-    [ option "ask what she found near the pedestals" (SpeakAndDiscoverLeadAction "Fresh drag marks, pine needles, and cut brush. The line runs straight to an old forest clearing." groundskeeperTreeLineLeadId)
+    [ option "ask what she found near the pedestals" (SpeakAndDiscoverLeadAction "Fresh drag marks, pine needles, and cut brush. The line runs straight to an old forest clearing." groundskeeperTreeLineLead.id)
     , option "ask whether she suspects someone" (SpeakAction "I suspect weirdness. That's all the evidence supports right now.")
     ]
       <> backAndLeave "If you head into the woods, bring a light."
@@ -247,7 +220,7 @@ timmyGnomesOptions state =
     ]
       <> backAndLeave "Case sort of closed. Vibes fully open."
   else
-    [ option "ask what he saw before dawn" (SpeakAndDiscoverLeadAction "Lantern light in the treeline. Ceramic clink-clink sounds. Then silence. It was either ritual staging or the world's most committed prank." timmyLanternLeadId)
+    [ option "ask what he saw before dawn" (SpeakAndDiscoverLeadAction "Lantern light in the treeline. Ceramic clink-clink sounds. Then silence. It was either ritual staging or the world's most committed prank." timmyLanternLead.id)
     , option "ask where to start looking" (SpeakAction "Take the park path and check the woods. If anything spooky happened, it happened past the treeline.")
     ]
       <> backAndLeave "If you find them, call me before you call anyone else."
@@ -260,34 +233,34 @@ parkLocationOptions state =
     ]
   else
     [ option "examine the empty gnome pedestals" (SpeakAction "Three stone pedestals sit in a row with clean outlines where the gnomes once stood. The scene feels staged rather than chaotic.")
-    , option "inspect disturbed ground near the treeline" (SpeakAndDiscoverLeadAction "In the mud behind the pedestals, you find drag grooves mixed with pine needles leading toward the forest path." parkDragMarksLeadId)
+    , option "inspect disturbed ground near the treeline" (SpeakAndDiscoverLeadAction "In the mud behind the pedestals, you find drag grooves mixed with pine needles leading toward the forest path." parkDragMarksLead.id)
     ]
       <> optionsWhen
           (cameraItemId `elem` state.inventory && not (gnomeTheftStarted state))
-          [ option "photograph the empty gnome pedestals" (UseCameraAction "You photograph the pedestals and catch scrape lines plus fresh pine debris in the frame." gnomePhotoLeadId)
+          [ option "photograph the empty gnome pedestals" (UseCameraAction "You photograph the pedestals and catch scrape lines plus fresh pine debris in the frame." gnomePhotoLead.id)
           ]
 
 forestHiddenOptions :: GameState -> Array PlayerOption
 forestHiddenOptions state =
   if gnomeTheftResolved state then
     [ option "inspect the forest clearing" (SpeakAction "The clearing is quiet now, but the ring marks where the gnomes stood remain pressed into the soil.")
-    , option "photograph the forest clearing" (UseCameraAction "You photograph the circular clearing where the gnomes stood. The composition makes the arrangement look intentional rather than accidental." forestCirclePhotoLeadId)
+    , option "photograph the forest clearing" (UseCameraAction "You photograph the circular clearing where the gnomes stood. The composition makes the arrangement look intentional rather than accidental." forestCirclePhotoLead.id)
     ]
   else
     optionsWhen
       (gnomeTheftStarted state)
-      [ option "follow snapped branches to a hidden clearing" (SpeakAndDiscoverLeadAction "Beyond a bend in the path, you find all three missing gnomes arranged in a perfect circle, facing inward like tiny witnesses in a silent meeting." forestCircleLeadId)
+      [ option "follow snapped branches to a hidden clearing" (SpeakAndDiscoverLeadAction "Beyond a bend in the path, you find all three missing gnomes arranged in a perfect circle, facing inward like tiny witnesses in a silent meeting." forestCircleLead.id)
       ]
       <> optionsWhen
-          (cameraItemId `elem` state.inventory && leadGate forestCircleLeadId state)
-          [ option "photograph the gnome circle" (UseCameraAction "You frame the ring of gnomes from above and take the shot. The inward-facing poses make the scene feel deliberate and unsettling." forestCirclePhotoLeadId)
+          (cameraItemId `elem` state.inventory && leadGate forestCircleLead.id state)
+          [ option "photograph the gnome circle" (UseCameraAction "You frame the ring of gnomes from above and take the shot. The inward-facing poses make the scene feel deliberate and unsettling." forestCirclePhotoLead.id)
           ]
 
 parkAlwaysVisibleOptions :: GameState -> Array PlayerOption
 parkAlwaysVisibleOptions state =
   optionsWhen
     (not (gnomeTheftResolved state) && gnomeTheftStarted state && cameraItemId `elem` state.inventory)
-    [ option "photograph the empty gnome pedestals" (UseCameraAction "You photograph the pedestals and catch scrape lines plus fresh pine debris in the frame." gnomePhotoLeadId)
+    [ option "photograph the empty gnome pedestals" (UseCameraAction "You photograph the pedestals and catch scrape lines plus fresh pine debris in the frame." gnomePhotoLead.id)
     ]
 
 playerOfficeLocationOptions :: GameState -> Array PlayerOption
@@ -296,14 +269,14 @@ playerOfficeLocationOptions state =
     []
   else
     optionsWhen
-      (not (leadGate missingGnomesLeadId state))
-      [ option "sort old tip envelopes" (SpeakAndDiscoverLeadAction "An unsigned envelope mentions missing garden gnomes and a lantern seen near Memorial Park before dawn." missingGnomesLeadId)
+      (not (leadGate missingGnomesLead.id state))
+      [ option "sort old tip envelopes" (SpeakAndDiscoverLeadAction "An unsigned envelope mentions missing garden gnomes and a lantern seen near Memorial Park before dawn." missingGnomesLead.id)
       ]
 
 mabelRootOptions :: GameState -> Array PlayerOption
 mabelRootOptions state =
   optionsWhen
-    (gnomeTheftResolved state || leadGate missingGnomesLeadId state)
+    (gnomeTheftResolved state || leadGate missingGnomesLead.id state)
     [ eitherOption
         (gnomeTheftResolved state)
         (option "ask about the forest-circle aftermath" (SetDialogueNodeAction "mabel-gnomes" "You found them in a circle, and somehow that is both reassuring and alarming."))
@@ -315,7 +288,7 @@ timmyRootOptions state =
   if gnomeTheftResolved state then
     [ option "ask about the forest-circle follow-up" (SetDialogueNodeAction "timmy-gnomes" "Follow-up file is open. Weirdness beat remains active.")
     ]
-  else if leadGate missingGnomesLeadId state || trustGate timmyDialogueId 0.6 state then
+  else if leadGate missingGnomesLead.id state || trustGate timmyDialogueId 0.6 state then
     [ option "ask about the gnome theft" (SetDialogueNodeAction "timmy-gnomes" "The gnome case is real, ongoing, and objectively iconic.")
     ]
   else
@@ -324,7 +297,7 @@ timmyRootOptions state =
 salRootOptions :: GameState -> Array PlayerOption
 salRootOptions state =
   optionsWhen
-    (gnomeTheftResolved state || leadGate missingGnomesLeadId state)
+    (gnomeTheftResolved state || leadGate missingGnomesLead.id state)
     [ eitherOption
         (gnomeTheftResolved state)
         (option "ask about post-case diner gossip" (SetDialogueNodeAction "sal-gnomes" "Post-case chatter is thriving. Ask away."))
@@ -334,7 +307,7 @@ salRootOptions state =
 groundskeeperRootOptions :: GameState -> Array PlayerOption
 groundskeeperRootOptions state =
   optionsWhen
-    (gnomeTheftResolved state || leadGate missingGnomesLeadId state)
+    (gnomeTheftResolved state || leadGate missingGnomesLead.id state)
     [ eitherOption
         (gnomeTheftResolved state)
         (option "ask about park repairs after the case" (SetDialogueNodeAction "groundskeeper-gnomes" "Repairs are mostly done. The mystery part is less done."))

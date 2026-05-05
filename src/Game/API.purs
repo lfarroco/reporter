@@ -512,7 +512,6 @@ publishStory gameData state =
   let
     leads = selectedLeadsForActiveStory gameData state
     truth = truthScore leads
-    coherence = coherenceScore leads
     completeness = completenessScore leads
   in
     if Array.null leads then
@@ -524,7 +523,6 @@ publishStory gameData state =
       , reply:
           "This draft looks risky to publish.\n"
             <> "truth: " <> show truth <> "\n"
-            <> "coherence: " <> show coherence <> "\n"
             <> "completeness: " <> show completeness <> "\n"
             <> "Choose 'publish anyway' to proceed or 'keep editing' to revise."
       }
@@ -566,7 +564,6 @@ publishStory gameData state =
         , reply:
             "Story published.\n"
               <> "truth: " <> show truth <> "\n"
-              <> "coherence: " <> show coherence <> "\n"
               <> "completeness: " <> show completeness <> "\n"
                 <> "credibility: " <> show withConsequences.credibility <> " (" <> formatSignedTenth credibilityDelta <> ")\n"
                 <> "source trust: " <> formatSignedTenth trustDelta <> (if Array.null sourceIds then " (none)" else " (" <> sourceNames <> ")") <> "\n"

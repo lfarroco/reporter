@@ -582,14 +582,14 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
 
       let selected = selectOption testGameData 1 openStory.state
       selected.reply `shouldEqual`
-        "Lead selected for story.\nSelected leads: 1/1 discovered\nDraft preview - truth: 1.0 | coherence: 1.0 | completeness: 0.4"
+        "Lead selected for story.\nSelected leads: 1/1 discovered\nDraft preview - completeness: 0.4"
       labels selected.state `shouldEqual` [ "[x] - Support clue from scene.", "publish story", "back to stories", "[ ] - undiscovered lead #2", "[ ] - undiscovered lead #3" ]
       optionsText testGameData selected.state `shouldEqual`
         "1 [x] - Support clue from scene.\n2 publish story\n3 back to stories\n4 [ ] - undiscovered lead #2\n5 [ ] - undiscovered lead #3"
 
       let published = selectOption testGameData 2 selected.state
       published.reply `shouldEqual`
-        "Story published.\ntruth: 1.0\ncoherence: 1.0\ncompleteness: 0.4\ncredibility: 0.9 (+0.1)\nsource trust: +0.1 (witness)\nstory status: resolved\nrisk signal: high"
+        "Story published.\ntruth: 1.0\ncompleteness: 0.4\ncredibility: 0.9 (+0.1)\nsource trust: +0.1 (witness)\nstory status: resolved\nrisk signal: high"
       published.state.resolvedStories `shouldEqual` [ "Test Story" ]
       labels published.state `shouldEqual` [ "rest", "to B", "read board", "talk to witness", "get key", "discover support", "compose story", "view notebook" ]
 
@@ -615,7 +615,7 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
 
       labels reopen.state `shouldEqual` [ "[x] - Support clue from scene.", "publish story", "back to stories", "[ ] - undiscovered lead #2", "[ ] - undiscovered lead #3" ]
       reopen.reply `shouldEqual`
-        "Editing story: Test Story. Select leads to include.\nSelected leads: 1/1 discovered\nDraft preview - truth: 1.0 | coherence: 1.0 | completeness: 0.4"
+        "Editing story: Test Story. Select leads to include.\nSelected leads: 1/1 discovered\nDraft preview - completeness: 0.4"
 
     it "applies publish consequences to source trust and credibility" do
       let discovered = selectOption testGameData 6 initialTestState

@@ -38,9 +38,6 @@ leadTruthContribution lead =
     Neutral -> 0.6
     Refutes -> 0.4
 
-coherenceScore :: Array Lead -> Number
-coherenceScore _ = 1.0
-
 completenessScore :: Array Lead -> Number
 completenessScore leads =
   if Array.null leads then

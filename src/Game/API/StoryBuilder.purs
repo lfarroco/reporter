@@ -7,7 +7,7 @@ import Data.Foldable (elem, intercalate)
 import Data.Maybe (Maybe(..))
 import Game.API.Table (renderTable, Column)
 import Game.API.Clock (describeTimeOfDay)
-import Game.API.Scoring (completenessScore, coherenceScore, truthScore)
+import Game.API.Scoring (completenessScore)
 import Game.API.Types (GameData, GameState, Lead, LeadId, OptionAction(..), PlayerOption, Reaction, Sentiment(..), StoryDimension(..))
 
 renderStoryDimension :: StoryDimension -> String
@@ -99,9 +99,7 @@ draftPreviewLine gameData state =
     if Array.null leads then
       "Draft preview: choose at least one lead."
     else
-      "Draft preview - truth: " <> show (truthScore leads)
-        <> " | coherence: " <> show (coherenceScore leads)
-        <> " | completeness: " <> show (completenessScore leads)
+      "Draft preview - completeness: " <> show (completenessScore leads)
 
 selectionFeedbackReply :: GameData -> String -> GameState -> String
 selectionFeedbackReply gameData base state =
