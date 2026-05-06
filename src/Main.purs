@@ -2,7 +2,7 @@ module Main where
 
 import Prelude
 
-import CLI.Input (promptLine)
+import CLI.Input (promptLine, readKey)
 import CLI.Screen (renderScreen)
 import CLI.Terminal
   ( ListCommand(..)
@@ -17,10 +17,24 @@ import Data.Int as Int
 import Data.Maybe (Maybe(..))
 import Data.String (Pattern(..))
 import Data.String as String
+import Data.String.Common (toLower)
 import Effect (Effect)
 import Effect.Console (log)
-import Game.API (GameState, TimeOfDay(..), currentOptions, describeLocation, selectOption)
+import Game.API (GameState, LocationId(..), OptionAction(..), TimeOfDay(..), applyAction, currentOptions, describeLocation, selectOption)
 import Game.Data (gameData, initialState)
+import Game.Map as Map
+
+-- | True when the tile map should be rendered and wasd/z are active.
+-- | Suppressed while any overlay (dialogue, notebook, builder, etc.) is open.
+isMapMode :: MapUIState -> GameState -> Boolean
+isMapMode mapState state =
+  mapState.mapId /= ""
+    && not state.storyBuilderOpen
+    && not state.notebookOpen
+    && not state.locationPeopleOpen
+    && not state.waitMenuOpen
+    && not state.publishConfirmPending
+    && state.activeDialogue == Nothing
 
 pad2 :: Int -> String
 pad2 value =
@@ -28,6 +42,29 @@ pad2 value =
     "0" <> show value
   else
     show value
+
+-- ---------------------------------------------------------------------------
+-- Map UI state – tracks the player's position on the tile map.
+-- This is pure UI state; the game location (GameState.location) is managed
+-- by Game.API independently.
+-- ---------------------------------------------------------------------------
+
+type MapUIState =
+  { mapId   :: String
+  , playerX :: Int
+  , playerY :: Int
+  }
+
+initialMapState :: MapUIState
+initialMapState = { mapId: "office", playerX: 12, playerY: 4 }
+
+-- | Derive the map to show based on the current game location.
+-- | Locations without a dedicated map get an empty mapId.
+mapStateForLocation :: LocationId -> MapUIState
+mapStateForLocation (LocationId "player-office") = { mapId: "office", playerX: 12, playerY: 4 }
+mapStateForLocation _ = { mapId: "", playerX: 0, playerY: 0 }
+
+-- ---------------------------------------------------------------------------
 
 clockLabel :: GameState -> String
 clockLabel state = pad2 state.currentHour <> ":" <> pad2 state.currentMinute
@@ -70,8 +107,8 @@ stripRedundantContext text =
         _ -> text
     Nothing -> text
 
-frameForState :: GameState -> Int -> Maybe String -> String
-frameForState state page lastMessage =
+frameForState :: MapUIState -> GameState -> Int -> Maybe String -> String
+frameForState mapState state page lastMessage =
   let
       optionLabels = map _.label (currentOptions gameData state)
       totalPages = pageCount optionLabels
@@ -88,6 +125,15 @@ frameForState state page lastMessage =
         case lastMessage of
           Just message -> "Last event:\n" <> message <> "\n\n"
           Nothing -> ""
+      mapSection =
+        if isMapMode mapState state then
+          case Map.findMap mapState.mapId of
+            Just tileMap ->
+              "[ " <> tileMap.name <> " ]  (wasd: move  z: interact)\n"
+                <> Map.renderMap tileMap { x: mapState.playerX, y: mapState.playerY }
+                <> "\n"
+            Nothing -> ""
+        else ""
       helpText = renderListPromptHelp totalPages
   in
     String.joinWith "\n"
@@ -96,6 +142,7 @@ frameForState state page lastMessage =
       , "| " <> status
       , "+----------------------------------------------------------------------+"
       , ""
+      , mapSection
       , locationText
       , ""
       , "Available options:"
@@ -106,44 +153,111 @@ frameForState state page lastMessage =
       , messageSection
       ]
 
-runChoice :: Int -> GameState -> Effect Unit
-runChoice picked state = do
+runChoice :: Int -> MapUIState -> GameState -> Effect Unit
+runChoice picked mapState state = do
   let result = selectOption gameData picked state
-  runLoop result.state 0 (Just result.reply)
+  let newMapState =
+        if result.state.location.id /= state.location.id
+        then mapStateForLocation result.state.location.id
+        else mapState   -- in-room action: keep the player's tile position
+  runLoop newMapState result.state 0 (Just result.reply)
 
-handleInput :: String -> GameState -> Int -> Maybe String -> Effect Unit
-handleInput rawInput state page _ =
+-- | Handle a tile-map movement step.
+-- | Checks passability, fires exits (map transitions or game location moves).
+handleMove :: MapUIState -> { dx :: Int, dy :: Int } -> GameState -> Int -> Effect Unit
+handleMove mapState { dx, dy } state page =
   let
+    newPos = { x: mapState.playerX + dx, y: mapState.playerY + dy }
+  in
+    case Map.findMap mapState.mapId of
+      Nothing ->
+        runLoop mapState state page Nothing
+      Just tileMap ->
+        if not (Map.isWalkable tileMap newPos) then
+          -- Bump into wall – stay put, no message
+          runLoop mapState state page Nothing
+        else
+          case Map.exitAt tileMap newPos of
+            Just exit ->
+              case exit.kind of
+                Map.ToMap { mapId, enterX, enterY } ->
+                  -- Cross into another tile map (still same game location)
+                  runLoop { mapId, playerX: enterX, playerY: enterY } state page Nothing
+                Map.ToLocation locId ->
+                  -- Trigger a game-level move
+                  let result = applyAction gameData Nothing (MoveToAction (LocationId locId)) state
+                      newMapState =
+                        if result.state.location.id /= state.location.id
+                        then mapStateForLocation result.state.location.id
+                        else mapState   -- move blocked, stay put
+                  in runLoop newMapState result.state 0 (Just result.reply)
+            Nothing ->
+              -- Normal step
+              runLoop (mapState { playerX = newPos.x, playerY = newPos.y }) state page Nothing
+
+-- | Handle the `z` interact key: fire the nearest adjacent tile interaction.
+handleInteract :: MapUIState -> GameState -> Int -> Effect Unit
+handleInteract mapState state page =
+  case Map.findMap mapState.mapId of
+    Nothing ->
+      runLoop mapState state page (Just "Nothing to interact with.")
+    Just tileMap ->
+      case Map.adjacentInteraction tileMap { x: mapState.playerX, y: mapState.playerY } of
+        Nothing ->
+          runLoop mapState state page (Just "Nothing nearby to interact with.")
+        Just interaction ->
+          let result = applyAction gameData (Just interaction.label) interaction.action state
+              newMapState =
+                if result.state.location.id /= state.location.id
+                then mapStateForLocation result.state.location.id
+                else mapState
+          in runLoop newMapState result.state 0 (Just result.reply)
+
+handleInput :: String -> MapUIState -> GameState -> Int -> Maybe String -> Effect Unit
+handleInput rawInput mapState state page _ =
+  let
+    input = toLower (String.trim rawInput)
     optionLabels = map _.label (currentOptions gameData state)
     optionCount = Array.length optionLabels
     totalPages = pageCount optionLabels
     safePage = clampPage page totalPages
   in
-    case parseListCommand rawInput of
-      ListQuit ->
-        log "Goodbye!"
+    case input of
+      "w" -> handleMove mapState { dx:  0, dy: -1 } state page
+      "s" -> handleMove mapState { dx:  0, dy:  1 } state page
+      "a" -> handleMove mapState { dx: -1, dy:  0 } state page
+      "d" -> handleMove mapState { dx:  1, dy:  0 } state page
+      "z" -> handleInteract mapState state page
+      _ ->
+        case parseListCommand rawInput of
+          ListQuit ->
+            log "Goodbye!"
 
-      ListNextPage ->
-        runLoop state (clampPage (safePage + 1) totalPages) Nothing
+          ListNextPage ->
+            runLoop mapState state (clampPage (safePage + 1) totalPages) Nothing
 
-      ListPrevPage ->
-        runLoop state (clampPage (safePage - 1) totalPages) Nothing
+          ListPrevPage ->
+            runLoop mapState state (clampPage (safePage - 1) totalPages) Nothing
 
-      ListPick picked ->
-        if picked < 1 || picked > optionCount then do
-          runLoop state safePage (Just "Invalid option number for the current menu.")
-        else
-          runChoice picked state
+          ListPick picked ->
+            if picked < 1 || picked > optionCount then do
+              runLoop mapState state safePage (Just "Invalid option number for the current menu.")
+            else
+              runChoice picked mapState state
 
-      ListInvalid ->
-        runLoop state safePage (Just "Please enter a valid command.")
+          ListInvalid ->
+            runLoop mapState state safePage (Just "Please enter a valid command.")
 
-runLoop :: GameState -> Int -> Maybe String -> Effect Unit
-runLoop state page lastMessage = do
-  renderScreen (frameForState state page lastMessage)
-  choice <- promptLine "> "
-  handleInput choice state page lastMessage
+runLoop :: MapUIState -> GameState -> Int -> Maybe String -> Effect Unit
+runLoop mapState state page lastMessage = do
+  renderScreen (frameForState mapState state page lastMessage)
+  -- In map mode use raw single-keypress; menus use full-line input.
+  input <-
+    if isMapMode mapState state
+    then readKey
+    else promptLine "> "
+  handleInput input mapState state page lastMessage
 
 main :: Effect Unit
 main = do
-  runLoop initialState 0 Nothing
+  runLoop initialMapState initialState 0 Nothing
