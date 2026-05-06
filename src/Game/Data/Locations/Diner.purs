@@ -1,7 +1,7 @@
 module Game.Data.Locations.Diner where
 
 import Game.API (GameState, Location, OptionAction(..), PlayerOption)
-import Game.Data.Ids (dinerId, townSquareId)
+import Game.Data.Ids (dinerId, salDialogueId, townSquareId)
 import Game.Map (ExitKind(..), TileMap)
 
 dinerLocation :: Location
@@ -18,21 +18,23 @@ dinerMaps =
   [ { id: "diner"
     , name: "Sal's Diner"
     , rows:
-        [ "##########>#########"
-        , "#..................#"
-        , "#..................#"
-        , "#..DDDDDD..........#"
-        , "#..................#"
-        , "#..........DDDDD...#"
-        , "#..................#"
-        , "#..................#"
-        , "#..................#"
-        , "####################"
+        [ "╔═════════>════════╗"
+        , "║..................║"
+        , "║.............T....║"
+        , "║..DDDDDD..........║"
+        , "║..................║"
+        , "║..........DDDDD...║"
+        , "║..................║"
+        , "║..................║"
+        , "║..................║"
+        , "╚══════════════════╝"
         ]
     , exits:
         [ { x: 10, y: 0, kind: ToLocation "town-square" }
         ]
-    , interactions: []
+    , interactions:
+        [ { x: 14, y: 2, label: "Talk to Sal", action: StartDialogueAction salDialogueId }
+        ]
     }
   ]
 

@@ -13,7 +13,7 @@ playerOfficeLocation =
   , nightDescription: "The office is lit by a tired desk lamp. The bed looks more tempting than the stack of notes beside the typewriter."
   }
 
--- | '#' wall  '.' floor  'D' desk  '>' exit
+-- | Box-drawing wall, '.' floor, 'D' desk, '>' exit
 -- | Office is 20×9.  Door gap at column 10.  Desk at (2,2).
 -- | Walking through the door leads straight to Town Square.
 playerOfficeMaps :: Array TileMap
@@ -21,15 +21,15 @@ playerOfficeMaps =
   [ { id: "office"
     , name: "Player Office"
     , rows:
-        [ "####################"
-        , "#..................#"
-        , "#.╤................#"
-        , "#..................#"
-        , "#..................#"
-        , "#..................#"
-        , "#..................#"
-        , "#..................#"
-        , "##########┼#########"
+        [ "╔══════════════════╗"
+        , "║..................║"
+        , "║.╤................║"
+        , "║..................║"
+        , "║..................║"
+        , "║..................║"
+        , "║..................║"
+        , "║..................║"
+        , "╚═════════>════════╝"
         ]
     , exits:
         [ { x: 10, y: 8, kind: ToLocation "town-square" }

@@ -1,7 +1,7 @@
 module Game.Data.Locations.Park where
 
 import Game.API (GameState, Location, OptionAction(..), PlayerOption)
-import Game.Data.Ids (forestId, parkId, townSquareId)
+import Game.Data.Ids (forestId, mabelDialogueId, parkId, townSquareId)
 import Game.Map (ExitKind(..), TileMap)
 
 parkLocation :: Location
@@ -18,24 +18,26 @@ parkMaps =
   [ { id: "park"
     , name: "Memorial Park"
     , rows:
-        [ "##########>###########"
-        , "#....................#"
-        , "#....................#"
-        , "#....................#"
-        , "#.....D...D...D......#"
-        , "#....................#"
-        , "#....................>"
-        , "#....................#"
-        , "#....................#"
-        , "#....................#"
-        , "#....................#"
-        , "######################"
+        [ "╔═════════>══════════╗"
+        , "║....................║"
+        , "║....................║"
+        , "║....................║"
+        , "║.....D...D...D......║"
+        , "║......T.............║"
+        , "║....................>"
+        , "║....................║"
+        , "║....................║"
+        , "║....................║"
+        , "║....................║"
+        , "╚════════════════════╝"
         ]
     , exits:
         [ { x: 10, y: 0, kind: ToLocation "town-square" }
         , { x: 21, y: 6, kind: ToLocation "forest" }
         ]
-    , interactions: []
+    , interactions:
+        [ { x: 7, y: 5, label: "Talk to Mabel", action: StartDialogueAction mabelDialogueId }
+        ]
     }
   ]
 

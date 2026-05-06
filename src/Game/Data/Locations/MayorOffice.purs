@@ -1,7 +1,7 @@
 module Game.Data.Locations.MayorOffice where
 
 import Game.API (GameState, Location, OptionAction(..), PlayerOption)
-import Game.Data.Ids (mayorOfficeId, townSquareId)
+import Game.Data.Ids (mayorDialogueId, mayorOfficeId, townSquareId)
 import Game.Map (ExitKind(..), TileMap)
 
 mayorOfficeLocation :: Location
@@ -18,21 +18,23 @@ mayorOfficeMaps =
   [ { id: "mayor-office"
     , name: "Mayor Office"
     , rows:
-        [ "####################"
-        , "#..................#"
-        , "#..................#"
-        , "#..................#"
-        , "#.......╤..........#"
-        , "#..................#"
-        , "#..................#"
-        , "#..................#"
-        , "#..................#"
-        , "##########>#########"
+        [ "╔══════════════════╗"
+        , "║..................║"
+        , "║.............T....║"
+        , "║..................║"
+        , "║.......╤..........║"
+        , "║..................║"
+        , "║..................║"
+        , "║..................║"
+        , "║..................║"
+        , "╚═════════>════════╝"
         ]
     , exits:
         [ { x: 10, y: 9, kind: ToLocation "town-square" }
         ]
-    , interactions: []
+    , interactions:
+        [ { x: 14, y: 2, label: "Talk to Mayor", action: StartDialogueAction mayorDialogueId }
+        ]
     }
   ]
 

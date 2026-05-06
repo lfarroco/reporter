@@ -1,7 +1,7 @@
 module Game.Data.Locations.Forest where
 
 import Game.API (GameState, Location, OptionAction(..), PlayerOption)
-import Game.Data.Ids (forestId, parkId)
+import Game.Data.Ids (forestId, groundskeeperDialogueId, parkId)
 import Game.Map (ExitKind(..), TileMap)
 
 forestLocation :: Location
@@ -18,23 +18,25 @@ forestMaps =
   [ { id: "forest"
     , name: "Forest"
     , rows:
-        [ "######################"
-        , "#....................#"
-        , "#....................#"
-        , "#....###.............#"
-        , "#....................#"
-        , "#.............###....#"
-        , ">....................#"
-        , "#....................#"
-        , "#....###.............#"
-        , "#....................#"
-        , "#....................#"
-        , "######################"
+        [ "╔════════════════════╗"
+        , "║....................║"
+        , "║....................║"
+        , "║....╔═╗.............║"
+        , "║....................║"
+        , "║.............╔═╗....║"
+        , ">....................║"
+        , "║..............T.....║"
+        , "║....╔═╗.............║"
+        , "║....................║"
+        , "║....................║"
+        , "╚════════════════════╝"
         ]
     , exits:
         [ { x: 0, y: 6, kind: ToLocation "park" }
         ]
-    , interactions: []
+    , interactions:
+        [ { x: 15, y: 7, label: "Talk to Groundskeeper", action: StartDialogueAction groundskeeperDialogueId }
+        ]
     }
   ]
 
