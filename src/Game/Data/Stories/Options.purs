@@ -3,7 +3,21 @@ module Game.Data.Stories.Options where
 import Prelude
 
 import Data.Array as Array
-import Game.API (GameState, LeadId, OptionAction(..), PlayerOption, leadGate)
+import Data.Maybe (Maybe(..))
+import Game.API (GameState, Lead, LeadId(..), LeadType(..), OptionAction(..), PlayerOption, Support(..), leadGate)
+
+baseLead :: Lead
+baseLead =
+  { id: LeadId ""
+  , description: ""
+  , leadType: InterviewLead
+  , restricted: false
+  , source: ""
+  , sourceDialogueId: Nothing
+  , dimensions: []
+  , supportsOrContradicts: Supports
+  , reactions: []
+  }
 
 option :: String -> OptionAction -> PlayerOption
 option label action = { label, action }

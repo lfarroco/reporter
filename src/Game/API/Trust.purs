@@ -18,6 +18,7 @@ module Game.API.Trust
   , setTrust
   , sourceDialogueIds
   , startingPatience
+  , storyResolved
   , timeGate
   , trustFor
   , trustGate
@@ -150,6 +151,10 @@ credibilityGate minCredibility state = state.credibility >= minCredibility
 -- | Returns true when the player has discovered the given lead.
 leadGate :: LeadId -> GameState -> Boolean
 leadGate leadId state = elem leadId state.discoveredLeads
+
+-- | Returns true when the named story has been resolved.
+storyResolved :: String -> GameState -> Boolean
+storyResolved storyName state = elem storyName state.resolvedStories
 
 -- | Returns true when the current time of day matches.
 timeGate :: TimeOfDay -> GameState -> Boolean

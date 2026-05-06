@@ -8,10 +8,10 @@ import Prelude
 
 import Data.Foldable (any, elem)
 import Data.Maybe (Maybe(..))
-import Game.API (Lead, LeadId(..), LeadType(..), GameState, LocationId(..), OptionAction(..), PlayerOption, StoryDimension(..), StoryOutcome, Support(..), TimeOfDay(..), isActiveOutcome, leadGate, trustGate)
+import Game.API (Lead, LeadId(..), LeadType(..), GameState, LocationId(..), OptionAction(..), PlayerOption, StoryDimension(..), StoryOutcome, Support(..), TimeOfDay(..), isActiveOutcome, leadGate, storyResolved, trustGate)
 import Game.Data.Ids (forestId, groundskeeperDialogueId, mabelDialogueId, parkId, playerOfficeId, salDialogueId, timmyDialogueId)
 import Game.Data.Items (cameraItemId)
-import Game.Data.Stories.Options (backAndLeave, eitherOption, option, optionsWhen)
+import Game.Data.Stories.Options (backAndLeave, baseLead, eitherOption, option, optionsWhen)
 import Game.Data.Types (StoryContribution)
 
 {-
@@ -33,202 +33,144 @@ atmosphere-first version is fully playtested.
 -}
 
 missingGnomesLead :: Lead
-missingGnomesLead =
-  { id: LeadId "missing-gnomes"
-  , description: "Three garden gnomes vanished from Memorial Park overnight. Mabel calls it a cultural emergency."
-  , leadType: InterviewLead
-  , restricted: false
-  , source: "Mabel"
-  , sourceDialogueId: Just mabelDialogueId
-  , dimensions: [ WhatDimension, WhenDimension, WhereDimension ]
-  , supportsOrContradicts: Supports
-  , reactions: []
+missingGnomesLead = baseLead
+  { id = LeadId "missing-gnomes"
+  , description = "Three garden gnomes vanished from Memorial Park overnight. Mabel calls it a cultural emergency."
+  , source = "Mabel"
+  , sourceDialogueId = Just mabelDialogueId
+  , dimensions = [ WhatDimension, WhenDimension, WhereDimension ]
   }
 
 parkDragMarksLead :: Lead
-parkDragMarksLead =
-  { id: LeadId "park-drag-marks"
-  , description: "Scuffed grooves and snapped twigs run from the empty pedestals toward the treeline behind the park."
-  , leadType: ObservationLead
-  , restricted: false
-  , source: "Memorial Park"
-  , sourceDialogueId: Nothing
-  , dimensions: [ HowDimension, WhereDimension ]
-  , supportsOrContradicts: Supports
-  , reactions: []
+parkDragMarksLead = baseLead
+  { id = LeadId "park-drag-marks"
+  , description = "Scuffed grooves and snapped twigs run from the empty pedestals toward the treeline behind the park."
+  , leadType = ObservationLead
+  , source = "Memorial Park"
+  , dimensions = [ HowDimension, WhereDimension ]
   }
 
 timmyLanternLead :: Lead
-timmyLanternLead =
-  { id: LeadId "timmy-lantern"
-  , description: "Timmy saw lantern light bobbing near the forest path before dawn and heard ceramic clinking."
-  , leadType: InterviewLead
-  , restricted: false
-  , source: "Timmy"
-  , sourceDialogueId: Just timmyDialogueId
-  , dimensions: [ WhenDimension, WhereDimension ]
-  , supportsOrContradicts: Supports
-  , reactions: []
+timmyLanternLead = baseLead
+  { id = LeadId "timmy-lantern"
+  , description = "Timmy saw lantern light bobbing near the forest path before dawn and heard ceramic clinking."
+  , source = "Timmy"
+  , sourceDialogueId = Just timmyDialogueId
+  , dimensions = [ WhenDimension, WhereDimension ]
   }
 
 gnomePhotoLead :: Lead
-gnomePhotoLead =
-  { id: LeadId "gnome-photo"
-  , description: "A photo of the empty pedestals captures scrape lines and a trail of pine needles in fresh mud."
-  , leadType: PhotoLead
-  , restricted: false
-  , source: "Memorial Park"
-  , sourceDialogueId: Nothing
-  , dimensions: [ WhatDimension, WhereDimension, HowDimension ]
-  , supportsOrContradicts: Supports
-  , reactions: []
+gnomePhotoLead = baseLead
+  { id = LeadId "gnome-photo"
+  , description = "A photo of the empty pedestals captures scrape lines and a trail of pine needles in fresh mud."
+  , leadType = PhotoLead
+  , source = "Memorial Park"
+  , dimensions = [ WhatDimension, WhereDimension, HowDimension ]
   }
 
 groundskeeperTreeLineLead :: Lead
-groundskeeperTreeLineLead =
-  { id: LeadId "groundskeeper-tree-line"
-  , description: "The groundskeeper found disturbed soil and a path cut through low brush leading from the park to the old forest clearing."
-  , leadType: InterviewLead
-  , restricted: false
-  , source: "Bea"
-  , sourceDialogueId: Just groundskeeperDialogueId
-  , dimensions: [ WhereDimension, HowDimension ]
-  , supportsOrContradicts: Supports
-  , reactions: []
+groundskeeperTreeLineLead = baseLead
+  { id = LeadId "groundskeeper-tree-line"
+  , description = "The groundskeeper found disturbed soil and a path cut through low brush leading from the park to the old forest clearing."
+  , source = "Bea"
+  , sourceDialogueId = Just groundskeeperDialogueId
+  , dimensions = [ WhereDimension, HowDimension ]
   }
 
 salForestRumorLead :: Lead
-salForestRumorLead =
-  { id: LeadId "sal-forest-rumor"
-  , description: "Sal says late-night hikers keep reporting the missing little statues standing in a ring in the woods, facing inward."
-  , leadType: InterviewLead
-  , restricted: false
-  , source: "Sal"
-  , sourceDialogueId: Just salDialogueId
-  , dimensions: [ WhatDimension, WhereDimension ]
-  , supportsOrContradicts: Supports
-  , reactions: []
+salForestRumorLead = baseLead
+  { id = LeadId "sal-forest-rumor"
+  , description = "Sal says late-night hikers keep reporting the missing little statues standing in a ring in the woods, facing inward."
+  , source = "Sal"
+  , sourceDialogueId = Just salDialogueId
+  , dimensions = [ WhatDimension, WhereDimension ]
   }
 
 forestCircleLead :: Lead
-forestCircleLead =
-  { id: LeadId "forest-circle"
-  , description: "In a forest clearing, the missing gnomes are arranged in a perfect circle with their hats pointed inward, as if staged for a ritual nobody will admit to planning."
-  , leadType: ObservationLead
-  , restricted: false
-  , source: "Forest"
-  , sourceDialogueId: Nothing
-  , dimensions: [ WhatDimension, WhereDimension, HowDimension ]
-  , supportsOrContradicts: Supports
-  , reactions: []
+forestCircleLead = baseLead
+  { id = LeadId "forest-circle"
+  , description = "In a forest clearing, the missing gnomes are arranged in a perfect circle with their hats pointed inward, as if staged for a ritual nobody will admit to planning."
+  , leadType = ObservationLead
+  , source = "Forest"
+  , dimensions = [ WhatDimension, WhereDimension, HowDimension ]
   }
 
 forestCirclePhotoLead :: Lead
-forestCirclePhotoLead =
-  { id: LeadId "forest-circle-photo"
-  , description: "A photo of the forest clearing captures all three gnomes in an inward-facing circle, with matching spacing and hat angles that suggest deliberate placement."
-  , leadType: PhotoLead
-  , restricted: false
-  , source: "Forest"
-  , sourceDialogueId: Nothing
-  , dimensions: [ WhatDimension, WhereDimension, HowDimension ]
-  , supportsOrContradicts: Supports
-  , reactions: []
+forestCirclePhotoLead = baseLead
+  { id = LeadId "forest-circle-photo"
+  , description = "A photo of the forest clearing captures all three gnomes in an inward-facing circle, with matching spacing and hat angles that suggest deliberate placement."
+  , leadType = PhotoLead
+  , source = "Forest"
+  , dimensions = [ WhatDimension, WhereDimension, HowDimension ]
   }
 
 mabelCirclePatternLead :: Lead
-mabelCirclePatternLead =
-  { id: LeadId "mabel-circle-pattern"
-  , description: "Mabel notes that each gnome faces the center at matching angles, too precise to be random mischief."
-  , leadType: InterviewLead
-  , restricted: false
-  , source: "Mabel"
-  , sourceDialogueId: Just mabelDialogueId
-  , dimensions: [ WhatDimension, HowDimension ]
-  , supportsOrContradicts: Neutral
-  , reactions: []
+mabelCirclePatternLead = baseLead
+  { id = LeadId "mabel-circle-pattern"
+  , description = "Mabel notes that each gnome faces the center at matching angles, too precise to be random mischief."
+  , source = "Mabel"
+  , sourceDialogueId = Just mabelDialogueId
+  , dimensions = [ WhatDimension, HowDimension ]
+  , supportsOrContradicts = Neutral
   }
 
 -- Outcome-specific leads: only one will be discoverable per playthrough
 
 groundskeeperJournalLead :: Lead
-groundskeeperJournalLead =
-  { id: LeadId "groundskeeper-journal"
-  , description: "A dog-eared notebook in the maintenance shed shows measured circle sketches. The last entry reads: 'For Albert — he always said the park needed a proper circle.'"
-  , leadType: DocumentLead
-  , restricted: false
-  , source: "Maintenance Shed"
-  , sourceDialogueId: Just groundskeeperDialogueId
-  , dimensions: [ WhoDimension, HowDimension ]
-  , supportsOrContradicts: Supports
-  , reactions: []
+groundskeeperJournalLead = baseLead
+  { id = LeadId "groundskeeper-journal"
+  , description = "A dog-eared notebook in the maintenance shed shows measured circle sketches. The last entry reads: 'For Albert — he always said the park needed a proper circle.'"
+  , leadType = DocumentLead
+  , source = "Maintenance Shed"
+  , sourceDialogueId = Just groundskeeperDialogueId
+  , dimensions = [ WhoDimension, HowDimension ]
   }
 
 gnomeWalkersLead :: Lead
-gnomeWalkersLead =
-  { id: LeadId "gnome-walkers"
-  , description: "Sal names three regulars who visit on a monthly schedule — and who mentioned the forest clearing as a meeting spot the last time they came in."
-  , leadType: InterviewLead
-  , restricted: false
-  , source: "Sal"
-  , sourceDialogueId: Just salDialogueId
-  , dimensions: [ WhoDimension, WhenDimension ]
-  , supportsOrContradicts: Supports
-  , reactions: []
+gnomeWalkersLead = baseLead
+  { id = LeadId "gnome-walkers"
+  , description = "Sal names three regulars who visit on a monthly schedule — and who mentioned the forest clearing as a meeting spot the last time they came in."
+  , source = "Sal"
+  , sourceDialogueId = Just salDialogueId
+  , dimensions = [ WhoDimension, WhenDimension ]
   }
 
 timmyDraftLead :: Lead
-timmyDraftLead =
-  { id: LeadId "timmy-draft"
-  , description: "A crumpled draft in the park's bin is dated two days before the gnomes were reported missing. The headline reads: 'Local Reporter Discovers Mysterious Gnome Circle.' The byline is Timmy's."
-  , leadType: DocumentLead
-  , restricted: false
-  , source: "Memorial Park"
-  , sourceDialogueId: Nothing
-  , dimensions: [ WhoDimension, WhenDimension ]
-  , supportsOrContradicts: Supports
-  , reactions: []
+timmyDraftLead = baseLead
+  { id = LeadId "timmy-draft"
+  , description = "A crumpled draft in the park's bin is dated two days before the gnomes were reported missing. The headline reads: 'Local Reporter Discovers Mysterious Gnome Circle.' The byline is Timmy's."
+  , leadType = DocumentLead
+  , source = "Memorial Park"
+  , dimensions = [ WhoDimension, WhenDimension ]
   }
 
 -- Secondary corroboration leads: one per outcome, discovered via a different mechanic
 
 mabelAlbertConfirmLead :: Lead
-mabelAlbertConfirmLead =
-  { id: LeadId "mabel-albert-confirm"
-  , description: "Mabel identifies Albert as Bea's late husband, who spent years planning a circular arrangement for the park he called his 'unfinished design.'"
-  , leadType: InterviewLead
-  , restricted: false
-  , source: "Mabel"
-  , sourceDialogueId: Just mabelDialogueId
-  , dimensions: [ WhoDimension, HowDimension ]
-  , supportsOrContradicts: Supports
-  , reactions: []
+mabelAlbertConfirmLead = baseLead
+  { id = LeadId "mabel-albert-confirm"
+  , description = "Mabel identifies Albert as Bea's late husband, who spent years planning a circular arrangement for the park he called his 'unfinished design.'"
+  , source = "Mabel"
+  , sourceDialogueId = Just mabelDialogueId
+  , dimensions = [ WhoDimension, HowDimension ]
   }
 
 gardenClubBadgeLead :: Lead
-gardenClubBadgeLead =
-  { id: LeadId "garden-club-badge"
-  , description: "A laminated Garden Club Walking Group badge, half-buried at the edge of the gnome ring, has 'our spot' written on the back in permanent marker."
-  , leadType: DocumentLead
-  , restricted: false
-  , source: "Forest"
-  , sourceDialogueId: Nothing
-  , dimensions: [ WhoDimension, WhereDimension ]
-  , supportsOrContradicts: Supports
-  , reactions: []
+gardenClubBadgeLead = baseLead
+  { id = LeadId "garden-club-badge"
+  , description = "A laminated Garden Club Walking Group badge, half-buried at the edge of the gnome ring, has 'our spot' written on the back in permanent marker."
+  , leadType = DocumentLead
+  , source = "Forest"
+  , dimensions = [ WhoDimension, WhereDimension ]
   }
 
 timmyPressedLead :: Lead
-timmyPressedLead =
-  { id: LeadId "timmy-pressed"
-  , description: "Confronted with the dated draft article, Timmy admits he staged the gnome circle himself, hoping the story would land him a front-page byline."
-  , leadType: InterviewLead
-  , restricted: false
-  , source: "Timmy"
-  , sourceDialogueId: Just timmyDialogueId
-  , dimensions: [ WhoDimension, HowDimension ]
-  , supportsOrContradicts: Supports
-  , reactions: []
+timmyPressedLead = baseLead
+  { id = LeadId "timmy-pressed"
+  , description = "Confronted with the dated draft article, Timmy admits he staged the gnome circle himself, hoping the story would land him a front-page byline."
+  , source = "Timmy"
+  , sourceDialogueId = Just timmyDialogueId
+  , dimensions = [ WhoDimension, HowDimension ]
   }
 
 outcomes :: Array StoryOutcome
@@ -252,7 +194,7 @@ leads =
   ]
 
 gnomeTheftResolved :: GameState -> Boolean
-gnomeTheftResolved state = "Gnome Theft" `elem` state.resolvedStories
+gnomeTheftResolved = storyResolved "Gnome Theft"
 
 gnomeTheftStarted :: GameState -> Boolean
 gnomeTheftStarted state =
