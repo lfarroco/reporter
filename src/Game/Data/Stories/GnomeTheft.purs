@@ -237,7 +237,7 @@ salGnomesOptions state =
     , option "ask if anyone was selling gnomes" (SpeakAction "No market chatter. If this was resale, someone forgot to do the resale part.")
     ]
       <> optionsWhen
-          (isActiveOutcome "Gnome Theft" "outcome-gnome-walkers" state && gnomeTheftStarted state && not (leadGate gnomeWalkersLead.id state))
+          (isActiveOutcome "Gnome Theft" "outcome-gnome-walkers" state && leadGate forestCircleLead.id state && not (leadGate gnomeWalkersLead.id state))
           [ option "ask if any regulars mentioned the clearing" (SpeakAndDiscoverLeadAction "Sal taps the counter. 'Now that you ask — the Hendersons, old Pete, and Marge. All three mentioned that spot last time. All three were in that Tuesday.'" gnomeWalkersLead.id)
           ]
       <> backAndLeave "If you solve it, I get first quote rights."
@@ -283,9 +283,11 @@ parkLocationOptions state =
     , option "read the temporary park notice" (SpeakAction "A laminated notice reads: 'The gnomes were found in the forest. Please do not rearrange additional lawn art.'")
     ]
   else
-    [ option "examine the empty gnome pedestals" (SpeakAction "Three stone pedestals sit in a row with clean outlines where the gnomes once stood. The scene feels staged rather than chaotic.")
-    , option "inspect disturbed ground near the treeline" (SpeakAndDiscoverLeadAction "In the mud behind the pedestals, you find drag grooves mixed with pine needles leading toward the forest path." parkDragMarksLead.id)
-    ]
+    [ option "examine the empty gnome pedestals" (SpeakAction "Three stone pedestals sit in a row with clean outlines where the gnomes once stood. The scene feels staged rather than chaotic.") ]
+      <> optionsWhen
+          (not (leadGate parkDragMarksLead.id state))
+          [ option "inspect disturbed ground near the treeline" (SpeakAndDiscoverLeadAction "In the mud behind the pedestals, you find drag grooves mixed with pine needles leading toward the forest path." parkDragMarksLead.id)
+          ]
       <> optionsWhen
           (cameraItemId `elem` state.inventory && not (gnomeTheftStarted state))
           [ option "photograph the empty gnome pedestals" (UseCameraAction "You photograph the pedestals and catch scrape lines plus fresh pine debris in the frame." gnomePhotoLead.id)
@@ -303,7 +305,7 @@ forestHiddenOptions state =
     ]
   else
     optionsWhen
-      (gnomeTheftStarted state)
+      ((leadGate salForestRumorLead.id state || leadGate groundskeeperTreeLineLead.id state) && gnomeTheftStarted state)
       [ option "follow snapped branches to a hidden clearing" (SpeakAndDiscoverLeadAction "Beyond a bend in the path, you find all three missing gnomes arranged in a perfect circle, facing inward like tiny witnesses in a silent meeting." forestCircleLead.id)
       ]
       <> optionsWhen
@@ -311,7 +313,7 @@ forestHiddenOptions state =
           [ option "photograph the gnome circle" (UseCameraAction "You frame the ring of gnomes from above and take the shot. The inward-facing poses make the scene feel deliberate and unsettling." forestCirclePhotoLead.id)
           ]
       <> optionsWhen
-          (isActiveOutcome "Gnome Theft" "outcome-gnome-walkers" state && leadGate gnomeWalkersLead.id state && not (leadGate gardenClubBadgeLead.id state) && state.timeOfDay == Night)
+          (isActiveOutcome "Gnome Theft" "outcome-gnome-walkers" state && leadGate gnomeWalkersLead.id state && not (leadGate gardenClubBadgeLead.id state))
           [ option "search the clearing perimeter carefully" (SpeakAndDiscoverLeadAction "Crouching at the edge of the gnome ring, you find a laminated badge half-buried in pine needles. It reads: 'Garden Club Monthly Walk — Members Only.' On the back, in permanent marker: 'our spot.'" gardenClubBadgeLead.id)
           ]
 
