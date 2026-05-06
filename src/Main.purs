@@ -14,7 +14,7 @@ import CLI.Terminal
   )
 import Data.Array as Array
 import Data.Int as Int
-import Data.Maybe (Maybe(..))
+import Data.Maybe (Maybe(..), fromMaybe)
 import Data.String (Pattern(..))
 import Data.String as String
 import Data.String.Common (toLower)
@@ -114,12 +114,85 @@ stripRedundantContext text =
         _ -> text
     Nothing -> text
 
+-- ---------------------------------------------------------------------------
+-- Dialogue modal
+-- ---------------------------------------------------------------------------
+
+-- Inner content width of the modal box.
+modalInner :: Int
+modalInner = 60
+
+-- Pad a string with spaces on the right to reach width w.
+padRight :: Int -> String -> String
+padRight w s =
+  let padding = w - String.length s
+  in if padding <= 0 then s
+     else s <> String.joinWith "" (Array.replicate padding " ")
+
+-- Wrap text into lines no wider than maxWidth.
+-- Pre-splits on \n so embedded newlines start a new box row.
+wordWrap :: Int -> String -> Array String
+wordWrap maxWidth text =
+  Array.concatMap wrapParagraph (String.split (Pattern "\n") text)
+  where
+  wrapParagraph para
+    | String.null para = [ "" ]
+    | otherwise = Array.foldl foldWord [] (String.split (Pattern " ") para)
+  foldWord acc word =
+    case Array.last acc of
+      Nothing -> [ word ]
+      Just lastLine ->
+        let candidate = if String.null lastLine then word else lastLine <> " " <> word
+        in  if String.length candidate <= maxWidth
+              then case Array.init acc of
+                Nothing   -> [ candidate ]
+                Just rest -> rest <> [ candidate ]
+              else acc <> [ word ]
+
+boxRow :: String -> String
+boxRow s = "║ " <> padRight modalInner s <> " ║"
+
+renderDialogueModal :: Maybe String -> GameState -> Array String -> String
+renderDialogueModal lastMessage state optionLabels =
+  let
+    barW   = modalInner + 2
+    bar c  = String.joinWith "" (Array.replicate barW c)
+    top    = "╔" <> bar "═" <> "╗"
+    sep    = "╠" <> bar "═" <> "╣"
+    bottom = "╚" <> bar "═" <> "╝"
+    npcName = case state.activeDialogue of
+      Just dId -> gameData.describeDialogue dId
+      Nothing  -> ""
+    speech = case lastMessage of
+      Just m  ->
+        -- Strip wide emoji prefixes (💬 from speechLine, 💡 from lead discovery).
+        -- PureScript String.length counts code points, but emoji render as 2 terminal
+        -- columns, so leaving them in shifts padRight by one column per emoji.
+        let noSpeech = fromMaybe m (String.stripPrefix (Pattern "💬 ") m)
+            noBulb   = String.joinWith "" (String.split (Pattern "💡 ") noSpeech)
+        in  noBulb
+      Nothing -> ""
+    speechLines = if String.null speech then [ "" ] else wordWrap modalInner speech
+    optLines = Array.mapWithIndex (\i l -> show (i + 1) <> ". " <> l) optionLabels
+  in
+    String.joinWith "\n" $
+      [ top
+      , boxRow npcName
+      , sep
+      , boxRow ""
+      ] <>
+      map boxRow speechLines <>
+      [ boxRow ""
+      , sep
+      ] <>
+      map boxRow optLines <>
+      [ bottom
+      ]
+
 frameForState :: MapUIState -> GameState -> Int -> Maybe String -> String
 frameForState mapState state page lastMessage =
   let
       optionLabels = map _.label (currentOptions gameData state)
-      totalPages = pageCount optionLabels
-      safePage = clampPage page totalPages
       status =
         clockLabel state
           <> " | " <> timeOfDayLabel state
@@ -127,38 +200,55 @@ frameForState mapState state page lastMessage =
           <> " | credibility " <> formatOneDecimal state.credibility <> " " <> credibilityMeter state.credibility
           <> " | insight " <> show state.insight
           <> " | inbox " <> show (Array.length state.emailInbox)
-      locationText = stripRedundantContext (describeLocation gameData state)
-      messageSection =
-        case lastMessage of
-          Just message -> "Last event:\n" <> message <> "\n\n"
-          Nothing -> ""
-      mapSection =
-        if isMapMode mapState state then
-          case findCurrentMap mapState state of
-            Just tileMap ->
-              "(wasd: move  z: interact)\n"
-                <> Map.renderMap tileMap { x: mapState.playerX, y: mapState.playerY }
-                <> "\n"
-            Nothing -> ""
-        else ""
-      helpText = renderListPromptHelp totalPages
+      header =
+        [ "Local Reporter"
+        , "+----------------------------------------------------------------------+"
+        , "| " <> status
+        , "+----------------------------------------------------------------------+"
+        ]
   in
-    String.joinWith "\n"
-      [ "Local Reporter"
-      , "+----------------------------------------------------------------------+"
-      , "| " <> status
-      , "+----------------------------------------------------------------------+"
-      , ""
-      , locationText
-      , ""
-      , mapSection
-      , "Available options:"
-      , renderNumberedListPage safePage optionLabels
-      , ""
-      , helpText
-      , ""
-      , messageSection
-      ]
+    case state.activeDialogue of
+      Just _ ->
+        String.joinWith "\n" $
+          header <>
+          [ ""
+          , renderDialogueModal lastMessage state optionLabels
+          , ""
+          , "Enter a number to respond."
+          ]
+      Nothing ->
+        let
+          totalPages   = pageCount optionLabels
+          safePage     = clampPage page totalPages
+          locationText = stripRedundantContext (describeLocation gameData state)
+          messageSection =
+            case lastMessage of
+              Just message -> "Last event:\n" <> message <> "\n\n"
+              Nothing -> ""
+          mapSection =
+            if isMapMode mapState state then
+              case findCurrentMap mapState state of
+                Just tileMap ->
+                  "(wasd: move  z: interact)\n"
+                    <> Map.renderMap tileMap { x: mapState.playerX, y: mapState.playerY }
+                    <> "\n"
+                Nothing -> ""
+            else ""
+          helpText = renderListPromptHelp totalPages
+        in
+          String.joinWith "\n" $
+            header <>
+            [ ""
+            , locationText
+            , ""
+            , mapSection
+            , "Available options:"
+            , renderNumberedListPage safePage optionLabels
+            , ""
+            , helpText
+            , ""
+            , messageSection
+            ]
 
 runChoice :: Int -> MapUIState -> GameState -> Effect Unit
 runChoice picked mapState state = do
