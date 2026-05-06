@@ -2,11 +2,10 @@ module Game.Data.Stories.MysterySmell where
 
 import Prelude
 
-import Data.Foldable (elem)
 import Data.Maybe (Maybe(..))
-import Game.API (Lead, LeadId(..), LeadType(..), GameState, LocationId(..), OptionAction(..), PlayerOption, StoryDimension(..), Support(..), TimeOfDay(..), leadGate, trustGate)
+import Game.API (Lead, LeadId(..), LeadType(..), GameState, LocationId(..), OptionAction(..), PlayerOption, StoryDimension(..), Support(..), TimeOfDay(..), leadGate, storyResolved, trustGate)
 import Game.Data.Ids (dinerId, mabelDialogueId, parkId, salDialogueId, timmyDialogueId, townSquareId)
-import Game.Data.Stories.Options (backAndLeave, eitherOption, option, optionsWhen, repeatableIpQuestion)
+import Game.Data.Stories.Options (backAndLeave, baseLead, eitherOption, option, optionsWhen, repeatableIpQuestion)
 import Game.Data.Types (StoryContribution)
 
 smellComplaintsLeadId :: LeadId
@@ -25,68 +24,49 @@ salBlamesSewerLeadId :: LeadId
 salBlamesSewerLeadId = LeadId "sal-blames-sewer"
 
 smellComplaintsLead :: Lead
-smellComplaintsLead =
-  { id: smellComplaintsLeadId
-  , description: "Multiple residents have reported a persistent foul odor in the Town Square area."
-  , leadType: InterviewLead
-  , restricted: false
-  , source: "Mabel"
-  , sourceDialogueId: Just mabelDialogueId
-  , dimensions: [ WhatDimension, WhereDimension ]
-  , supportsOrContradicts: Supports
-  , reactions: []
+smellComplaintsLead = baseLead
+  { id = smellComplaintsLeadId
+  , description = "Multiple residents have reported a persistent foul odor in the Town Square area."
+  , source = "Mabel"
+  , sourceDialogueId = Just mabelDialogueId
+  , dimensions = [ WhatDimension, WhereDimension ]
   }
 
 salGreaseTrapLead :: Lead
-salGreaseTrapLead =
-  { id: salGreaseTrapLeadId
-  , description: "Sal accidentally admitted the diner's grease trap hasn't been serviced in six months. 'It's not broken, it's seasoned.'"
-  , leadType: InterviewLead
-  , restricted: false
-  , source: "Sal"
-  , sourceDialogueId: Just salDialogueId
-  , dimensions: [ WhatDimension, HowDimension, WhereDimension ]
-  , supportsOrContradicts: Supports
-  , reactions: []
+salGreaseTrapLead = baseLead
+  { id = salGreaseTrapLeadId
+  , description = "Sal accidentally admitted the diner's grease trap hasn't been serviced in six months. 'It's not broken, it's seasoned.'"
+  , source = "Sal"
+  , sourceDialogueId = Just salDialogueId
+  , dimensions = [ WhatDimension, HowDimension, WhereDimension ]
   }
 
 healthInspectionPostponedLead :: Lead
-healthInspectionPostponedLead =
-  { id: healthInspectionPostponedLeadId
-  , description: "Timmy's school newspaper source (his mom) says the diner health inspection was postponed twice."
-  , leadType: InterviewLead
-  , restricted: false
-  , source: "Timmy"
-  , sourceDialogueId: Just timmyDialogueId
-  , dimensions: [ WhatDimension, WhenDimension ]
-  , supportsOrContradicts: Supports
-  , reactions: []
+healthInspectionPostponedLead = baseLead
+  { id = healthInspectionPostponedLeadId
+  , description = "Timmy's school newspaper source (his mom) says the diner health inspection was postponed twice."
+  , source = "Timmy"
+  , sourceDialogueId = Just timmyDialogueId
+  , dimensions = [ WhatDimension, WhenDimension ]
   }
 
 sewerVentOpenLead :: Lead
-sewerVentOpenLead =
-  { id: sewerVentOpenLeadId
-  , description: "An old sewer vent cover near the park was found propped open with a stick. The smell is stronger nearby."
-  , leadType: ObservationLead
-  , restricted: false
-  , source: "Memorial Park"
-  , sourceDialogueId: Nothing
-  , dimensions: [ WhatDimension, WhereDimension, HowDimension ]
-  , supportsOrContradicts: Supports
-  , reactions: []
+sewerVentOpenLead = baseLead
+  { id = sewerVentOpenLeadId
+  , description = "An old sewer vent cover near the park was found propped open with a stick. The smell is stronger nearby."
+  , leadType = ObservationLead
+  , source = "Memorial Park"
+  , dimensions = [ WhatDimension, WhereDimension, HowDimension ]
   }
 
 salBlamesSewerLead :: Lead
-salBlamesSewerLead =
-  { id: salBlamesSewerLeadId
-  , description: "Sal insists the smell is 'one hundred percent the old sewer system' and definitely not his kitchen."
-  , leadType: InterviewLead
-  , restricted: false
-  , source: "Sal"
-  , sourceDialogueId: Just salDialogueId
-  , dimensions: [ WhatDimension, HowDimension ]
-  , supportsOrContradicts: Refutes
-  , reactions: []
+salBlamesSewerLead = baseLead
+  { id = salBlamesSewerLeadId
+  , description = "Sal insists the smell is 'one hundred percent the old sewer system' and definitely not his kitchen."
+  , source = "Sal"
+  , sourceDialogueId = Just salDialogueId
+  , dimensions = [ WhatDimension, HowDimension ]
+  , supportsOrContradicts = Refutes
   }
 
 leads :: Array Lead
@@ -99,7 +79,7 @@ leads =
   ]
 
 mysterySmellResolved :: GameState -> Boolean
-mysterySmellResolved state = "Mystery Smell" `elem` state.resolvedStories
+mysterySmellResolved = storyResolved "Mystery Smell"
 
 mabelSmellOptions :: GameState -> Array PlayerOption
 mabelSmellOptions state =
