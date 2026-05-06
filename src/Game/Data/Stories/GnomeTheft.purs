@@ -190,11 +190,52 @@ timmyDraftLead =
   , reactions: []
   }
 
+-- Secondary corroboration leads: one per outcome, discovered via a different mechanic
+
+mabelAlbertConfirmLead :: Lead
+mabelAlbertConfirmLead =
+  { id: LeadId "mabel-albert-confirm"
+  , description: "Mabel identifies Albert as Bea's late husband, who spent years planning a circular arrangement for the park he called his 'unfinished design.'"
+  , leadType: InterviewLead
+  , restricted: false
+  , source: "Mabel"
+  , sourceDialogueId: Just mabelDialogueId
+  , dimensions: [ WhoDimension, HowDimension ]
+  , supportsOrContradicts: Supports
+  , reactions: []
+  }
+
+gardenClubBadgeLead :: Lead
+gardenClubBadgeLead =
+  { id: LeadId "garden-club-badge"
+  , description: "A laminated Garden Club Walking Group badge, half-buried at the edge of the gnome ring, has 'our spot' written on the back in permanent marker."
+  , leadType: DocumentLead
+  , restricted: false
+  , source: "Forest"
+  , sourceDialogueId: Nothing
+  , dimensions: [ WhoDimension, WhereDimension ]
+  , supportsOrContradicts: Supports
+  , reactions: []
+  }
+
+timmyPressedLead :: Lead
+timmyPressedLead =
+  { id: LeadId "timmy-pressed"
+  , description: "Confronted with the dated draft article, Timmy admits he staged the gnome circle himself, hoping the story would land him a front-page byline."
+  , leadType: InterviewLead
+  , restricted: false
+  , source: "Timmy"
+  , sourceDialogueId: Just timmyDialogueId
+  , dimensions: [ WhoDimension, HowDimension ]
+  , supportsOrContradicts: Supports
+  , reactions: []
+  }
+
 outcomes :: Array StoryOutcome
 outcomes =
-  [ { id: "outcome-groundskeeper", specificLeads: [ groundskeeperJournalLead ] }
-  , { id: "outcome-gnome-walkers", specificLeads: [ gnomeWalkersLead ] }
-  , { id: "outcome-timmy-setup", specificLeads: [ timmyDraftLead ] }
+  [ { id: "outcome-groundskeeper", specificLeads: [ groundskeeperJournalLead, mabelAlbertConfirmLead ] }
+  , { id: "outcome-gnome-walkers", specificLeads: [ gnomeWalkersLead, gardenClubBadgeLead ] }
+  , { id: "outcome-timmy-setup", specificLeads: [ timmyDraftLead, timmyPressedLead ] }
   ]
 
 leads :: Array Lead
@@ -235,6 +276,10 @@ mabelGnomesOptions state =
       <> optionsWhen
           (leadGate forestCircleLead.id state)
           [ option "ask about the gnome circle pattern" (SpeakAndDiscoverLeadAction "The circle is precise: equal spacing, all hats angled inward. That's arrangement, not random dumping." mabelCirclePatternLead.id)
+          ]
+      <> optionsWhen
+          (isActiveOutcome "Gnome Theft" "outcome-groundskeeper" state && leadGate groundskeeperJournalLead.id state && not (leadGate mabelAlbertConfirmLead.id state))
+          [ option "ask if she knew anyone named Albert at the park" (SpeakAndDiscoverLeadAction "Mabel's expression softens. 'Albert? That was Bea's husband. Passed two winters ago. He spent years planning some circular arrangement for the park — called it his unfinished design. Never got to finish it.'" mabelAlbertConfirmLead.id)
           ]
       <> backAndLeave "Follow the evidence, not the gossip."
 
@@ -283,6 +328,10 @@ timmyGnomesOptions state =
     [ option "ask what he saw before dawn" (SpeakAndDiscoverLeadAction "Lantern light in the treeline. Ceramic clink-clink sounds. Then silence. It was either ritual staging or the world's most committed prank." timmyLanternLead.id)
     , option "ask where to start looking" (SpeakAction "Take the park path and check the woods. If anything spooky happened, it happened past the treeline.")
     ]
+      <> optionsWhen
+          (isActiveOutcome "Gnome Theft" "outcome-timmy-setup" state && leadGate timmyDraftLead.id state && not (leadGate timmyPressedLead.id state))
+          [ option "confront Timmy about the draft article's date" (SpeakAndDiscoverLeadAction "Timmy goes quiet for a long second. 'Okay. I moved them. I thought if someone found the circle, it'd be front page. I figured it might as well be me who set it up.' He stares at his sneakers." timmyPressedLead.id)
+          ]
       <> backAndLeave "If you find them, call me before you call anyone else."
 
 parkLocationOptions :: GameState -> Array PlayerOption
@@ -318,6 +367,10 @@ forestHiddenOptions state =
       <> optionsWhen
           (cameraItemId `elem` state.inventory && leadGate forestCircleLead.id state)
           [ option "photograph the gnome circle" (UseCameraAction "You frame the ring of gnomes from above and take the shot. The inward-facing poses make the scene feel deliberate and unsettling." forestCirclePhotoLead.id)
+          ]
+      <> optionsWhen
+          (isActiveOutcome "Gnome Theft" "outcome-gnome-walkers" state && leadGate gnomeWalkersLead.id state && not (leadGate gardenClubBadgeLead.id state) && state.timeOfDay == Night)
+          [ option "search the clearing perimeter carefully" (SpeakAndDiscoverLeadAction "Crouching at the edge of the gnome ring, you find a laminated badge half-buried in pine needles. It reads: 'Garden Club Monthly Walk — Members Only.' On the back, in permanent marker: 'our spot.'" gardenClubBadgeLead.id)
           ]
 
 parkAlwaysVisibleOptions :: GameState -> Array PlayerOption
