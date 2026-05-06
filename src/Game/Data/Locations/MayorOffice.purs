@@ -2,6 +2,7 @@ module Game.Data.Locations.MayorOffice where
 
 import Game.API (GameState, Location, OptionAction(..), PlayerOption)
 import Game.Data.Ids (mayorOfficeId, townSquareId)
+import Game.Map (ExitKind(..), TileMap)
 
 mayorOfficeLocation :: Location
 mayorOfficeLocation =
@@ -11,6 +12,29 @@ mayorOfficeLocation =
   , dayDescription: "Town Hall is orderly and tense. Every plaque and polished surface feels designed to project control."
   , nightDescription: "Town Hall is shut for the night. The dark windows make the building feel more defensive than official."
   }
+
+mayorOfficeMaps :: Array TileMap
+mayorOfficeMaps =
+  [ { id: "mayor-office"
+    , name: "Mayor Office"
+    , rows:
+        [ "####################"
+        , "#..................#"
+        , "#..................#"
+        , "#..................#"
+        , "#.......╤..........#"
+        , "#..................#"
+        , "#..................#"
+        , "#..................#"
+        , "#..................#"
+        , "##########>#########"
+        ]
+    , exits:
+        [ { x: 10, y: 9, kind: ToLocation "town-square" }
+        ]
+    , interactions: []
+    }
+  ]
 
 mayorOfficeBaseOptions :: GameState -> Array PlayerOption
 mayorOfficeBaseOptions _ =

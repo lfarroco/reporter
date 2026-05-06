@@ -6,10 +6,10 @@ import Data.Array as Array
 import Data.Maybe (Maybe(..))
 import Game.API (GameState, Location, LocationId, PlayerOption)
 import Game.Data.Ids (dinerId, forestId, mayorOfficeId, parkId, playerOfficeId, townSquareId)
-import Game.Data.Locations.Diner (dinerBaseOptions, dinerLocation)
-import Game.Data.Locations.Forest (forestBaseOptions, forestLocation)
-import Game.Data.Locations.MayorOffice (mayorOfficeBaseOptions, mayorOfficeLocation)
-import Game.Data.Locations.Park (parkBaseOptions, parkLocation)
+import Game.Data.Locations.Diner (dinerBaseOptions, dinerLocation, dinerMaps)
+import Game.Data.Locations.Forest (forestBaseOptions, forestLocation, forestMaps)
+import Game.Data.Locations.MayorOffice (mayorOfficeBaseOptions, mayorOfficeLocation, mayorOfficeMaps)
+import Game.Data.Locations.Park (parkBaseOptions, parkLocation, parkMaps)
 import Game.Data.Locations.PlayerOffice (playerOfficeBaseOptions, playerOfficeLocation, playerOfficeMaps)
 import Game.Data.Locations.TownSquare (townSquareBaseOptions, townSquareLocation, townSquareMaps)
 import Game.Map (TileMap)
@@ -47,4 +47,8 @@ locationMaps :: LocationId -> Array TileMap
 locationMaps locId
   | locId == playerOfficeId = playerOfficeMaps
   | locId == townSquareId   = townSquareMaps
+  | locId == mayorOfficeId  = mayorOfficeMaps
+  | locId == dinerId        = dinerMaps
+  | locId == parkId         = parkMaps
+  | locId == forestId       = forestMaps
   | otherwise = []

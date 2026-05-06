@@ -2,6 +2,7 @@ module Game.Data.Locations.Forest where
 
 import Game.API (GameState, Location, OptionAction(..), PlayerOption)
 import Game.Data.Ids (forestId, parkId)
+import Game.Map (ExitKind(..), TileMap)
 
 forestLocation :: Location
 forestLocation =
@@ -11,6 +12,31 @@ forestLocation =
   , dayDescription: "Tall pines crowd out the town noise. A narrow footpath leads into a clearing where the undergrowth looks recently disturbed."
   , nightDescription: "The forest path is dark and close, with branches clicking overhead. Something about the clearing ahead feels deliberate."
   }
+
+forestMaps :: Array TileMap
+forestMaps =
+  [ { id: "forest"
+    , name: "Forest"
+    , rows:
+        [ "######################"
+        , "#....................#"
+        , "#....................#"
+        , "#....###.............#"
+        , "#....................#"
+        , "#.............###....#"
+        , ">....................#"
+        , "#....................#"
+        , "#....###.............#"
+        , "#....................#"
+        , "#....................#"
+        , "######################"
+        ]
+    , exits:
+        [ { x: 0, y: 6, kind: ToLocation "park" }
+        ]
+    , interactions: []
+    }
+  ]
 
 forestBaseOptions :: GameState -> Array PlayerOption
 forestBaseOptions _ =

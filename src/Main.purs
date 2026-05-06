@@ -57,14 +57,40 @@ type MapUIState =
   }
 
 initialMapState :: MapUIState
-initialMapState = { mapId: "office", playerX: 10, playerY: 4 }
+initialMapState = mapStateForLocation Nothing (LocationId "player-office")
 
 -- | Derive the map to show based on the current game location.
 -- | Locations without a dedicated map get an empty mapId.
-mapStateForLocation :: LocationId -> MapUIState
-mapStateForLocation (LocationId "player-office") = { mapId: "office",       playerX: 10, playerY: 4 }
-mapStateForLocation (LocationId "town-square")   = { mapId: "town-square",  playerX: 2, playerY: 1 }
-mapStateForLocation _ = { mapId: "", playerX: 0, playerY: 0 }
+mapStateForLocation :: Maybe LocationId -> LocationId -> MapUIState
+mapStateForLocation fromLoc (LocationId "player-office") =
+  case fromLoc of
+    Just (LocationId "town-square") -> { mapId: "office", playerX: 10, playerY: 7 }
+    _ -> { mapId: "office", playerX: 10, playerY: 4 }
+mapStateForLocation fromLoc (LocationId "town-square") =
+  case fromLoc of
+    Just (LocationId "player-office") -> { mapId: "town-square", playerX: 1, playerY: 1 }
+    Just (LocationId "mayor-office")  -> { mapId: "town-square", playerX: 10, playerY: 1 }
+    Just (LocationId "park")          -> { mapId: "town-square", playerX: 8, playerY: 11 }
+    Just (LocationId "diner")         -> { mapId: "town-square", playerX: 13, playerY: 11 }
+    _ -> { mapId: "town-square", playerX: 2, playerY: 1 }
+mapStateForLocation fromLoc (LocationId "mayor-office") =
+  case fromLoc of
+    Just (LocationId "town-square") -> { mapId: "mayor-office", playerX: 10, playerY: 8 }
+    _ -> { mapId: "mayor-office", playerX: 10, playerY: 8 }
+mapStateForLocation fromLoc (LocationId "diner") =
+  case fromLoc of
+    Just (LocationId "town-square") -> { mapId: "diner", playerX: 10, playerY: 1 }
+    _ -> { mapId: "diner", playerX: 10, playerY: 1 }
+mapStateForLocation fromLoc (LocationId "park") =
+  case fromLoc of
+    Just (LocationId "town-square") -> { mapId: "park", playerX: 10, playerY: 1 }
+    Just (LocationId "forest")      -> { mapId: "park", playerX: 20, playerY: 6 }
+    _ -> { mapId: "park", playerX: 10, playerY: 1 }
+mapStateForLocation fromLoc (LocationId "forest") =
+  case fromLoc of
+    Just (LocationId "park") -> { mapId: "forest", playerX: 1, playerY: 6 }
+    _ -> { mapId: "forest", playerX: 1, playerY: 6 }
+mapStateForLocation _ _ = { mapId: "", playerX: 0, playerY: 0 }
 
 -- | Find the tile map for the current UI state and game location.
 findCurrentMap :: MapUIState -> GameState -> Maybe Map.TileMap
@@ -255,7 +281,7 @@ runChoice picked mapState state = do
   let result = selectOption gameData picked state
   let newMapState =
         if result.state.location.id /= state.location.id
-        then mapStateForLocation result.state.location.id
+    then mapStateForLocation (Just state.location.id) result.state.location.id
         else mapState   -- in-room action: keep the player's tile position
   runLoop newMapState result.state 0 (Just result.reply)
 
@@ -285,7 +311,7 @@ handleMove mapState { dx, dy } state page =
                   let result = applyAction gameData Nothing (MoveToAction (LocationId locId)) state
                       newMapState =
                         if result.state.location.id /= state.location.id
-                        then mapStateForLocation result.state.location.id
+                        then mapStateForLocation (Just state.location.id) result.state.location.id
                         else mapState   -- move blocked, stay put
                   in runLoop newMapState result.state 0 (Just result.reply)
             Nothing ->
@@ -306,7 +332,7 @@ handleInteract mapState state page =
           let result = applyAction gameData (Just interaction.label) interaction.action state
               newMapState =
                 if result.state.location.id /= state.location.id
-                then mapStateForLocation result.state.location.id
+                then mapStateForLocation (Just state.location.id) result.state.location.id
                 else mapState
           in runLoop newMapState result.state 0 (Just result.reply)
 

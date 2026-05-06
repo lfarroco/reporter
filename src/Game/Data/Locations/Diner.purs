@@ -2,6 +2,7 @@ module Game.Data.Locations.Diner where
 
 import Game.API (GameState, Location, OptionAction(..), PlayerOption)
 import Game.Data.Ids (dinerId, townSquareId)
+import Game.Map (ExitKind(..), TileMap)
 
 dinerLocation :: Location
 dinerLocation =
@@ -11,6 +12,29 @@ dinerLocation =
   , dayDescription: "The diner smells like burnt coffee and decades of accumulated grease. A handwritten sign reads 'VOTED BEST EGGS 1987.' A health inspection certificate on the wall has been strategically covered by a calendar from two years ago."
   , nightDescription: "The diner is closed, but the neon 'OPEN' sign still flickers uncertainly. The smell somehow persists even through the locked door."
   }
+
+dinerMaps :: Array TileMap
+dinerMaps =
+  [ { id: "diner"
+    , name: "Sal's Diner"
+    , rows:
+        [ "##########>#########"
+        , "#..................#"
+        , "#..................#"
+        , "#..DDDDDD..........#"
+        , "#..................#"
+        , "#..........DDDDD...#"
+        , "#..................#"
+        , "#..................#"
+        , "#..................#"
+        , "####################"
+        ]
+    , exits:
+        [ { x: 10, y: 0, kind: ToLocation "town-square" }
+        ]
+    , interactions: []
+    }
+  ]
 
 dinerBaseOptions :: GameState -> Array PlayerOption
 dinerBaseOptions _ =
