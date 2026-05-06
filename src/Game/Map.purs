@@ -5,13 +5,10 @@ module Game.Map
   , TileInteraction
   , ExitKind(..)
   , Pos
-  , findMap
   , isWalkable
   , exitAt
   , adjacentInteraction
   , renderMap
-  , officeMap
-  , streetMap
   ) where
 
 import Prelude
@@ -21,7 +18,7 @@ import Data.Maybe (Maybe(..))
 import Data.String as String
 import Data.String.CodeUnits as CodeUnits
 
-import Game.API.Types (OptionAction(..))
+import Game.API.Types (OptionAction)
 
 -- | A 2D position on a tile map.
 type Pos = { x :: Int, y :: Int }
@@ -58,9 +55,9 @@ type TileMap =
   , interactions :: Array TileInteraction
   }
 
--- | '#' walls and 'D' furniture are impassable; everything else is floor.
+-- | '#' walls, 'D' furniture, 'N' notice board are impassable; everything else is floor.
 isPassable :: Char -> Boolean
-isPassable c = c /= '#' && c /= 'D'
+isPassable c = c /= '#' && c /= 'D' && c /= 'N'
 
 getTileChar :: TileMap -> Pos -> Maybe Char
 getTileChar tileMap { x, y } = do
@@ -86,21 +83,7 @@ adjacentInteraction tileMap { x, y } =
   in
     Array.findMap at neighbors
 
--- ---------------------------------------------------------------------------
--- Emoji rendering
--- ---------------------------------------------------------------------------
-
--- | Map an internal tile character to its 2-column-wide emoji glyph.
-tileGlyph :: Char -> String
-tileGlyph '#' = "🧱"
-tileGlyph 'D' = "🗄️"
-tileGlyph '>' = "🚪"
-tileGlyph _   = "  "   -- floor = two spaces
-
-playerGlyph :: String
-playerGlyph = "🧑"
-
--- | Render the map with emoji tiles, placing the player glyph at their pos.
+-- | Render the tile map, placing '@' at the player's position.
 renderMap :: TileMap -> Pos -> String
 renderMap tileMap { x: px, y: py } =
   String.joinWith "\n" (Array.mapWithIndex renderRow tileMap.rows)
@@ -109,74 +92,8 @@ renderMap tileMap { x: px, y: py } =
     String.joinWith ""
       ( Array.mapWithIndex
           (\colIdx c ->
-            if colIdx == px && rowIdx == py then playerGlyph
-            else tileGlyph c
+            if colIdx == px && rowIdx == py then "@"
+            else CodeUnits.singleton c
           )
           (CodeUnits.toCharArray rowStr)
       )
-
--- ---------------------------------------------------------------------------
--- Map definitions
--- '#' = wall  '.' = floor  'D' = desk (impassable)  '>' = exit
--- ---------------------------------------------------------------------------
-
--- | The player's office interior (26×9).
--- | Door gap at (12, 8) leads to the street.
--- | Desk tiles at (4,2) and (5,2); interact with z to use the typewriter.
-officeMap :: TileMap
-officeMap =
-  { id: "office"
-  , name: "Player Office"
-  , rows:
-      [ "##########################"
-      , "#........................#"
-      , "#...DD...................#"
-      , "#........................#"
-      , "#........................#"
-      , "#........................#"
-      , "#........................#"
-      , "#........................#"
-      , "############.#############"
-      ]
-  , exits:
-      [ { x: 12, y: 8, kind: ToMap { mapId: "street", enterX: 12, enterY: 1 } }
-      ]
-  , interactions:
-      [ { x: 4, y: 2, label: "Use typewriter", action: OpenStoryBuilderAction }
-      , { x: 5, y: 2, label: "Use typewriter", action: OpenStoryBuilderAction }
-      ]
-  }
-
--- | The street outside the office (26×12).
--- | Exit at (12, 0) goes back inside.
--- | Exit at (24, 10) triggers the Town Square game transition.
-streetMap :: TileMap
-streetMap =
-  { id: "street"
-  , name: "Street"
-  , rows:
-      [ "############.#############"
-      , "#........................#"
-      , "#........................#"
-      , "#........................#"
-      , "#........................#"
-      , "#........................#"
-      , "#........................#"
-      , "#........................#"
-      , "#........................#"
-      , "#........................#"
-      , "#......................>.#"
-      , "##########################"
-      ]
-  , exits:
-      [ { x: 12, y:  0, kind: ToMap { mapId: "office", enterX: 12, enterY: 7 } }
-      , { x: 23, y: 10, kind: ToLocation "town-square" }
-      ]
-  , interactions: []
-  }
-
-allMaps :: Array TileMap
-allMaps = [ officeMap, streetMap ]
-
-findMap :: String -> Maybe TileMap
-findMap mapId = Array.find (\m -> m.id == mapId) allMaps

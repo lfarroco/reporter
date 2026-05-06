@@ -22,6 +22,7 @@ import Effect (Effect)
 import Effect.Console (log)
 import Game.API (GameState, LocationId(..), OptionAction(..), TimeOfDay(..), applyAction, currentOptions, describeLocation, selectOption)
 import Game.Data (gameData, initialState)
+import Game.Data.Locations (locationMaps)
 import Game.Map as Map
 
 -- | True when the tile map should be rendered and wasd/z are active.
@@ -56,13 +57,19 @@ type MapUIState =
   }
 
 initialMapState :: MapUIState
-initialMapState = { mapId: "office", playerX: 12, playerY: 4 }
+initialMapState = { mapId: "office", playerX: 10, playerY: 4 }
 
 -- | Derive the map to show based on the current game location.
 -- | Locations without a dedicated map get an empty mapId.
 mapStateForLocation :: LocationId -> MapUIState
-mapStateForLocation (LocationId "player-office") = { mapId: "office", playerX: 12, playerY: 4 }
+mapStateForLocation (LocationId "player-office") = { mapId: "office",       playerX: 10, playerY: 4 }
+mapStateForLocation (LocationId "town-square")   = { mapId: "town-square",  playerX: 13, playerY: 7 }
 mapStateForLocation _ = { mapId: "", playerX: 0, playerY: 0 }
+
+-- | Find the tile map for the current UI state and game location.
+findCurrentMap :: MapUIState -> GameState -> Maybe Map.TileMap
+findCurrentMap mapState state =
+  Array.find (\m -> m.id == mapState.mapId) (locationMaps state.location.id)
 
 -- ---------------------------------------------------------------------------
 
@@ -127,9 +134,9 @@ frameForState mapState state page lastMessage =
           Nothing -> ""
       mapSection =
         if isMapMode mapState state then
-          case Map.findMap mapState.mapId of
+          case findCurrentMap mapState state of
             Just tileMap ->
-              "[ " <> tileMap.name <> " ]  (wasd: move  z: interact)\n"
+              "(wasd: move  z: interact)\n"
                 <> Map.renderMap tileMap { x: mapState.playerX, y: mapState.playerY }
                 <> "\n"
             Nothing -> ""
@@ -142,9 +149,9 @@ frameForState mapState state page lastMessage =
       , "| " <> status
       , "+----------------------------------------------------------------------+"
       , ""
-      , mapSection
       , locationText
       , ""
+      , mapSection
       , "Available options:"
       , renderNumberedListPage safePage optionLabels
       , ""
@@ -169,7 +176,7 @@ handleMove mapState { dx, dy } state page =
   let
     newPos = { x: mapState.playerX + dx, y: mapState.playerY + dy }
   in
-    case Map.findMap mapState.mapId of
+    case findCurrentMap mapState state of
       Nothing ->
         runLoop mapState state page Nothing
       Just tileMap ->
@@ -198,7 +205,7 @@ handleMove mapState { dx, dy } state page =
 -- | Handle the `z` interact key: fire the nearest adjacent tile interaction.
 handleInteract :: MapUIState -> GameState -> Int -> Effect Unit
 handleInteract mapState state page =
-  case Map.findMap mapState.mapId of
+  case findCurrentMap mapState state of
     Nothing ->
       runLoop mapState state page (Just "Nothing to interact with.")
     Just tileMap ->

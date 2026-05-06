@@ -10,8 +10,9 @@ import Game.Data.Locations.Diner (dinerBaseOptions, dinerLocation)
 import Game.Data.Locations.Forest (forestBaseOptions, forestLocation)
 import Game.Data.Locations.MayorOffice (mayorOfficeBaseOptions, mayorOfficeLocation)
 import Game.Data.Locations.Park (parkBaseOptions, parkLocation)
-import Game.Data.Locations.PlayerOffice (playerOfficeBaseOptions, playerOfficeLocation)
-import Game.Data.Locations.TownSquare (townSquareBaseOptions, townSquareLocation)
+import Game.Data.Locations.PlayerOffice (playerOfficeBaseOptions, playerOfficeLocation, playerOfficeMaps)
+import Game.Data.Locations.TownSquare (townSquareBaseOptions, townSquareLocation, townSquareMaps)
+import Game.Map (TileMap)
 
 allLocations :: Array Location
 allLocations =
@@ -41,3 +42,9 @@ baseLocationOptions state =
   case Array.find (\entry -> entry.locationId == state.location.id) locationOptionProviders of
     Just entry -> entry.options state
     Nothing -> []
+
+locationMaps :: LocationId -> Array TileMap
+locationMaps locId
+  | locId == playerOfficeId = playerOfficeMaps
+  | locId == townSquareId   = townSquareMaps
+  | otherwise = []
