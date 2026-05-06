@@ -199,6 +199,7 @@ storyContribution :: StoryContribution
 storyContribution =
   { name: "Mystery Smell"
   , leads
+  , outcomes: []
   , dialogueContributions:
       [ { dialogueId: mabelDialogueId, node: Just "mabel-smell", options: mabelSmellOptions }
       , { dialogueId: salDialogueId, node: Just "sal-kitchen", options: salKitchenOptions }

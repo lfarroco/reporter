@@ -1,10 +1,14 @@
-module Game.Data.Stories.GnomeTheft where
+module Game.Data.Stories.GnomeTheft
+  ( timmyGnomesOptions
+  , storyContribution
+  )
+  where
 
 import Prelude
 
 import Data.Foldable (any, elem)
 import Data.Maybe (Maybe(..))
-import Game.API (Lead, LeadId(..), LeadType(..), GameState, LocationId(..), OptionAction(..), PlayerOption, StoryDimension(..), Support(..), TimeOfDay(..), leadGate, trustGate)
+import Game.API (Lead, LeadId(..), LeadType(..), GameState, LocationId(..), OptionAction(..), PlayerOption, StoryDimension(..), StoryOutcome, Support(..), TimeOfDay(..), isActiveOutcome, leadGate, trustGate)
 import Game.Data.Ids (forestId, groundskeeperDialogueId, mabelDialogueId, parkId, playerOfficeId, salDialogueId, timmyDialogueId)
 import Game.Data.Items (cameraItemId)
 import Game.Data.Stories.Options (backAndLeave, eitherOption, option, optionsWhen)
@@ -145,6 +149,54 @@ mabelCirclePatternLead =
   , reactions: []
   }
 
+-- Outcome-specific leads: only one will be discoverable per playthrough
+
+groundskeeperJournalLead :: Lead
+groundskeeperJournalLead =
+  { id: LeadId "groundskeeper-journal"
+  , description: "A dog-eared notebook in the maintenance shed shows measured circle sketches. The last entry reads: 'For Albert — he always said the park needed a proper circle.'"
+  , leadType: DocumentLead
+  , restricted: false
+  , source: "Maintenance Shed"
+  , sourceDialogueId: Just groundskeeperDialogueId
+  , dimensions: [ WhoDimension, HowDimension ]
+  , supportsOrContradicts: Supports
+  , reactions: []
+  }
+
+gnomeWalkersLead :: Lead
+gnomeWalkersLead =
+  { id: LeadId "gnome-walkers"
+  , description: "Sal names three regulars who visit on a monthly schedule — and who mentioned the forest clearing as a meeting spot the last time they came in."
+  , leadType: InterviewLead
+  , restricted: false
+  , source: "Sal"
+  , sourceDialogueId: Just salDialogueId
+  , dimensions: [ WhoDimension, WhenDimension ]
+  , supportsOrContradicts: Supports
+  , reactions: []
+  }
+
+timmyDraftLead :: Lead
+timmyDraftLead =
+  { id: LeadId "timmy-draft"
+  , description: "A crumpled draft in the park's bin is dated two days before the gnomes were reported missing. The headline reads: 'Local Reporter Discovers Mysterious Gnome Circle.' The byline is Timmy's."
+  , leadType: DocumentLead
+  , restricted: false
+  , source: "Memorial Park"
+  , sourceDialogueId: Nothing
+  , dimensions: [ WhoDimension, WhenDimension ]
+  , supportsOrContradicts: Supports
+  , reactions: []
+  }
+
+outcomes :: Array StoryOutcome
+outcomes =
+  [ { id: "outcome-groundskeeper", specificLeads: [ groundskeeperJournalLead ] }
+  , { id: "outcome-gnome-walkers", specificLeads: [ gnomeWalkersLead ] }
+  , { id: "outcome-timmy-setup", specificLeads: [ timmyDraftLead ] }
+  ]
+
 leads :: Array Lead
 leads =
   [ missingGnomesLead
@@ -197,6 +249,10 @@ salGnomesOptions state =
     [ option "ask what rumors he's hearing" (SpeakAndDiscoverLeadAction "Night hikers keep saying the missing gnomes are standing in a ring in the woods. Sounds ridiculous, which is exactly why I believe it." salForestRumorLead.id)
     , option "ask if anyone was selling gnomes" (SpeakAction "No market chatter. If this was resale, someone forgot to do the resale part.")
     ]
+      <> optionsWhen
+          (isActiveOutcome "Gnome Theft" "outcome-gnome-walkers" state && gnomeTheftStarted state && not (leadGate gnomeWalkersLead.id state))
+          [ option "ask if any regulars mentioned the clearing" (SpeakAndDiscoverLeadAction "Sal taps the counter. 'Now that you ask — the Hendersons, old Pete, and Marge. All three mentioned that spot last time. All three were in that Tuesday.'" gnomeWalkersLead.id)
+          ]
       <> backAndLeave "If you solve it, I get first quote rights."
 
 groundskeeperGnomesOptions :: GameState -> Array PlayerOption
@@ -210,6 +266,10 @@ groundskeeperGnomesOptions state =
     [ option "ask what she found near the pedestals" (SpeakAndDiscoverLeadAction "Fresh drag marks, pine needles, and cut brush. The line runs straight to an old forest clearing." groundskeeperTreeLineLead.id)
     , option "ask whether she suspects someone" (SpeakAction "I suspect weirdness. That's all the evidence supports right now.")
     ]
+      <> optionsWhen
+          (isActiveOutcome "Gnome Theft" "outcome-groundskeeper" state && gnomeTheftStarted state && not (leadGate groundskeeperJournalLead.id state))
+          [ option "ask to see the maintenance shed records" (SpeakAndDiscoverLeadAction "She hesitates, then unlocks the shed. On the workbench sits a worn journal full of garden arrangement sketches, the last entry circled twice." groundskeeperJournalLead.id)
+          ]
       <> backAndLeave "If you head into the woods, bring a light."
 
 timmyGnomesOptions :: GameState -> Array PlayerOption
@@ -238,6 +298,10 @@ parkLocationOptions state =
       <> optionsWhen
           (cameraItemId `elem` state.inventory && not (gnomeTheftStarted state))
           [ option "photograph the empty gnome pedestals" (UseCameraAction "You photograph the pedestals and catch scrape lines plus fresh pine debris in the frame." gnomePhotoLead.id)
+          ]
+      <> optionsWhen
+          (isActiveOutcome "Gnome Theft" "outcome-timmy-setup" state && gnomeTheftStarted state && not (leadGate timmyDraftLead.id state))
+          [ option "search the park waste bins" (SpeakAndDiscoverLeadAction "Wedged under a crisp wrapper: a balled-up article draft, dated two days before the gnomes were reported missing. The byline is Timmy's." timmyDraftLead.id)
           ]
 
 forestHiddenOptions :: GameState -> Array PlayerOption
@@ -331,6 +395,7 @@ storyContribution :: StoryContribution
 storyContribution =
   { name: "Gnome Theft"
   , leads
+  , outcomes
   , dialogueContributions:
       [ { dialogueId: mabelDialogueId, node: Just "mabel-gnomes", options: mabelGnomesOptions }
       , { dialogueId: timmyDialogueId, node: Just "timmy-gnomes", options: timmyGnomesOptions }

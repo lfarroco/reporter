@@ -31,6 +31,9 @@ module Game.API
   , addResolvedStory
   , nextInvestigationSeed
   , pickInvestigationSecret
+  , pickOutcome
+  , activeOutcomeId
+  , isActiveOutcome
   , renderNoticeBoard
   , speechLine
   , discoverLeadReply
@@ -86,45 +89,62 @@ resolveLocation gameData locationId =
 
 createInitialState :: GameData -> LocationId -> GameState
 createInitialState gameData startLocationId =
-  { location: resolveLocation gameData startLocationId
-  , timeOfDay: Day
-  , currentHour: dayStartHour
-  , currentMinute: dayStartMinute
-  , activeDialogue: Nothing
-  , activeDialogueNode: Nothing
-  , notebookOpen: false
-  , notebookSection: NotebookSections
-  , storyBuilderOpen: false
-  , metDialogues: []
-  , npcTrust: []
-  , reputationEvents: []
-  , discoveredLeads: []
-  , selectedStoryLeads: []
-  , storyDrafts: []
-  , inventory: []
-  , credibility: 0.8
-  , insight: 3
-  , maxInsight: 5
-  , coffeeBreaksToday: 0
-  , emailInbox: []
-  , activeDailyLead: Nothing
-  , leadBoosts: []
-  , npcPatience: []
-  , dailyPublishedStories: []
-  , winPending: false
-  , gameOver: false
-  , victoryAchieved: false
-  , noticeBoard: []
-  , activeStoryId: Nothing
-  , publishConfirmPending: false
-  , askedInsightQuestions: []
-  , locationPeopleOpen: false
-  , waitMenuOpen: false
-  , unlockedLocationSecrets: []
-  , investigationSeed: 17
-  , resolvedStories: []
-  , inboxSeededToday: false
-  }
+  let
+    base =
+      { location: resolveLocation gameData startLocationId
+      , timeOfDay: Day
+      , currentHour: dayStartHour
+      , currentMinute: dayStartMinute
+      , activeDialogue: Nothing
+      , activeDialogueNode: Nothing
+      , notebookOpen: false
+      , notebookSection: NotebookSections
+      , storyBuilderOpen: false
+      , metDialogues: []
+      , npcTrust: []
+      , reputationEvents: []
+      , discoveredLeads: []
+      , selectedStoryLeads: []
+      , storyDrafts: []
+      , inventory: []
+      , credibility: 0.8
+      , insight: 3
+      , maxInsight: 5
+      , coffeeBreaksToday: 0
+      , emailInbox: []
+      , activeDailyLead: Nothing
+      , leadBoosts: []
+      , npcPatience: []
+      , dailyPublishedStories: []
+      , winPending: false
+      , gameOver: false
+      , victoryAchieved: false
+      , noticeBoard: []
+      , activeStoryId: Nothing
+      , publishConfirmPending: false
+      , askedInsightQuestions: []
+      , locationPeopleOpen: false
+      , waitMenuOpen: false
+      , unlockedLocationSecrets: []
+      , investigationSeed: 17
+      , resolvedStories: []
+      , inboxSeededToday: false
+      , activeStoryOutcomes: []
+      }
+  in
+    Array.foldl
+      ( \st story ->
+          if Array.null story.outcomes then st
+          else case pickOutcome story.outcomes st.investigationSeed of
+            Nothing -> st
+            Just { outcomeId, nextSeed } ->
+              st
+                { activeStoryOutcomes = st.activeStoryOutcomes <> [ { storyName: story.name, outcomeId } ]
+                , investigationSeed = nextSeed
+                }
+      )
+      base
+      gameData.stories
 
 
 describeLocation :: GameData -> GameState -> String
@@ -379,6 +399,27 @@ pickInvestigationSecret secrets seed =
         Just secret -> Just { secret, nextSeed }
         Nothing -> Nothing
 
+pickOutcome :: Array StoryOutcome -> Int -> Maybe { outcomeId :: String, nextSeed :: Int }
+pickOutcome outcomes seed =
+  if Array.null outcomes then
+    Nothing
+  else
+    let
+      nextSeed = nextInvestigationSeed seed
+      index = nextSeed `mod` Array.length outcomes
+    in
+      case Array.index outcomes index of
+        Just outcome -> Just { outcomeId: outcome.id, nextSeed }
+        Nothing -> Nothing
+
+activeOutcomeId :: String -> GameState -> Maybe String
+activeOutcomeId storyName state =
+  map _.outcomeId (Array.find (\e -> e.storyName == storyName) state.activeStoryOutcomes)
+
+isActiveOutcome :: String -> String -> GameState -> Boolean
+isActiveOutcome storyName outcomeId state =
+  activeOutcomeId storyName state == Just outcomeId
+
 renderNoticeBoard :: GameState -> String
 renderNoticeBoard { noticeBoard } =
   if Array.null noticeBoard then
@@ -511,7 +552,18 @@ publishStory :: GameData -> GameState -> StepResult
 publishStory gameData state =
   let
     leads = selectedLeadsForActiveStory gameData state
-    truth = truthScore leads
+    storyOutcomes =
+      case state.activeStoryId of
+        Just storyName ->
+          case Array.find (\s -> s.name == storyName) gameData.stories of
+            Just story -> story.outcomes
+            Nothing -> []
+        Nothing -> []
+    scoringLeads =
+      case state.activeStoryId of
+        Just storyName -> outcomeAdjustedLeads storyName state storyOutcomes leads
+        Nothing -> leads
+    truth = truthScore scoringLeads
     completeness = completenessScore leads
   in
     if Array.null leads then

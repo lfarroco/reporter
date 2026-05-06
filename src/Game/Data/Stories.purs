@@ -19,7 +19,9 @@ allStories =
   ]
 
 allLeads :: Array Lead
-allLeads = Array.concatMap _.leads allStories
+allLeads =
+  Array.concatMap _.leads allStories
+    <> Array.concatMap (\s -> Array.concatMap _.specificLeads s.outcomes) allStories
 
 allNoticeboardLeads :: Array String
 allNoticeboardLeads = Array.concatMap _.noticeboardLeads allStories

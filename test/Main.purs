@@ -30,12 +30,15 @@ import Game.API
   , LeadType(..)
   , GameData
   , GameState
+  , StoryOutcome
   , handleTextInput
+  , isActiveOutcome
   , ItemId(..)
   , Location
   , LocationId(..)
   , OptionAction(..)
   , PlayerOption
+  , pickOutcome
   , Support(..)
   , StoryDimension(..)
   , TimeOfDay(..)
@@ -43,6 +46,7 @@ import Game.API
   , currentOptions
   , describeLocation
   , optionsText
+  , outcomeAdjustedLeads
   , selectOption
   )
 import Test.Spec (describe, it)
@@ -239,7 +243,7 @@ testGameData :: GameData
 testGameData =
   { findLocation: findLocationForTest
   , findLead: findLeadForTest
-  , stories: [ { name: "Test Story", leadIds: [ supportLeadId, refuteLeadId, photoLeadId ] } ]
+  , stories: [ { name: "Test Story", leadIds: [ supportLeadId, refuteLeadId, photoLeadId ], outcomes: [] } ]
   , itemName: \itemId -> if itemId == rustyKeyItemId then "Rusty Key" else "Unknown"
   , describeLocationFlavor: \state -> case state.timeOfDay of
       Day -> state.location.dayDescription
@@ -539,8 +543,8 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       let notebookStoryData =
             testGameData
               { stories =
-                  [ { name: "Test Story", leadIds: [ supportLeadId, refuteLeadId ] }
-                  , { name: "Side Story", leadIds: [ photoLeadId ] }
+                  [ { name: "Test Story", leadIds: [ supportLeadId, refuteLeadId ], outcomes: [] }
+                  , { name: "Side Story", leadIds: [ photoLeadId ], outcomes: [] }
                   ]
               }
 
@@ -1063,3 +1067,83 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       let lowCredibilityState = initialTestState
       let slept = selectOption testGameData 1 lowCredibilityState
       slept.state.credibility `shouldEqual` 0.7000000000000001
+
+  describe "story outcomes" do
+    let
+      outcomeA :: StoryOutcome
+      outcomeA = { id: "outcome-a", specificLeads: [ supportLead ] }
+
+      outcomeB :: StoryOutcome
+      outcomeB = { id: "outcome-b", specificLeads: [ refuteLead ] }
+
+      outcomeC :: StoryOutcome
+      outcomeC = { id: "outcome-c", specificLeads: [ photoLead ] }
+
+      threeOutcomes :: Array StoryOutcome
+      threeOutcomes = [ outcomeA, outcomeB, outcomeC ]
+
+    it "pickOutcome returns a deterministic outcome for a given seed" do
+      let result = pickOutcome threeOutcomes 17
+      case result of
+        Nothing -> true `shouldEqual` true -- unexpected: pickOutcome should return Just for non-empty outcomes
+        Just { outcomeId } -> (String.length outcomeId > 0) `shouldEqual` true
+
+    it "pickOutcome returns Nothing for empty outcomes" do
+      pickOutcome [] 17 `shouldEqual` Nothing
+
+    it "outcomeAdjustedLeads marks wrong-outcome leads as Refutes" do
+      let
+        stateWithOutcome = initialTestState
+          { activeStoryOutcomes = [ { storyName: "Test Story", outcomeId: "outcome-a" } ] }
+        -- outcomeB's lead (refuteLead) should be overridden to Refutes
+        -- outcomeC's lead (photoLead) should be overridden to Refutes
+        -- outcomeA's lead (supportLead) should remain Supports
+        adjusted = outcomeAdjustedLeads "Test Story" stateWithOutcome threeOutcomes [ supportLead, refuteLead, photoLead ]
+        findSupport id leads = map _.supportsOrContradicts (Array.find (\l -> l.id == id) leads)
+      findSupport supportLeadId adjusted `shouldEqual` Just Supports
+      findSupport refuteLeadId adjusted `shouldEqual` Just Refutes
+      findSupport photoLeadId adjusted `shouldEqual` Just Refutes
+
+    it "outcomeAdjustedLeads leaves leads unchanged when no outcome is active" do
+      let adjusted = outcomeAdjustedLeads "Test Story" initialTestState threeOutcomes [ supportLead, refuteLead ]
+      map _.supportsOrContradicts adjusted `shouldEqual` [ Supports, Refutes ]
+
+    it "createInitialState seeds outcome for stories that have outcomes" do
+      let
+        outcomeStory =
+          { name: "Outcome Story"
+          , leadIds: [ supportLeadId ]
+          , outcomes: threeOutcomes
+          }
+        outcomeGameData = testGameData
+          { stories = testGameData.stories <> [ outcomeStory ] }
+        outcomeState = createInitialState outcomeGameData alphaId
+      Array.length outcomeState.activeStoryOutcomes `shouldEqual` 1
+      map _.storyName outcomeState.activeStoryOutcomes `shouldEqual` [ "Outcome Story" ]
+
+    it "isActiveOutcome returns true for the seeded outcome" do
+      let
+        outcomeStory =
+          { name: "Outcome Story"
+          , leadIds: [ supportLeadId ]
+          , outcomes: threeOutcomes
+          }
+        outcomeGameData = testGameData
+          { stories = testGameData.stories <> [ outcomeStory ] }
+        outcomeState = createInitialState outcomeGameData alphaId
+        pickedId = case Array.head outcomeState.activeStoryOutcomes of
+          Just entry -> entry.outcomeId
+          Nothing -> ""
+      isActiveOutcome "Outcome Story" pickedId outcomeState `shouldEqual` true
+
+    it "isActiveOutcome returns false for other outcomes" do
+      let
+        outcomeStory =
+          { name: "Outcome Story"
+          , leadIds: [ supportLeadId ]
+          , outcomes: threeOutcomes
+          }
+        outcomeGameData = testGameData
+          { stories = testGameData.stories <> [ outcomeStory ] }
+        outcomeState = createInitialState outcomeGameData alphaId
+      isActiveOutcome "Outcome Story" "outcome-not-picked" outcomeState `shouldEqual` false

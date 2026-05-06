@@ -6,7 +6,7 @@ import Data.Array as Array
 import Data.Foldable (elem)
 import Data.Int as Int
 import Data.Maybe (Maybe(..))
-import Game.API.Types (GameState, Lead, LeadBoost, LeadId, LeadType(..), Support(..))
+import Game.API.Types (GameState, Lead, LeadBoost, LeadId, LeadType(..), StoryOutcome, Support(..))
 
 clampPercent :: Number -> Number
 clampPercent value = max 0.0 (min 100.0 value)
@@ -133,4 +133,23 @@ informationScore state leads =
     in
       total / Int.toNumber (Array.length leads)
 
+-- | For stories with multiple outcomes, override supportsOrContradicts for leads
+-- | that belong to an inactive outcome (they become Refutes for scoring purposes).
+outcomeAdjustedLeads :: String -> GameState -> Array StoryOutcome -> Array Lead -> Array Lead
+outcomeAdjustedLeads storyName state outcomes leads =
+  case Array.find (\e -> e.storyName == storyName) state.activeStoryOutcomes of
+    Nothing -> leads
+    Just { outcomeId } ->
+      let
+        wrongOutcomeLeadIds =
+          Array.concatMap
+            (\o -> if o.id == outcomeId then [] else map _.id o.specificLeads)
+            outcomes
+      in
+        map
+          (\lead ->
+            if elem lead.id wrongOutcomeLeadIds then lead { supportsOrContradicts = Refutes }
+            else lead
+          )
+          leads
 

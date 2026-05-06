@@ -2,6 +2,7 @@ module Game.Data where
 
 import Prelude
 
+import Data.Array as Array
 import Game.API (GameData, GameState, createInitialState)
 import Game.Data.Characters (describeDialogue, dialogueGreeting, locationPeopleOptions, notebookEntryForDialogue)
 import Game.Data.Ids (playerOfficeId)
@@ -13,7 +14,14 @@ gameData :: GameData
 gameData =
   { findLocation
   , findLead: compositeFindLead
-  , stories: map (\s -> { name: s.name, leadIds: map _.id s.leads }) allStories
+  , stories: map
+      ( \s ->
+          { name: s.name
+          , leadIds: map _.id s.leads <> Array.concatMap (\o -> map _.id o.specificLeads) s.outcomes
+          , outcomes: s.outcomes
+          }
+      )
+      allStories
   , itemName
   , describeLocationFlavor: compositeLocationDescription
   , locationOptions: compositeLocationOptions

@@ -54,6 +54,11 @@ data Support
 
 derive instance eqSupport :: Eq Support
 
+instance showSupport :: Show Support where
+  show Supports = "Supports"
+  show Refutes = "Refutes"
+  show Neutral = "Neutral"
+
 data Sentiment
   = Likes
   | Dislikes
@@ -147,9 +152,15 @@ type LocationSecret =
   , option :: PlayerOption
   }
 
+type StoryOutcome =
+  { id :: String
+  , specificLeads :: Array Lead
+  }
+
 type StoryInfo =
   { name :: String
   , leadIds :: Array LeadId
+  , outcomes :: Array StoryOutcome
   }
 
 type GameData =
@@ -245,6 +256,7 @@ type GameState =
   , investigationSeed :: Int
   , resolvedStories :: Array String
   , inboxSeededToday :: Boolean
+  , activeStoryOutcomes :: Array { storyName :: String, outcomeId :: String }
   }
 
 type StepResult =
