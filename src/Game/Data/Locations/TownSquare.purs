@@ -4,7 +4,7 @@ import Prelude
 
 import Data.Foldable (elem)
 import Game.API (GameState, ItemId, Location, OptionAction(..), PlayerOption)
-import Game.Data.Ids (dinerId, mayorOfficeId, parkId, playerOfficeId, townSquareId)
+import Game.Data.Ids (dinerId, mayorOfficeId, parkId, playerOfficeId, timmyDialogueId, townSquareId)
 import Game.Data.Items (pressPassItemId)
 import Game.Map (ExitKind(..), TileMap)
 
@@ -18,33 +18,39 @@ townSquareLocation =
   }
 
 -- | Town Square map (26×14).
--- | '>' at (1,7)  = back to Player Office
--- | 'N' is the notice board (impassable, interact with z)
+-- | Exits: top (x=10) mayor office, left (x=0,y=1) player office,
+-- |        bottom-left (x=8,y=12) park, bottom-right (x=13,y=12) diner.
+-- | N = notice board (impassable, z to read)
+-- | T = Timmy (impassable, z to talk)
 townSquareMaps :: Array TileMap
 townSquareMaps =
   [ { id: "town-square"
     , name: "Town Square"
     , rows:
-        [ "##########################"
-        , "#........................#"
-        , "#........................#"
-        , "#........................#"
+        [ "##########>###############"
+        , ">........................#"
         , "#........................#"
         , "#....N...................#"
         , "#........................#"
-        , ">........................#"
+        , "#..T.....................#"
         , "#........................#"
         , "#........................#"
         , "#........................#"
         , "#........................#"
         , "#........................#"
+        , "#........................#"
+        , "########>####>############"
         , "##########################"
         ]
     , exits:
-        [ { x: 0, y: 7, kind: ToLocation "player-office" }
+        [ { x: 10, y:  0, kind: ToLocation "mayor-office"  }
+        , { x:  0, y:  1, kind: ToLocation "player-office" }
+        , { x:  8, y: 12, kind: ToLocation "park"          }
+        , { x: 13, y: 12, kind: ToLocation "diner"         }
         ]
     , interactions:
-        [ { x: 5, y: 5, label: "Read notice board", action: ReadNoticeBoardAction }
+        [ { x: 5, y: 3, label: "Read notice board", action: ReadNoticeBoardAction         }
+        , { x: 3, y: 5, label: "Talk to Timmy",     action: StartDialogueAction timmyDialogueId }
         ]
     }
   ]

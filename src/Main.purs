@@ -63,7 +63,7 @@ initialMapState = { mapId: "office", playerX: 10, playerY: 4 }
 -- | Locations without a dedicated map get an empty mapId.
 mapStateForLocation :: LocationId -> MapUIState
 mapStateForLocation (LocationId "player-office") = { mapId: "office",       playerX: 10, playerY: 4 }
-mapStateForLocation (LocationId "town-square")   = { mapId: "town-square",  playerX: 13, playerY: 7 }
+mapStateForLocation (LocationId "town-square")   = { mapId: "town-square",  playerX: 2, playerY: 1 }
 mapStateForLocation _ = { mapId: "", playerX: 0, playerY: 0 }
 
 -- | Find the tile map for the current UI state and game location.

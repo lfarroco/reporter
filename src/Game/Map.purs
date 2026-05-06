@@ -55,9 +55,9 @@ type TileMap =
   , interactions :: Array TileInteraction
   }
 
--- | '#' walls, 'D' furniture, 'N' notice board are impassable; everything else is floor.
+-- | '#' walls, 'D' furniture, 'N' notice board, 'T' NPC are impassable.
 isPassable :: Char -> Boolean
-isPassable c = c /= '#' && c /= 'D' && c /= 'N'
+isPassable c = c /= '#' && c /= 'D' && c /= 'N' && c /= 'T'
 
 getTileChar :: TileMap -> Pos -> Maybe Char
 getTileChar tileMap { x, y } = do
