@@ -337,7 +337,7 @@ playerOfficeLocationOptions state =
 mabelRootOptions :: GameState -> Array PlayerOption
 mabelRootOptions state =
   optionsWhen
-    (gnomeTheftResolved state || leadGate missingGnomesLead.id state)
+    (gnomeTheftStarted state)
     [ eitherOption
         (gnomeTheftResolved state)
         (option "ask about the forest-circle aftermath" (SetDialogueNodeAction "mabel-gnomes" "You found them in a circle, and somehow that is both reassuring and alarming."))
