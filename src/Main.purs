@@ -251,16 +251,26 @@ frameForState mapState state page lastMessage =
             case lastMessage of
               Just message -> "Last event:\n" <> message <> "\n\n"
               Nothing -> ""
+          mapMode = isMapMode mapState state
           mapSection =
-            if isMapMode mapState state then
+            if mapMode then
               case findCurrentMap mapState state of
                 Just tileMap ->
-                  "(wasd: move  z: interact)\n"
+                  "wasd: move  z: interact  n: notebook  .: wait 30min\n"
                     <> Map.renderMap tileMap { x: mapState.playerX, y: mapState.playerY }
                     <> "\n"
                 Nothing -> ""
             else ""
           helpText = renderListPromptHelp totalPages
+          optionsSection =
+            if mapMode then []
+            else
+              [ "Available options:"
+              , renderNumberedListPage safePage optionLabels
+              , ""
+              , helpText
+              , ""
+              ]
         in
           String.joinWith "\n" $
             header <>
@@ -268,12 +278,8 @@ frameForState mapState state page lastMessage =
             , locationText
             , ""
             , mapSection
-            , "Available options:"
-            , renderNumberedListPage safePage optionLabels
-            , ""
-            , helpText
-            , ""
-            , messageSection
+            ] <> optionsSection <>
+            [ messageSection
             ]
 
 runChoice :: Int -> MapUIState -> GameState -> Effect Unit
@@ -351,6 +357,12 @@ handleInput rawInput mapState state page _ =
       "a" -> handleMove mapState { dx: -1, dy:  0 } state page
       "d" -> handleMove mapState { dx:  1, dy:  0 } state page
       "z" -> handleInteract mapState state page
+      "n" | isMapMode mapState state ->
+        let result = applyAction gameData (Just "view notebook") ViewNotebookAction state
+        in runLoop mapState result.state 0 (Just result.reply)
+      "." | isMapMode mapState state ->
+        let result = applyAction gameData (Just "wait 30 minutes") (WaitAction 30) state
+        in runLoop mapState result.state 0 (Just result.reply)
       _ ->
         case parseListCommand rawInput of
           ListQuit ->
