@@ -325,7 +325,7 @@ handleInteract mapState state page =
     Nothing ->
       runLoop mapState state page (Just "Nothing to interact with.")
     Just tileMap ->
-      case Map.adjacentInteraction tileMap { x: mapState.playerX, y: mapState.playerY } of
+      case Map.adjacentInteraction tileMap state { x: mapState.playerX, y: mapState.playerY } of
         Nothing ->
           runLoop mapState state page (Just "Nothing nearby to interact with.")
         Just interaction ->

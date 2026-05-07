@@ -1,6 +1,8 @@
 module Game.Data.Locations.MayorOffice where
 
 import Game.API (GameState, Location, OptionAction(..), PlayerOption)
+import Game.Data.Characters (npcIsPresent)
+import Game.Data.Characters.Mayor (mayor)
 import Game.Data.Ids (mayorDialogueId, mayorOfficeId, townSquareId)
 import Game.Map (ExitKind(..), TileMap)
 
@@ -32,9 +34,10 @@ mayorOfficeMaps =
     , exits:
         [ { x: 10, y: 9, kind: ToLocation "town-square" }
         ]
-    , interactions:
-        [ { x: 14, y: 2, label: "Talk to Mayor", action: StartDialogueAction mayorDialogueId }
-        ]
+    , interactions: \state ->
+        if npcIsPresent state.timeOfDay state.location.id mayor
+          then [ { x: 14, y: 2, label: "Talk to Mayor", action: StartDialogueAction mayorDialogueId } ]
+          else []
     }
   ]
 

@@ -4,7 +4,9 @@ import Prelude
 
 import Data.Foldable (elem)
 import Game.API (GameState, ItemId, Location, OptionAction(..), PlayerOption)
-import Game.Data.Ids (dinerId, mayorOfficeId, parkId, playerOfficeId, timmyDialogueId, townSquareId)
+import Game.Data.Characters (npcIsPresent)
+import Game.Data.Characters.Timmy (timmy)
+import Game.Data.Ids (dinerId, mayorOfficeId, parkId, playerOfficeId, townSquareId, timmyDialogueId)
 import Game.Data.Items (pressPassItemId)
 import Game.Map (ExitKind(..), TileMap)
 
@@ -48,10 +50,11 @@ townSquareMaps =
         , { x:  8, y: 12, kind: ToLocation "park"          }
         , { x: 13, y: 12, kind: ToLocation "diner"         }
         ]
-    , interactions:
-        [ { x: 5, y: 3, label: "Read notice board", action: ReadNoticeBoardAction         }
-        , { x: 3, y: 5, label: "Talk to Timmy",     action: StartDialogueAction timmyDialogueId }
-        ]
+    , interactions: \state ->
+        [ { x: 5, y: 3, label: "Read notice board", action: ReadNoticeBoardAction } ]
+          <> if npcIsPresent state.timeOfDay state.location.id timmy
+               then [ { x: 3, y: 5, label: "Talk to Timmy", action: StartDialogueAction timmyDialogueId } ]
+               else []
     }
   ]
 

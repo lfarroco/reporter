@@ -1,7 +1,12 @@
 module Game.Data.Locations.Park where
 
+import Prelude
+
 import Game.API (GameState, Location, OptionAction(..), PlayerOption)
-import Game.Data.Ids (forestId, mabelDialogueId, parkId, townSquareId)
+import Game.Data.Characters (npcIsPresent)
+import Game.Data.Characters.Groundskeeper (groundskeeper)
+import Game.Data.Characters.Mabel (mabel)
+import Game.Data.Ids (forestId, groundskeeperDialogueId, mabelDialogueId, parkId, townSquareId)
 import Game.Map (ExitKind(..), TileMap)
 
 parkLocation :: Location
@@ -23,7 +28,7 @@ parkMaps =
         , "║....................║"
         , "║....................║"
         , "║.....D...D...D......║"
-        , "║......T.............║"
+        , "║......T.....T.......║"
         , "║....................>"
         , "║....................║"
         , "║....................║"
@@ -35,9 +40,13 @@ parkMaps =
         [ { x: 10, y: 0, kind: ToLocation "town-square" }
         , { x: 21, y: 6, kind: ToLocation "forest" }
         ]
-    , interactions:
-        [ { x: 7, y: 5, label: "Talk to Mabel", action: StartDialogueAction mabelDialogueId }
-        ]
+    , interactions: \state ->
+        (if npcIsPresent state.timeOfDay state.location.id mabel
+           then [ { x: 7, y: 5, label: "Talk to Mabel", action: StartDialogueAction mabelDialogueId } ]
+           else [])
+          <> (if npcIsPresent state.timeOfDay state.location.id groundskeeper
+                then [ { x: 13, y: 5, label: "Talk to Bea", action: StartDialogueAction groundskeeperDialogueId } ]
+                else [])
     }
   ]
 

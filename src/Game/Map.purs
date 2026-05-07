@@ -18,7 +18,7 @@ import Data.Maybe (Maybe(..))
 import Data.String as String
 import Data.String.CodeUnits as CodeUnits
 
-import Game.API.Types (OptionAction)
+import Game.API.Types (GameState, OptionAction)
 
 -- | A 2D position on a tile map.
 type Pos = { x :: Int, y :: Int }
@@ -47,12 +47,13 @@ type TileInteraction =
   }
 
 -- | A tile map: a named grid of ASCII tiles, exits, and interactions.
+-- | interactions is a function of GameState so NPC tiles can reflect schedules.
 type TileMap =
   { id           :: String
   , name         :: String
   , rows         :: Array String
   , exits        :: Array MapExit
-  , interactions :: Array TileInteraction
+  , interactions :: GameState -> Array TileInteraction
   }
 
 -- | '#' walls, box-drawing wall glyphs, furniture, notice board, and NPC are impassable.
@@ -91,11 +92,11 @@ exitAt tileMap pos =
   Array.find (\e -> e.x == pos.x && e.y == pos.y) tileMap.exits
 
 -- | Return the first interaction adjacent (N/S/E/W) to the given position.
-adjacentInteraction :: TileMap -> Pos -> Maybe TileInteraction
-adjacentInteraction tileMap { x, y } =
+adjacentInteraction :: TileMap -> GameState -> Pos -> Maybe TileInteraction
+adjacentInteraction tileMap state { x, y } =
   let
     neighbors = [ { x, y: y - 1 }, { x, y: y + 1 }, { x: x - 1, y }, { x: x + 1, y } ]
-    at pos = Array.find (\i -> i.x == pos.x && i.y == pos.y) tileMap.interactions
+    at pos = Array.find (\i -> i.x == pos.x && i.y == pos.y) (tileMap.interactions state)
   in
     Array.findMap at neighbors
 

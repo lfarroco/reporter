@@ -1,6 +1,8 @@
 module Game.Data.Locations.Forest where
 
 import Game.API (GameState, Location, OptionAction(..), PlayerOption)
+import Game.Data.Characters (npcIsPresent)
+import Game.Data.Characters.Groundskeeper (groundskeeper)
 import Game.Data.Ids (forestId, groundskeeperDialogueId, parkId)
 import Game.Map (ExitKind(..), TileMap)
 
@@ -34,9 +36,10 @@ forestMaps =
     , exits:
         [ { x: 0, y: 6, kind: ToLocation "park" }
         ]
-    , interactions:
-        [ { x: 15, y: 7, label: "Talk to Groundskeeper", action: StartDialogueAction groundskeeperDialogueId }
-        ]
+    , interactions: \state ->
+        if npcIsPresent state.timeOfDay state.location.id groundskeeper
+          then [ { x: 15, y: 7, label: "Talk to Bea", action: StartDialogueAction groundskeeperDialogueId } ]
+          else []
     }
   ]
 

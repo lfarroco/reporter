@@ -34,7 +34,7 @@ playerOfficeMaps =
     , exits:
         [ { x: 10, y: 8, kind: ToLocation "town-square" }
         ]
-    , interactions:
+    , interactions: \_ ->
         [ { x: 2, y: 2, label: "Use typewriter", action: OpenStoryBuilderAction }
         ]
     }

@@ -1,6 +1,8 @@
 module Game.Data.Locations.Diner where
 
 import Game.API (GameState, Location, OptionAction(..), PlayerOption)
+import Game.Data.Characters (npcIsPresent)
+import Game.Data.Characters.Sal (sal)
 import Game.Data.Ids (dinerId, salDialogueId, townSquareId)
 import Game.Map (ExitKind(..), TileMap)
 
@@ -32,9 +34,10 @@ dinerMaps =
     , exits:
         [ { x: 10, y: 0, kind: ToLocation "town-square" }
         ]
-    , interactions:
-        [ { x: 14, y: 2, label: "Talk to Sal", action: StartDialogueAction salDialogueId }
-        ]
+    , interactions: \state ->
+        if npcIsPresent state.timeOfDay state.location.id sal
+          then [ { x: 14, y: 2, label: "Talk to Sal", action: StartDialogueAction salDialogueId } ]
+          else []
     }
   ]
 
