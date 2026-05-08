@@ -53,6 +53,7 @@ import Test.Spec (describe, it)
 import Test.Spec.Assertions (shouldEqual)
 import Test.Spec.Reporter.Console (consoleReporter)
 import Test.Spec.Runner (runSpec)
+import Game.Map as Map
 
 alphaId :: LocationId
 alphaId = LocationId "alpha"
@@ -387,6 +388,47 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       clampPage 1 3 `shouldEqual` 1
       clampPage 5 3 `shouldEqual` 2
       clampPage 10 0 `shouldEqual` 0
+
+  describe "Game.Map" do
+    it "treats ? investigate markers as non-walkable" do
+      let tileMap =
+            { id: "test-map"
+            , name: "Test Map"
+            , rows:
+                [ "....."
+                , "..?.."
+                , "....."
+                ]
+            , exits: []
+            , interactions: \_ -> [ { x: 2, y: 1, label: "Investigate area", action: InvestigateLocationAction } ]
+            }
+
+      Map.isWalkable tileMap { x: 2, y: 1 } `shouldEqual` false
+
+    it "returns investigate interaction when adjacent to ? tile" do
+      let tileMap =
+            { id: "test-map"
+            , name: "Test Map"
+            , rows:
+                [ "....."
+                , "..?.."
+                , "....."
+                ]
+            , exits: []
+            , interactions: \_ -> [ { x: 2, y: 1, label: "Investigate area", action: InvestigateLocationAction } ]
+            }
+      let found = Map.adjacentInteraction tileMap initialTestState { x: 2, y: 2 }
+
+      (case found of
+        Just interaction -> interaction.label == "Investigate area"
+        Nothing -> false
+      ) `shouldEqual` true
+      (case found of
+        Just interaction -> case interaction.action of
+          InvestigateLocationAction -> true
+          _ -> false
+        Nothing -> false
+      ) `shouldEqual` true
 
   describe "Game.API" do
     it "moves between connected locations and rejects invalid selections" do

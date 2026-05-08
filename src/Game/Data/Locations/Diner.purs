@@ -1,5 +1,7 @@
 module Game.Data.Locations.Diner where
 
+import Prelude
+
 import Game.API (GameState, Location, OptionAction(..), PlayerOption)
 import Game.Data.Characters (npcIsPresent)
 import Game.Data.Characters.Sal (sal)
@@ -25,7 +27,7 @@ dinerMaps =
         , "║.............T....║"
         , "║..DDDDDD..........║"
         , "║..................║"
-        , "║..........DDDDD...║"
+      , "║..........DDDDD.?.║"
         , "║..................║"
         , "║..................║"
         , "║..................║"
@@ -35,9 +37,10 @@ dinerMaps =
         [ { x: 10, y: 0, kind: ToLocation "town-square" }
         ]
     , interactions: \state ->
-        if npcIsPresent state.timeOfDay state.location.id sal
-          then [ { x: 14, y: 2, label: "Talk to Sal", action: StartDialogueAction salDialogueId } ]
-          else []
+        [ { x: 16, y: 5, label: "Investigate area", action: InvestigateLocationAction } ]
+          <> if npcIsPresent state.timeOfDay state.location.id sal
+               then [ { x: 14, y: 2, label: "Talk to Sal", action: StartDialogueAction salDialogueId } ]
+               else []
     }
   ]
 

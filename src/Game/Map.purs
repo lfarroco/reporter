@@ -56,7 +56,7 @@ type TileMap =
   , interactions :: GameState -> Array TileInteraction
   }
 
--- | '#' walls, box-drawing wall glyphs, furniture, notice board, and NPC are impassable.
+-- | '#' walls, box-drawing wall glyphs, furniture, notice board, NPC, and '?' markers are impassable.
 isPassable :: Char -> Boolean
 isPassable c =
   c /= '#'
@@ -75,6 +75,7 @@ isPassable c =
     && c /= '╤'
     && c /= 'N'
     && c /= 'T'
+    && c /= '?'
 
 getTileChar :: TileMap -> Pos -> Maybe Char
 getTileChar tileMap { x, y } = do

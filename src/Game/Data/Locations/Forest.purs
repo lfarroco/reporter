@@ -1,5 +1,7 @@
 module Game.Data.Locations.Forest where
 
+import Prelude
+
 import Game.API (GameState, Location, OptionAction(..), PlayerOption)
 import Game.Data.Characters (npcIsPresent)
 import Game.Data.Characters.Groundskeeper (groundskeeper)
@@ -23,7 +25,7 @@ forestMaps =
         [ "╔════════════════════╗"
         , "║....................║"
         , "║....................║"
-        , "║....╔═╗.............║"
+      , "║....╔═╗........?....║"
         , "║....................║"
         , "║.............╔═╗....║"
         , ">....................║"
@@ -37,9 +39,10 @@ forestMaps =
         [ { x: 0, y: 6, kind: ToLocation "park" }
         ]
     , interactions: \state ->
-        if npcIsPresent state.timeOfDay state.location.id groundskeeper
-          then [ { x: 15, y: 7, label: "Talk to Bea", action: StartDialogueAction groundskeeperDialogueId } ]
-          else []
+        [ { x: 16, y: 3, label: "Investigate area", action: InvestigateLocationAction } ]
+          <> if npcIsPresent state.timeOfDay state.location.id groundskeeper
+               then [ { x: 15, y: 7, label: "Talk to Bea", action: StartDialogueAction groundskeeperDialogueId } ]
+               else []
     }
   ]
 

@@ -1,5 +1,7 @@
 module Game.Data.Locations.MayorOffice where
 
+import Prelude
+
 import Game.API (GameState, Location, OptionAction(..), PlayerOption)
 import Game.Data.Characters (npcIsPresent)
 import Game.Data.Characters.Mayor (mayor)
@@ -22,9 +24,9 @@ mayorOfficeMaps =
     , rows:
         [ "╔══════════════════╗"
         , "║..................║"
-        , "║.............T....║"
+      , "║.............T....║"
         , "║..................║"
-        , "║.......╤..........║"
+      , "║.......╤....?.....║"
         , "║..................║"
         , "║..................║"
         , "║..................║"
@@ -35,9 +37,10 @@ mayorOfficeMaps =
         [ { x: 10, y: 9, kind: ToLocation "town-square" }
         ]
     , interactions: \state ->
-        if npcIsPresent state.timeOfDay state.location.id mayor
-          then [ { x: 14, y: 2, label: "Talk to Mayor", action: StartDialogueAction mayorDialogueId } ]
-          else []
+        [ { x: 12, y: 4, label: "Investigate area", action: InvestigateLocationAction } ]
+          <> if npcIsPresent state.timeOfDay state.location.id mayor
+               then [ { x: 14, y: 2, label: "Talk to Mayor", action: StartDialogueAction mayorDialogueId } ]
+               else []
     }
   ]
 

@@ -2,15 +2,16 @@ module Main where
 
 import Prelude
 
-import CLI.Input (promptLine, readKey)
+import CLI.Input (readKey)
 import CLI.Screen (renderScreen)
 import CLI.Terminal
   ( ListCommand(..)
   , clampPage
   , pageCount
   , parseListCommand
+  , pageSize
+  , renderCursorListPage
   , renderListPromptHelp
-  , renderNumberedListPage
   )
 import Data.Array as Array
 import Data.Int as Int
@@ -178,8 +179,8 @@ wordWrap maxWidth text =
 boxRow :: String -> String
 boxRow s = "║ " <> padRight modalInner s <> " ║"
 
-renderDialogueModal :: Maybe String -> GameState -> Array String -> String
-renderDialogueModal lastMessage state optionLabels =
+renderDialogueModal :: Maybe String -> GameState -> Array String -> Int -> String
+renderDialogueModal lastMessage state optionLabels selectedOption =
   let
     barW   = modalInner + 2
     bar c  = String.joinWith "" (Array.replicate barW c)
@@ -199,7 +200,16 @@ renderDialogueModal lastMessage state optionLabels =
         in  noBulb
       Nothing -> ""
     speechLines = if String.null speech then [ "" ] else wordWrap modalInner speech
-    optLines = Array.mapWithIndex (\i l -> show (i + 1) <> ". " <> l) optionLabels
+    optLines =
+      Array.mapWithIndex
+        (\i l ->
+          let
+            index = i + 1
+            marker = if index == selectedOption then ">" else " "
+          in
+            marker <> " " <> show index <> ". " <> l
+        )
+        optionLabels
   in
     String.joinWith "\n" $
       [ top
@@ -215,10 +225,38 @@ renderDialogueModal lastMessage state optionLabels =
       [ bottom
       ]
 
-frameForState :: MapUIState -> GameState -> Int -> Maybe String -> String
-frameForState mapState state page lastMessage =
+clampCursor :: Int -> Int -> Int
+clampCursor optionCount cursor
+  | optionCount <= 0 = 0
+  | cursor <= 0 = 1
+  | cursor > optionCount = optionCount
+  | otherwise = cursor
+
+cursorPage :: Int -> Int -> Int
+cursorPage optionCount cursor =
+  let
+    bounded = clampCursor optionCount cursor
+  in
+    if bounded <= 0 then 0 else (bounded - 1) / pageSize
+
+moveCursorUp :: Int -> Int -> Int
+moveCursorUp optionCount cursor
+  | optionCount <= 0 = 0
+  | cursor <= 1 = optionCount
+  | otherwise = cursor - 1
+
+moveCursorDown :: Int -> Int -> Int
+moveCursorDown optionCount cursor
+  | optionCount <= 0 = 0
+  | cursor >= optionCount = 1
+  | otherwise = cursor + 1
+
+frameForState :: MapUIState -> GameState -> Int -> Int -> Maybe String -> String
+frameForState mapState state page cursor lastMessage =
   let
       optionLabels = map _.label (currentOptions gameData state)
+      optionCount = Array.length optionLabels
+      safeCursor = clampCursor optionCount cursor
       status =
         clockLabel state
           <> " | " <> timeOfDayLabel state
@@ -226,11 +264,16 @@ frameForState mapState state page lastMessage =
           <> " | credibility " <> formatOneDecimal state.credibility <> " " <> credibilityMeter state.credibility
           <> " | insight " <> show state.insight
           <> " | inbox " <> show (Array.length state.emailInbox)
+      headerInnerWidth = 90
+      headerBorder fill left right = left <> String.joinWith "" (Array.replicate headerInnerWidth fill) <> right
+      statusRaw = "║ " <> status
+      statusPad = max 0 (headerInnerWidth - String.length statusRaw)
+      statusLine = statusRaw <> String.joinWith "" (Array.replicate statusPad " ") <> "║"
       header =
         [ "Local Reporter"
-        , "+----------------------------------------------------------------------+"
-        , "| " <> status
-        , "+----------------------------------------------------------------------+"
+        , headerBorder "═" "╔" "╗"
+        , statusLine
+        , headerBorder "═" "╚" "╝"
         ]
   in
     case state.activeDialogue of
@@ -238,14 +281,14 @@ frameForState mapState state page lastMessage =
         String.joinWith "\n" $
           header <>
           [ ""
-          , renderDialogueModal lastMessage state optionLabels
+          , renderDialogueModal lastMessage state optionLabels safeCursor
           , ""
-          , "Enter a number to respond."
+          , "w/s or up/down to move, enter to respond."
           ]
       Nothing ->
         let
           totalPages   = pageCount optionLabels
-          safePage     = clampPage page totalPages
+          safePage     = if isMapMode mapState state then clampPage page totalPages else cursorPage optionCount safeCursor
           locationText = stripRedundantContext (describeLocation gameData state)
           messageSection =
             case lastMessage of
@@ -266,7 +309,7 @@ frameForState mapState state page lastMessage =
             if mapMode then []
             else
               [ "Available options:"
-              , renderNumberedListPage safePage optionLabels
+              , renderCursorListPage safePage safeCursor optionLabels
               , ""
               , helpText
               , ""
@@ -289,29 +332,29 @@ runChoice picked mapState state = do
         if result.state.location.id /= state.location.id
     then mapStateForLocation (Just state.location.id) result.state.location.id
         else mapState   -- in-room action: keep the player's tile position
-  runLoop newMapState result.state 0 (Just result.reply)
+  runLoop newMapState result.state 0 1 (Just result.reply)
 
 -- | Handle a tile-map movement step.
 -- | Checks passability, fires exits (map transitions or game location moves).
-handleMove :: MapUIState -> { dx :: Int, dy :: Int } -> GameState -> Int -> Effect Unit
-handleMove mapState { dx, dy } state page =
+handleMove :: MapUIState -> { dx :: Int, dy :: Int } -> GameState -> Int -> Int -> Effect Unit
+handleMove mapState { dx, dy } state page cursor =
   let
     newPos = { x: mapState.playerX + dx, y: mapState.playerY + dy }
   in
     case findCurrentMap mapState state of
       Nothing ->
-        runLoop mapState state page Nothing
+        runLoop mapState state page cursor Nothing
       Just tileMap ->
         if not (Map.isWalkable tileMap newPos) then
           -- Bump into wall – stay put, no message
-          runLoop mapState state page Nothing
+          runLoop mapState state page cursor Nothing
         else
           case Map.exitAt tileMap newPos of
             Just exit ->
               case exit.kind of
                 Map.ToMap { mapId, enterX, enterY } ->
                   -- Cross into another tile map (still same game location)
-                  runLoop { mapId, playerX: enterX, playerY: enterY } state page Nothing
+                  runLoop { mapId, playerX: enterX, playerY: enterY } state page cursor Nothing
                 Map.ToLocation locId ->
                   -- Trigger a game-level move
                   let result = applyAction gameData Nothing (MoveToAction (LocationId locId)) state
@@ -319,80 +362,90 @@ handleMove mapState { dx, dy } state page =
                         if result.state.location.id /= state.location.id
                         then mapStateForLocation (Just state.location.id) result.state.location.id
                         else mapState   -- move blocked, stay put
-                  in runLoop newMapState result.state 0 (Just result.reply)
+                  in runLoop newMapState result.state 0 1 (Just result.reply)
             Nothing ->
               -- Normal step
-              runLoop (mapState { playerX = newPos.x, playerY = newPos.y }) state page Nothing
+              runLoop (mapState { playerX = newPos.x, playerY = newPos.y }) state page cursor Nothing
 
 -- | Handle the `z` interact key: fire the nearest adjacent tile interaction.
-handleInteract :: MapUIState -> GameState -> Int -> Effect Unit
-handleInteract mapState state page =
+handleInteract :: MapUIState -> GameState -> Int -> Int -> Effect Unit
+handleInteract mapState state page cursor =
   case findCurrentMap mapState state of
     Nothing ->
-      runLoop mapState state page (Just "Nothing to interact with.")
+      runLoop mapState state page cursor (Just "Nothing to interact with.")
     Just tileMap ->
       case Map.adjacentInteraction tileMap state { x: mapState.playerX, y: mapState.playerY } of
         Nothing ->
-          runLoop mapState state page (Just "Nothing nearby to interact with.")
+          runLoop mapState state page cursor (Just "Nothing nearby to interact with.")
         Just interaction ->
           let result = applyAction gameData (Just interaction.label) interaction.action state
               newMapState =
                 if result.state.location.id /= state.location.id
                 then mapStateForLocation (Just state.location.id) result.state.location.id
                 else mapState
-          in runLoop newMapState result.state 0 (Just result.reply)
+          in runLoop newMapState result.state 0 1 (Just result.reply)
 
-handleInput :: String -> MapUIState -> GameState -> Int -> Maybe String -> Effect Unit
-handleInput rawInput mapState state page _ =
+handleInput :: String -> MapUIState -> GameState -> Int -> Int -> Maybe String -> Effect Unit
+handleInput rawInput mapState state page cursor lastMessage =
   let
     input = toLower (String.trim rawInput)
     optionLabels = map _.label (currentOptions gameData state)
     optionCount = Array.length optionLabels
     totalPages = pageCount optionLabels
     safePage = clampPage page totalPages
+    safeCursor = clampCursor optionCount cursor
   in
     case input of
-      "w" -> handleMove mapState { dx:  0, dy: -1 } state page
-      "s" -> handleMove mapState { dx:  0, dy:  1 } state page
-      "a" -> handleMove mapState { dx: -1, dy:  0 } state page
-      "d" -> handleMove mapState { dx:  1, dy:  0 } state page
-      "z" -> handleInteract mapState state page
+      "w" | isMapMode mapState state -> handleMove mapState { dx:  0, dy: -1 } state page safeCursor
+      "s" | isMapMode mapState state -> handleMove mapState { dx:  0, dy:  1 } state page safeCursor
+      "a" | isMapMode mapState state -> handleMove mapState { dx: -1, dy:  0 } state page safeCursor
+      "d" | isMapMode mapState state -> handleMove mapState { dx:  1, dy:  0 } state page safeCursor
+      "z" | isMapMode mapState state -> handleInteract mapState state page safeCursor
       "n" | isMapMode mapState state ->
         let result = applyAction gameData (Just "view notebook") ViewNotebookAction state
-        in runLoop mapState result.state 0 (Just result.reply)
+        in runLoop mapState result.state 0 1 (Just result.reply)
       "." | isMapMode mapState state ->
         let result = applyAction gameData (Just "wait 30 minutes") (WaitAction 30) state
-        in runLoop mapState result.state 0 (Just result.reply)
+        in runLoop mapState result.state 0 1 (Just result.reply)
+      "w" ->
+        runLoop mapState state (cursorPage optionCount (moveCursorUp optionCount safeCursor)) (moveCursorUp optionCount safeCursor) lastMessage
+      "up" ->
+        runLoop mapState state (cursorPage optionCount (moveCursorUp optionCount safeCursor)) (moveCursorUp optionCount safeCursor) lastMessage
+      "s" ->
+        runLoop mapState state (cursorPage optionCount (moveCursorDown optionCount safeCursor)) (moveCursorDown optionCount safeCursor) lastMessage
+      "down" ->
+        runLoop mapState state (cursorPage optionCount (moveCursorDown optionCount safeCursor)) (moveCursorDown optionCount safeCursor) lastMessage
+      "enter" ->
+        if optionCount <= 0 then
+          runLoop mapState state safePage safeCursor (Just "No options available.")
+        else
+          runChoice safeCursor mapState state
       _ ->
         case parseListCommand rawInput of
           ListQuit ->
             log "Goodbye!"
 
           ListNextPage ->
-            runLoop mapState state (clampPage (safePage + 1) totalPages) Nothing
+            runLoop mapState state (clampPage (safePage + 1) totalPages) safeCursor lastMessage
 
           ListPrevPage ->
-            runLoop mapState state (clampPage (safePage - 1) totalPages) Nothing
+            runLoop mapState state (clampPage (safePage - 1) totalPages) safeCursor lastMessage
 
           ListPick picked ->
             if picked < 1 || picked > optionCount then do
-              runLoop mapState state safePage (Just "Invalid option number for the current menu.")
+              runLoop mapState state safePage safeCursor (Just "Invalid option number for the current menu.")
             else
               runChoice picked mapState state
 
           ListInvalid ->
-            runLoop mapState state safePage (Just "Please enter a valid command.")
+            runLoop mapState state safePage safeCursor (Just "Please enter a valid command.")
 
-runLoop :: MapUIState -> GameState -> Int -> Maybe String -> Effect Unit
-runLoop mapState state page lastMessage = do
-  renderScreen (frameForState mapState state page lastMessage)
-  -- In map mode use raw single-keypress; menus use full-line input.
-  input <-
-    if isMapMode mapState state
-    then readKey
-    else promptLine "> "
-  handleInput input mapState state page lastMessage
+runLoop :: MapUIState -> GameState -> Int -> Int -> Maybe String -> Effect Unit
+runLoop mapState state page cursor lastMessage = do
+  renderScreen (frameForState mapState state page cursor lastMessage)
+  input <- readKey
+  handleInput input mapState state page cursor lastMessage
 
 main :: Effect Unit
 main = do
-  runLoop initialMapState initialState 0 Nothing
+  runLoop initialMapState initialState 0 1 Nothing

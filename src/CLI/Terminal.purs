@@ -10,6 +10,7 @@ module CLI.Terminal
   , parseListCommand
   , parseToggleCommand
   , renderListPromptHelp
+  , renderCursorListPage
   , renderNumberedListPage
   , renderTogglePage
   , sectionTitle
@@ -103,9 +104,38 @@ renderNumberedListPage page items =
 renderListPromptHelp :: Int -> String
 renderListPromptHelp totalPages =
   if totalPages <= 1 then
-    "Enter an option number or 0 to quit."
+    "w/s or up/down: move  enter: choose  0: quit"
   else
-    "Enter an option number, n for next page, p for previous page, or 0 to quit."
+    "w/s or up/down: move  enter: choose  0: quit"
+
+renderCursorListPage :: Int -> Int -> Array String -> String
+renderCursorListPage page selectedIndex items =
+  let
+    totalPages = pageCount items
+    safePage = clampPage page totalPages
+    offset = safePage * pageSize
+    rows =
+      Array.mapWithIndex
+        (\localIndex label ->
+          let
+            globalIndex = offset + localIndex + 1
+            marker = if globalIndex == selectedIndex then ">" else " "
+          in
+            marker <> " " <> show globalIndex <> ". " <> label
+        )
+        (pageItems safePage items)
+    body =
+      if Array.null rows then
+        "(no items)"
+      else
+        String.joinWith "\n" rows
+    header =
+      if totalPages <= 1 then
+        ""
+      else
+        "Page " <> show (safePage + 1) <> "/" <> show totalPages <> "\n"
+  in
+    header <> body
 
 parseListCommand :: String -> ListCommand
 parseListCommand rawInput =

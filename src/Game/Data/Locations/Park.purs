@@ -27,7 +27,7 @@ parkMaps =
         , "║....................║"
         , "║....................║"
         , "║....................║"
-        , "║.....D...D...D......║"
+      , "║.....D...D...D...?..║"
         , "║......T.....T.......║"
         , "║....................>"
         , "║....................║"
@@ -41,7 +41,8 @@ parkMaps =
         , { x: 21, y: 6, kind: ToLocation "forest" }
         ]
     , interactions: \state ->
-        (if npcIsPresent state.timeOfDay state.location.id mabel
+        [ { x: 18, y: 4, label: "Investigate area", action: InvestigateLocationAction } ]
+          <> (if npcIsPresent state.timeOfDay state.location.id mabel
            then [ { x: 7, y: 5, label: "Talk to Mabel", action: StartDialogueAction mabelDialogueId } ]
            else [])
           <> (if npcIsPresent state.timeOfDay state.location.id groundskeeper

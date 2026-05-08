@@ -24,6 +24,7 @@ townSquareLocation =
 -- |        bottom-left (x=8,y=12) park, bottom-right (x=13,y=12) diner.
 -- | N = notice board (impassable, z to read)
 -- | T = Timmy (impassable, z to talk)
+-- | ? = investigate marker (impassable, z to investigate)
 townSquareMaps :: Array TileMap
 townSquareMaps =
   [ { id: "town-square"
@@ -32,7 +33,7 @@ townSquareMaps =
         [ "╔═════════>══════════════╗"
         , ">........................║"
         , "║........................║"
-        , "║....N...................║"
+        , "║....N...........?.......║"
         , "║........................║"
         , "║..T.....................║"
         , "║........................║"
@@ -51,7 +52,9 @@ townSquareMaps =
         , { x: 13, y: 12, kind: ToLocation "diner"         }
         ]
     , interactions: \state ->
-        [ { x: 5, y: 3, label: "Read notice board", action: ReadNoticeBoardAction } ]
+        [ { x: 5, y: 3, label: "Read notice board", action: ReadNoticeBoardAction }
+        , { x: 16, y: 3, label: "Investigate area", action: InvestigateLocationAction }
+        ]
           <> if npcIsPresent state.timeOfDay state.location.id timmy
                then [ { x: 3, y: 5, label: "Talk to Timmy", action: StartDialogueAction timmyDialogueId } ]
                else []
