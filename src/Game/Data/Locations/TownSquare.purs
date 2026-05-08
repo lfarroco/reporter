@@ -21,7 +21,7 @@ townSquareLocation =
 
 -- | Town Square map (26×14).
 -- | Exits: top (x=10) mayor office, left (x=0,y=1) player office,
--- |        bottom-left (x=8,y=12) park, bottom-right (x=21,y=12) diner.
+-- |        bottom-left (x=8,y=12) park, diner door (x=19,y=8).
 -- | N = notice board (impassable, z to read)
 -- | T = Timmy (impassable, z to talk)
 -- | ? = investigate marker (impassable, z to investigate)
@@ -35,10 +35,10 @@ townSquareMaps =
         , "║........................║"
         , "║....N...........?.......║"
         , "║........................║"
-        , "║..T............┌─────┐..║"
+        , "║..🯅............┌─────┐..║"
         , "║...............│Sal's│..║"
         , "║...............├─────┤..║"
-        , "║...............└──#──┘..║"
+        , "║...............└──🮙──┘..║"
         , "║....┌────┐..............║"
         , "║....│park│..............║"
         , "║....└────┘..............║"
@@ -49,7 +49,7 @@ townSquareMaps =
         [ { x: 10, y:  0, kind: ToLocation "mayor-office"  }
         , { x:  0, y:  1, kind: ToLocation "player-office" }
         , { x:  8, y: 12, kind: ToLocation "park"          }
-        , { x: 21, y: 12, kind: ToLocation "diner"         }
+        , { x: 19, y:  8, kind: ToLocation "diner"         }
         ]
     , interactions: \state ->
         [ { x: 5, y: 3, label: "Read notice board", action: ReadNoticeBoardAction }

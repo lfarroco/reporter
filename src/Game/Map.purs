@@ -56,10 +56,59 @@ type TileMap =
   , interactions :: GameState -> Array TileInteraction
   }
 
+ansiReset :: String
+ansiReset = "\x1b[0m"
+
+ansiWrap :: String -> String -> String
+ansiWrap code text = "\x1b[" <> code <> "m" <> text <> ansiReset
+
+isWallGlyph :: Char -> Boolean
+isWallGlyph c =
+  c == '#'
+    || c == '│'
+    || c == '─'
+    || c == '┌'
+    || c == '┐'
+    || c == '└'
+    || c == '┘'
+    || c == '├'
+    || c == '┤'
+    || c == '║'
+    || c == '═'
+    || c == '╔'
+    || c == '╗'
+    || c == '╚'
+    || c == '╝'
+    || c == '╠'
+    || c == '╣'
+    || c == '╦'
+    || c == '╩'
+    || c == '╬'
+
+colorizeTile :: Char -> String
+colorizeTile c
+  | c == '@' = ansiWrap "1;93" "@"
+  | c == '>' = ansiWrap "1;96" ">"
+  | c == 'N' = ansiWrap "1;33" "N"
+  | c == 'T' = ansiWrap "1;95" "T"
+  | c == '?' = ansiWrap "1;91" "?"
+  | c == 'D' || c == '╤' = ansiWrap "33" (CodeUnits.singleton c)
+  | c == '.' = ansiWrap "32" "."
+  | isWallGlyph c = ansiWrap "90" (CodeUnits.singleton c)
+  | otherwise = CodeUnits.singleton c
+
 -- | '#' walls, box-drawing wall glyphs, furniture, notice board, NPC, and '?' markers are impassable.
 isPassable :: Char -> Boolean
 isPassable c =
   c /= '#'
+    && c /= '│'
+    && c /= '─'
+    && c /= '┌'
+    && c /= '┐'
+    && c /= '└'
+    && c /= '┘'
+    && c /= '├'
+    && c /= '┤'
     && c /= '║'
     && c /= '═'
     && c /= '╔'
@@ -110,8 +159,8 @@ renderMap tileMap { x: px, y: py } =
     String.joinWith ""
       ( Array.mapWithIndex
           (\colIdx c ->
-            if colIdx == px && rowIdx == py then "@"
-            else CodeUnits.singleton c
+            if colIdx == px && rowIdx == py then colorizeTile '@'
+            else colorizeTile c
           )
           (CodeUnits.toCharArray rowStr)
       )
