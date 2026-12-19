@@ -8,8 +8,8 @@ mabelDialogue :: Dialogue
 mabelDialogue =
   { id: mabelDialogueId
   , name: "Mabel"
-  , greeting: "Oh good, the press. I've been waiting for someone to take this seriously. In forty-seven years I have NEVER seen this town in such a state."
-  , notebookEntry: "Mabel: elderly resident, 47-year local. Has strong opinions about everything and is not shy about sharing them."
+  , greeting: "Oh good, the press. I've been waiting for someone to take this seriously. In forty-seven years I have never seen this town in such a state."
+  , notebookEntry: "Mabel: 47-year local who keeps tabs on everything in town and writes letters to the council about most of it."
   }
 
 mabel :: NPC
@@ -23,6 +23,6 @@ mabel =
 
 mabelRootOptions :: GameState -> Array PlayerOption
 mabelRootOptions _ =
-  [ { label: "show your press credentials", action: SpeakAndAdjustTrustAction mabelDialogueId 0.2 "A REAL journalist! Finally! I've been trying to get the school newspaper to cover this but that Timmy boy keeps getting distracted by squirrels." }
+  [ { label: "show your press credentials", action: SpeakAndAdjustTrustAction mabelDialogueId 0.2 "A real journalist! Finally. I tried getting the school paper to cover this, but that Timmy boy kept getting distracted by squirrels." }
   , { label: "leave conversation", action: EndDialogueAction }
   ]

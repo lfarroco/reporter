@@ -12,8 +12,8 @@ dinerLocation =
   { id: dinerId
   , name: "Sal's Diner"
   , connectsTo: [ townSquareId ]
-  , dayDescription: "The diner smells like burnt coffee and decades of accumulated grease. A handwritten sign reads 'VOTED BEST EGGS 1987.' A health inspection certificate on the wall has been strategically covered by a calendar from two years ago."
-  , nightDescription: "The diner is closed, and the neon 'OPEN' sign flickers uncertainly in the dark window."
+  , dayDescription: "The diner smells like burnt coffee and years of fryer grease. A handwritten sign reads 'VOTED BEST EGGS 1987.' A two-year-old wall calendar hangs crookedly over the health inspection certificate."
+  , nightDescription: "The diner is closed, and the neon 'OPEN' sign flickers in the dark window."
   }
 
 dinerBaseOptions :: GameState -> Array PlayerOption

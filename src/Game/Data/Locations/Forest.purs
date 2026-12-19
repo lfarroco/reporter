@@ -12,8 +12,8 @@ forestLocation =
   { id: forestId
   , name: "Forest"
   , connectsTo: [ parkId ]
-  , dayDescription: "Tall pines crowd out the town noise. A narrow footpath leads into a clearing where the undergrowth looks recently disturbed."
-  , nightDescription: "The forest path is dark and close, with branches clicking overhead. Something about the clearing ahead feels deliberate."
+  , dayDescription: "Tall pines muffle the noise from town. A narrow footpath winds into a clearing where the brush has been pushed aside."
+  , nightDescription: "The footpath narrows under the pines, branches creaking overhead. Ahead, the trees open into a small clearing."
   }
 
 forestBaseOptions :: GameState -> Array PlayerOption

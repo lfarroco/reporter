@@ -8,8 +8,8 @@ playerOfficeLocation =
   { id: playerOfficeId
   , name: "Player Office"
   , connectsTo: [ townSquareId ]
-  , dayDescription: "Your office is cramped but functional. A typewriter sits on the desk beside a narrow cot."
-  , nightDescription: "The office is lit by a tired desk lamp. The bed looks more tempting than the stack of notes beside the typewriter."
+  , dayDescription: "A narrow office with a typewriter on the desk and a cot pushed against the back wall."
+  , nightDescription: "Only the desk lamp is on. A stack of notes sits beside the typewriter, and the cot in the corner looks inviting."
   }
 
 playerOfficeBaseOptions :: GameState -> Array PlayerOption

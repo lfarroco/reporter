@@ -306,7 +306,7 @@ const createApp = () => {
           el(
             "p",
             "opening-brief",
-            "Two town mysteries are brewing. Check the Town Square notice board, interview locals, investigate leads, and file both stories from your typewriter."
+            "Two stories are waiting in town. Check the Town Square notice board, talk to people, investigate leads, and file both pieces from your typewriter."
           )
         );
       }

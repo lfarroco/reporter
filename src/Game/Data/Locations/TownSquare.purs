@@ -12,8 +12,8 @@ townSquareLocation =
   { id: townSquareId
   , name: "Town Square"
   , connectsTo: [ playerOfficeId, dinerId, parkId ]
-  , dayDescription: "The square is busy enough to hide a rumor in plain sight. The public notice board faces the crossroads near your office. Sal's Diner sits on the corner, and the path to Memorial Park winds off to the right."
-  , nightDescription: "The square empties out after dark. The notice board creaks in the wind, and the streetlamp throws long shadows across the bench."
+  , dayDescription: "People pass through the square all morning. The public notice board stands by the crossroads near your office, with Sal's Diner on the corner and the path to Memorial Park heading east."
+  , nightDescription: "The square empties out after dark. The notice board creaks in the wind, and the streetlamp casts long shadows over the bench."
   }
 
 townSquareBaseOptions :: GameState -> Array PlayerOption

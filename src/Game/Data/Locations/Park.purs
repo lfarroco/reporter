@@ -12,8 +12,8 @@ parkLocation =
   { id: parkId
   , name: "Memorial Park"
   , connectsTo: [ townSquareId, forestId ]
-  , dayDescription: "A modest park with a gazebo, two benches, and a row of pedestals where garden gnomes once stood in cheerful formation. Three pedestals are conspicuously empty. A faint but determined odor drifts in from the direction of Town Square."
-  , nightDescription: "The park is still and dark. The empty gnome pedestals cast eerie little shadows under the streetlight. Somewhere nearby, a sewer vent gurgles ominously."
+  , dayDescription: "A quiet park with a gazebo, a couple of benches, and a row of stone pedestals along the path. Three of the pedestals are empty."
+  , nightDescription: "The park is dark and quiet. The empty pedestals sit under the streetlight, and a sewer vent near the gazebo hums softly."
   }
 
 parkBaseOptions :: GameState -> Array PlayerOption
