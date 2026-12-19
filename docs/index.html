@@ -17,30 +17,56 @@
       <header class="masthead">
         <div class="masthead-meta">
           <span>SMALL TOWN EDITION</span>
-          <span id="meta-clock">08:00 · DAY</span>
-          <button id="restart-btn" class="link-btn" type="button">NEW EDITION</button>
+          <span
+            id="meta-clock"
+            class="has-tip"
+            tabindex="0"
+            data-tip="Current time and shift. Locals change locations between Day and Night."
+          >08:00 · DAY</span>
+          <button
+            id="restart-btn"
+            class="link-btn has-tip tip-right"
+            type="button"
+            data-tip="Start a new game with a freshly randomized Gnome Theft culprit."
+          >NEW EDITION</button>
         </div>
         <h1 class="masthead-title">The Local Reporter</h1>
         <div class="masthead-sub">LOCAL NEWS &amp; INVESTIGATIONS · EST. 1987</div>
       </header>
 
       <section class="status-bar" aria-label="Reporter status">
-        <div class="stat">
+        <div
+          class="stat has-tip tip-left"
+          tabindex="0"
+          data-tip="Your current location in town."
+        >
           <span class="stat-label">BEAT</span>
           <span id="stat-location" class="stat-value">Player Office</span>
         </div>
-        <div class="stat">
+        <div
+          class="stat has-tip"
+          tabindex="0"
+          data-tip="Your reputation (0.0 to 1.0). Rises with accurate stories and drops on false leads or skipping a Day shift without filing. Hit 0.0 and you're fired."
+        >
           <span class="stat-label">CREDIBILITY</span>
           <span class="stat-value stat-meter-wrap">
             <span id="stat-cred-bar" class="cred-bar" aria-hidden="true"></span>
             <span id="stat-cred-num">0.8</span>
           </span>
         </div>
-        <div class="stat">
+        <div
+          class="stat has-tip"
+          tabindex="0"
+          data-tip="Spent to investigate areas or press sources. Regained by finding new leads, drinking coffee, or sleeping."
+        >
           <span class="stat-label">INSIGHT</span>
           <span id="stat-insight" class="stat-value">3/5</span>
         </div>
-        <div class="stat">
+        <div
+          class="stat has-tip tip-right"
+          tabindex="0"
+          data-tip="Town stories resolved. Resolve both and sleep in your office to win."
+        >
           <span class="stat-label">STORIES</span>
           <span id="stat-stories" class="stat-value">0/2</span>
         </div>

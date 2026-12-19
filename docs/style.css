@@ -131,6 +131,61 @@ body {
   font-size: 0.65rem;
   letter-spacing: 0.1em;
   color: var(--ink-muted);
+  width: fit-content;
+  border-bottom: 1px dotted var(--rule-soft);
+}
+
+.has-tip {
+  position: relative;
+  cursor: help;
+}
+
+.link-btn.has-tip {
+  cursor: pointer;
+}
+
+.has-tip::after {
+  content: attr(data-tip);
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 240px;
+  padding: 8px 10px;
+  background: var(--ink);
+  color: var(--paper-sheet);
+  border: 1px solid var(--rule);
+  box-shadow: 0 6px 18px rgba(20, 16, 12, 0.24);
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 400;
+  font-style: normal;
+  letter-spacing: 0.01em;
+  line-height: 1.45;
+  text-align: left;
+  text-transform: none;
+  white-space: normal;
+  z-index: 30;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s ease;
+}
+
+.has-tip.tip-left::after {
+  left: 0;
+  transform: none;
+}
+
+.has-tip.tip-right::after {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+
+.has-tip:hover::after,
+.has-tip:focus-visible::after {
+  opacity: 1;
 }
 
 .stat-value {
@@ -523,6 +578,18 @@ body {
 
   .status-bar {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .status-bar .stat:nth-child(odd)::after {
+    left: 0;
+    right: auto;
+    transform: none;
+  }
+
+  .status-bar .stat:nth-child(even)::after {
+    left: auto;
+    right: 0;
+    transform: none;
   }
 
   .masthead-meta {
