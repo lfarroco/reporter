@@ -1,46 +1,55 @@
-# reporter
+# Local Reporter
 
-PureScript game API prototype for a local in-memory server.
+A PureScript investigative journalism text adventure, playable both in the terminal and as a static newsprint web app.
 
-Implemented scenario:
+Explore a small town, interview locals across Day and Night schedules, spend Insight to uncover leads, and assemble accurate stories at your office typewriter.
 
-- Start location: house
-- In house: `drink water`, `exit`
-- In main street: `enter home`, `talk to dog`
-- Dog response: `woof!`
-- Notebook opens as its own menu with `people` and `stories`
-- `stories` is currently empty
+## Play in the Browser (GitHub Pages)
 
-## Files
+The static web build lives in `docs/`:
 
-- `src/Game/API.purs`: state machine + command parser + text-mode handler
-- `src/Main.purs`: small text-mode demo run
-- `test/Main.purs`: system-level API tests using fixture `GameData`
-- `spago.yaml`: PureScript package/workspace config
+- To preview locally:
+  ```bash
+  npm install
+  npm run build:web
+  python3 -m http.server 4173 --directory docs
+  ```
+  Then open `http://localhost:4173`.
+- To publish on GitHub Pages: push this repository and set **Settings → Pages → Source** to **Deploy from a branch** → `master` (or `main`) → `/docs`.
 
-## Run
+## Play in the Terminal (CLI)
 
-- Install tool dependencies: `npm install`
-- Build: `npm run build`
-- Run interactive CLI: `npx spago run`
-- Test: `npm test`
+```bash
+npm install
+npx spago run
+```
 
-## Model notes
+## Controls
 
-- Locations now use a dedicated `Location` type with:
-	- `name`
-	- `connectsTo`
-- Movement commands are validated via location connections.
+- **Web**: click/tap options, press `1`–`9`, or use `w` / `s` (`Up` / `Down`) + `Enter`
+- **CLI**: `w` / `s` or `Up` / `Down` to move, `Enter` or `1`–`9` to choose, `n` / `p` to page, `0` / `q` to quit
 
-## Testing policy
+## How It Works
 
-- Test behavior through `Game.API` with fixture/mocked `GameData` only.
-- Do not import `Game.Data` or production story modules in tests.
-- Test systems, not content text: verify transitions, options, and state changes.
-- If a specific mechanic is hard to test without production wiring, extract it into a reusable pure seam first, then test that seam with fixtures.
+- **5 locations**: Player Office, Town Square, Sal's Diner, Memorial Park, and the Forest.
+- **4 locals with Day/Night schedules**: Timmy, Sal, Mabel, and Bea.
+- **2 investigations**:
+  - **Mystery Smell** — trace the odor plaguing Town Square.
+  - **Gnome Theft** — investigate the missing park gnomes (with 3 randomized culprit outcomes per playthrough).
+- **Publish & Sleep**: Draft stories at your office typewriter covering the 5 W/H dimensions, publish to build credibility and source trust, and sleep to file the day's edition. Resolve both stories without losing your credibility to win.
 
-## Next steps
+## Development
 
-- Add a real interactive terminal loop
-- Add unit tests for state transitions and invalid command handling
-- Grow map and NPC interaction model
+```bash
+npm run build
+npm run build:web
+npm test
+```
+
+## Architecture
+
+- `src/Game/API.purs` & `src/Game/API/*`: pure state machine, scoring, clock, trust, notebook, and story builder.
+- `src/Game/Data.purs` & `src/Game/Data/*`: locations, characters, and composable story modules (`src/Game/Data/Stories/*`).
+- `src/Main.purs` & `src/CLI/*`: terminal UI client with single-keypress cursor navigation and dialogue modals.
+- `src/Web/Bridge.purs` & `docs/*`: thin static web client bundled from `Game.API` + `Game.Data` via `spago bundle`.
+- `test/Main.purs`: fixture-driven system tests decoupled from production story data.

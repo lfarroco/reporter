@@ -7,21 +7,19 @@ import Data.Maybe (Maybe(..))
 import Game.API (DialogueId, GameState, LocationId, OptionAction(..), PlayerOption, TimeOfDay)
 import Game.Data.Characters.Groundskeeper (groundskeeper, groundskeeperDialogue, groundskeeperRootOptions)
 import Game.Data.Characters.Mabel (mabel, mabelDialogue, mabelRootOptions)
-import Game.Data.Characters.Mayor (mayor, mayorDialogue, mayorRootOptions)
 import Game.Data.Characters.Sal (sal, salDialogue, salRootOptions)
 import Game.Data.Characters.Timmy (timmy, timmyDialogue, timmyRootOptions)
 import Game.Data.Types (Dialogue, NPC)
 
 npcs :: Array NPC
-npcs = [ mayor, sal, mabel, timmy, groundskeeper ]
+npcs = [ sal, mabel, timmy, groundskeeper ]
 
 dialogues :: Array Dialogue
-dialogues = [ mayorDialogue, salDialogue, mabelDialogue, timmyDialogue, groundskeeperDialogue ]
+dialogues = [ salDialogue, mabelDialogue, timmyDialogue, groundskeeperDialogue ]
 
 rootDialogueOptions :: Array { dialogueId :: DialogueId, options :: GameState -> Array PlayerOption }
 rootDialogueOptions =
-  [ { dialogueId: mayorDialogue.id, options: mayorRootOptions }
-  , { dialogueId: salDialogue.id, options: salRootOptions }
+  [ { dialogueId: salDialogue.id, options: salRootOptions }
   , { dialogueId: mabelDialogue.id, options: mabelRootOptions }
   , { dialogueId: timmyDialogue.id, options: timmyRootOptions }
   , { dialogueId: groundskeeperDialogue.id, options: groundskeeperRootOptions }

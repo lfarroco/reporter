@@ -104,9 +104,9 @@ renderNumberedListPage page items =
 renderListPromptHelp :: Int -> String
 renderListPromptHelp totalPages =
   if totalPages <= 1 then
-    "w/s or up/down: move  enter: choose  0: quit"
+    "w/s or up/down: move  enter: choose  0/q: quit"
   else
-    "w/s or up/down: move  enter: choose  0: quit"
+    "w/s or up/down: move  enter: choose  n/p: page  0/q: quit"
 
 renderCursorListPage :: Int -> Int -> Array String -> String
 renderCursorListPage page selectedIndex items =

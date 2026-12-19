@@ -8,7 +8,7 @@ import Data.Maybe (Maybe(..))
 import Game.API.Table (renderTable, Column)
 import Game.API.Clock (describeTimeOfDay)
 import Game.API.Scoring (completenessScore)
-import Game.API.Types (GameData, GameState, Lead, LeadId, OptionAction(..), PlayerOption, Reaction, Sentiment(..), StoryDimension(..))
+import Game.API.Types (GameData, GameState, Lead, LeadId, OptionAction(..), PlayerOption, StoryDimension(..))
 
 renderStoryDimension :: StoryDimension -> String
 renderStoryDimension dimension =
@@ -19,22 +19,16 @@ renderStoryDimension dimension =
     WhereDimension -> "where"
     HowDimension -> "how"
 
-renderReaction :: Reaction -> String
-renderReaction r =
-  r.name <> case r.sentiment of
-    Likes -> "+"
-    Dislikes -> "-"
-
-renderReactions :: Array Reaction -> String
-renderReactions reactions =
-  if Array.null reactions then "-"
-  else intercalate ", " (map renderReaction reactions)
+renderDimensions :: Array StoryDimension -> String
+renderDimensions dimensions =
+  if Array.null dimensions then "-"
+  else intercalate ", " (map renderStoryDimension dimensions)
 
 leadColumns :: Array (Column Lead)
 leadColumns =
-  [ { header: "description", render: _.description, maxWidth: Just 48 }
+  [ { header: "description", render: _.description, maxWidth: Just 52 }
   , { header: "source",      render: _.source, maxWidth: Nothing }
-  , { header: "reactions",   render: \lead -> renderReactions lead.reactions, maxWidth: Just 28 }
+  , { header: "covers",      render: \lead -> renderDimensions lead.dimensions, maxWidth: Just 24 }
   ]
 
 renderLeadTable :: Array Lead -> String
@@ -64,12 +58,31 @@ storyLeadIdsByName gameData storyName =
     Just story -> story.leadIds
     Nothing -> []
 
+activeStoryLeadIds :: GameData -> GameState -> String -> Array LeadId
+activeStoryLeadIds gameData state storyName =
+  case Array.find (\story -> story.name == storyName) gameData.stories of
+    Nothing -> []
+    Just story ->
+      if Array.null story.outcomes then
+        story.leadIds
+      else
+        case Array.find (\entry -> entry.storyName == storyName) state.activeStoryOutcomes of
+          Nothing -> story.leadIds
+          Just { outcomeId } ->
+            let
+              inactiveLeadIds =
+                Array.concatMap
+                  (\outcome -> if outcome.id == outcomeId then [] else map _.id outcome.specificLeads)
+                  story.outcomes
+            in
+              Array.filter (\leadId -> not (elem leadId inactiveLeadIds)) story.leadIds
+
 selectedLeadsForActiveStory :: GameData -> GameState -> Array Lead
 selectedLeadsForActiveStory gameData state =
   case state.activeStoryId of
     Just storyName ->
       let
-        storyLeadIds = storyLeadIdsByName gameData storyName
+        storyLeadIds = activeStoryLeadIds gameData state storyName
         filteredIds = Array.filter (\leadId -> elem leadId storyLeadIds) state.selectedStoryLeads
       in
         Array.mapMaybe gameData.findLead filteredIds
@@ -82,7 +95,7 @@ selectionProgressLine gameData state =
   case state.activeStoryId of
     Just storyName ->
       let
-        storyLeadIds = storyLeadIdsByName gameData storyName
+        storyLeadIds = activeStoryLeadIds gameData state storyName
         discoveredCount = Array.length (Array.filter (\leadId -> elem leadId state.discoveredLeads) storyLeadIds)
         selectedCount = Array.length (Array.filter (\leadId -> elem leadId state.selectedStoryLeads) storyLeadIds)
       in
@@ -121,7 +134,7 @@ renderStoryBuilderScreen gameData state =
       Just storyName ->
         let
           leads = selectedLeadsForActiveStory gameData state
-          storyLeadIds = storyLeadIdsByName gameData storyName
+          storyLeadIds = activeStoryLeadIds gameData state storyName
           discoveredLeads =
             Array.mapMaybe gameData.findLead
               (Array.filter (\lid -> elem lid state.discoveredLeads) storyLeadIds)
@@ -141,11 +154,18 @@ storyBuilderOptions :: GameData -> GameState -> Array PlayerOption
 storyBuilderOptions gameData state =
   case state.activeStoryId of
     Nothing ->
-      map (\story -> { label: story.name, action: OpenStoryForEditingAction story.name }) gameData.stories
+      map
+        (\story ->
+          let
+            suffix = if elem story.name state.resolvedStories then " [resolved]" else ""
+          in
+            { label: story.name <> suffix, action: OpenStoryForEditingAction story.name }
+        )
+        gameData.stories
         <> [ { label: "close notebook", action: CloseStoryBuilderAction } ]
     Just storyName ->
       let
-        storyLeadIds = storyLeadIdsByName gameData storyName
+        storyLeadIds = activeStoryLeadIds gameData state storyName
         discoveredLeadOptions =
           Array.mapMaybe
             (\leadId -> do

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Local Reporter — Investigative Journalism Text Adventure</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;0,6..72,700;1,6..72,400&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div id="app" class="page">
+      <header class="masthead">
+        <div class="masthead-meta">
+          <span>SMALL TOWN EDITION</span>
+          <span id="meta-clock">08:00 · DAY</span>
+          <button id="restart-btn" class="link-btn" type="button">NEW EDITION</button>
+        </div>
+        <h1 class="masthead-title">The Local Reporter</h1>
+        <div class="masthead-sub">INDEPENDENT INVESTIGATIVE DISPATCHES · EST. 1987</div>
+      </header>
+
+      <section class="status-bar" aria-label="Reporter status">
+        <div class="stat">
+          <span class="stat-label">BEAT</span>
+          <span id="stat-location" class="stat-value">Player Office</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">CREDIBILITY</span>
+          <span class="stat-value stat-meter-wrap">
+            <span id="stat-cred-bar" class="cred-bar" aria-hidden="true"></span>
+            <span id="stat-cred-num">0.8</span>
+          </span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">INSIGHT</span>
+          <span id="stat-insight" class="stat-value">3/5</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">STORIES</span>
+          <span id="stat-stories" class="stat-value">0/2</span>
+        </div>
+      </section>
+
+      <main id="stage" class="stage" aria-live="polite"></main>
+
+      <section id="choices-panel" class="choices-panel" aria-label="Available actions">
+        <div class="section-kicker">ACTIONS</div>
+        <div id="choices" class="choices"></div>
+      </section>
+
+      <footer class="footer">
+        <span id="controls-hint">Click an option, press 1–9, or use ↑/↓ (W/S) + Enter</span>
+      </footer>
+    </div>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

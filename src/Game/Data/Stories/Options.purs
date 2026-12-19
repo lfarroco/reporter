@@ -26,6 +26,10 @@ repeatableIpQuestion :: String -> Int -> String -> PlayerOption
 repeatableIpQuestion baseLabel cost line =
   option (baseLabel <> " (✨" <> show cost <> " IP)") (SpendIPAndSpeakAction cost line)
 
+repeatableIpLeadQuestion :: String -> Int -> String -> LeadId -> PlayerOption
+repeatableIpLeadQuestion baseLabel cost line leadId =
+  option (baseLabel <> " (✨" <> show cost <> " IP)") (SpendIPAndDiscoverLeadAction cost line leadId)
+
 optionsWhen :: Boolean -> Array PlayerOption -> Array PlayerOption
 optionsWhen condition options =
   if condition then options else []

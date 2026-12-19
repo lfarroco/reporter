@@ -8,7 +8,7 @@ import Data.Maybe (Maybe(..))
 import Game.API.Trust (formatSignedReputationDelta, reputationPercent)
 import Game.API.StoryBuilder (renderLeadTable)
 import Game.API.Table (renderTable, Column)
-import Game.API.Types (DialogueId, GameData, GameState, LeadId, LeadType(..), NotebookSection(..), OptionAction(..), PlayerOption, StoryInfo)
+import Game.API.Types (DialogueId, GameData, GameState, LeadType(..), NotebookSection(..), OptionAction(..), PlayerOption)
 
 describeLeadType :: LeadType -> String
 describeLeadType leadType =

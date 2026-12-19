@@ -130,6 +130,7 @@ data OptionAction
   | BackToNotebookStoriesAction
   | CloseNotebookAction
   | SpendIPAndSpeakAction Int String
+  | SpendIPAndDiscoverLeadAction Int String LeadId
   | SpendPatienceAndSpeakAction DialogueId Int String
   | OpenLocationPeopleAction
   | CloseLocationPeopleAction

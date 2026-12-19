@@ -2,11 +2,10 @@ module Game.Data.Locations.Forest where
 
 import Prelude
 
+import Data.Array as Array
 import Game.API (GameState, Location, OptionAction(..), PlayerOption)
-import Game.Data.Characters (npcIsPresent)
-import Game.Data.Characters.Groundskeeper (groundskeeper)
-import Game.Data.Ids (forestId, groundskeeperDialogueId, parkId)
-import Game.Map (ExitKind(..), TileMap)
+import Game.Data.Characters (presentNpcs)
+import Game.Data.Ids (forestId, parkId)
 
 forestLocation :: Location
 forestLocation =
@@ -17,37 +16,11 @@ forestLocation =
   , nightDescription: "The forest path is dark and close, with branches clicking overhead. Something about the clearing ahead feels deliberate."
   }
 
-forestMaps :: Array TileMap
-forestMaps =
-  [ { id: "forest"
-    , name: "Forest"
-    , rows:
-        [ "╔════════════════════╗"
-        , "║....................║"
-        , "║....................║"
-      , "║....╔═╗........?....║"
-        , "║....................║"
-        , "║.............╔═╗....║"
-        , ">....................║"
-        , "║..............T.....║"
-        , "║....╔═╗.............║"
-        , "║....................║"
-        , "║....................║"
-        , "╚════════════════════╝"
-        ]
-    , exits:
-        [ { x: 0, y: 6, kind: ToLocation "park" }
-        ]
-    , interactions: \state ->
-        [ { x: 16, y: 3, label: "Investigate area", action: InvestigateLocationAction } ]
-          <> if npcIsPresent state.timeOfDay state.location.id groundskeeper
-               then [ { x: 15, y: 7, label: "Talk to Bea", action: StartDialogueAction groundskeeperDialogueId } ]
-               else []
-    }
-  ]
-
 forestBaseOptions :: GameState -> Array PlayerOption
-forestBaseOptions _ =
+forestBaseOptions state =
   [ { label: "↩️ return to Memorial Park", action: MoveToAction parkId }
-  , { label: "👥 people", action: OpenLocationPeopleAction }
   ]
+    <> if Array.null (presentNpcs state) then
+        []
+       else
+        [ { label: "👥 people", action: OpenLocationPeopleAction } ]

@@ -43,6 +43,7 @@ import Game.API
   , StoryDimension(..)
   , TimeOfDay(..)
   , createInitialState
+  , createInitialStateWithSeed
   , currentOptions
   , describeLocation
   , optionsText
@@ -53,7 +54,6 @@ import Test.Spec (describe, it)
 import Test.Spec.Assertions (shouldEqual)
 import Test.Spec.Reporter.Console (consoleReporter)
 import Test.Spec.Runner (runSpec)
-import Game.Map as Map
 
 alphaId :: LocationId
 alphaId = LocationId "alpha"
@@ -388,47 +388,6 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
       clampPage 1 3 `shouldEqual` 1
       clampPage 5 3 `shouldEqual` 2
       clampPage 10 0 `shouldEqual` 0
-
-  describe "Game.Map" do
-    it "treats ? investigate markers as non-walkable" do
-      let tileMap =
-            { id: "test-map"
-            , name: "Test Map"
-            , rows:
-                [ "....."
-                , "..?.."
-                , "....."
-                ]
-            , exits: []
-            , interactions: \_ -> [ { x: 2, y: 1, label: "Investigate area", action: InvestigateLocationAction } ]
-            }
-
-      Map.isWalkable tileMap { x: 2, y: 1 } `shouldEqual` false
-
-    it "returns investigate interaction when adjacent to ? tile" do
-      let tileMap =
-            { id: "test-map"
-            , name: "Test Map"
-            , rows:
-                [ "....."
-                , "..?.."
-                , "....."
-                ]
-            , exits: []
-            , interactions: \_ -> [ { x: 2, y: 1, label: "Investigate area", action: InvestigateLocationAction } ]
-            }
-      let found = Map.adjacentInteraction tileMap initialTestState { x: 2, y: 2 }
-
-      (case found of
-        Just interaction -> interaction.label == "Investigate area"
-        Nothing -> false
-      ) `shouldEqual` true
-      (case found of
-        Just interaction -> case interaction.action of
-          InvestigateLocationAction -> true
-          _ -> false
-        Nothing -> false
-      ) `shouldEqual` true
 
   describe "Game.API" do
     it "moves between connected locations and rejects invalid selections" do
@@ -1189,3 +1148,80 @@ main = launchAff_ $ runSpec [ consoleReporter ] do
           { stories = testGameData.stories <> [ outcomeStory ] }
         outcomeState = createInitialState outcomeGameData alphaId
       isActiveOutcome "Outcome Story" "outcome-not-picked" outcomeState `shouldEqual` false
+
+    it "createInitialStateWithSeed selects outcomes from the supplied seed" do
+      let
+        outcomeStory =
+          { name: "Outcome Story"
+          , leadIds: [ supportLeadId, refuteLeadId, photoLeadId ]
+          , outcomes: threeOutcomes
+          }
+        outcomeGameData = testGameData
+          { stories = [ outcomeStory ] }
+        stateA = createInitialStateWithSeed 1 outcomeGameData alphaId
+        stateB = createInitialStateWithSeed 2 outcomeGameData alphaId
+        stateC = createInitialStateWithSeed 3 outcomeGameData alphaId
+        picked s = map _.outcomeId (Array.head s.activeStoryOutcomes)
+      (picked stateA /= picked stateB || picked stateB /= picked stateC) `shouldEqual` true
+
+    it "story builder hides leads belonging to inactive outcomes" do
+      let
+        outcomeStory =
+          { name: "Outcome Story"
+          , leadIds: [ supportLeadId, refuteLeadId, photoLeadId ]
+          , outcomes: threeOutcomes
+          }
+        outcomeGameData = testGameData
+          { stories = [ outcomeStory ] }
+        outcomeState = createInitialStateWithSeed 17 outcomeGameData alphaId
+        openedBuilder = selectOption outcomeGameData 7 outcomeState
+        openedStory = selectOption outcomeGameData 1 openedBuilder.state
+        optionLabels = map _.label (currentOptions outcomeGameData openedStory.state)
+      Array.length (Array.filter (String.contains (Pattern "undiscovered lead")) optionLabels) `shouldEqual` 1
+
+    it "multi-story victory waits until every story is resolved and marks resolved stories" do
+      let
+        secondStory =
+          { name: "Second Story"
+          , leadIds: [ photoLeadId ]
+          , outcomes: []
+          }
+        twoStoryGameData = testGameData
+          { stories = testGameData.stories <> [ secondStory ] }
+        startState = (createInitialState twoStoryGameData alphaId) { inventory = [ cameraItemId ] }
+        gotSupport = selectOption twoStoryGameData 6 startState
+        sleptNight = selectOption twoStoryGameData 1 gotSupport.state
+        atBeta = selectOption twoStoryGameData 2 sleptNight.state
+        gotPhoto = selectOption twoStoryGameData 2 atBeta.state
+        backAlpha = selectOption twoStoryGameData 1 gotPhoto.state
+        builderOne = selectOption twoStoryGameData 7 backAlpha.state
+        storyOne = selectOption twoStoryGameData 1 builderOne.state
+        pickedSupport = selectOption twoStoryGameData 1 storyOne.state
+        pickedPhotoForOne = selectOption twoStoryGameData 2 pickedSupport.state
+        publishedOne = selectOption twoStoryGameData 3 pickedPhotoForOne.state
+      publishedOne.state.winPending `shouldEqual` false
+      let builderTwo = selectOption twoStoryGameData 7 publishedOne.state
+      map _.label (currentOptions twoStoryGameData builderTwo.state) `shouldEqual`
+        [ "Test Story [resolved]", "Second Story", "close notebook" ]
+      let storyTwo = selectOption twoStoryGameData 2 builderTwo.state
+      let pickedPhotoForTwo = selectOption twoStoryGameData 1 storyTwo.state
+      let publishedTwo = selectOption twoStoryGameData 2 pickedPhotoForTwo.state
+      publishedTwo.state.winPending `shouldEqual` true
+      let finalSleep = selectOption twoStoryGameData 1 publishedTwo.state
+      finalSleep.state.victoryAchieved `shouldEqual` true
+
+    it "SpendIPAndDiscoverLeadAction spends IP once, discovers the lead, and repeats for free" do
+      let
+        ipLeadData = testGameData
+          { dialogueOptions = \_ _ ->
+              [ { label: "press source (✨2 IP)", action: SpendIPAndDiscoverLeadAction 2 "Fine, here is the truth." supportLeadId }
+              , { label: "leave", action: EndDialogueAction }
+              ]
+          }
+        inTalk = selectOption ipLeadData 4 initialTestState
+        firstAsk = selectOption ipLeadData 1 inTalk.state
+      (supportLeadId `elem` firstAsk.state.discoveredLeads) `shouldEqual` true
+      firstAsk.state.insight `shouldEqual` 2
+      map _.label (currentOptions ipLeadData firstAsk.state) `shouldEqual` [ "press source", "leave" ]
+      let secondAsk = selectOption ipLeadData 1 firstAsk.state
+      secondAsk.state.insight `shouldEqual` 2

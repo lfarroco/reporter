@@ -3,7 +3,7 @@ module Game.Data where
 import Prelude
 
 import Data.Array as Array
-import Game.API (GameData, GameState, createInitialState)
+import Game.API (GameData, GameState, createInitialStateWithSeed)
 import Game.Data.Characters (describeDialogue, dialogueGreeting, locationPeopleOptions, notebookEntryForDialogue)
 import Game.Data.Ids (playerOfficeId)
 import Game.Data.Items (cameraItemId, itemName, pressPassItemId)
@@ -33,9 +33,12 @@ gameData =
   , notebookEntryForDialogue
   }
 
-initialState :: GameState
-initialState =
-  (createInitialState gameData playerOfficeId)
+initialStateWithSeed :: Int -> GameState
+initialStateWithSeed seed =
+  (createInitialStateWithSeed seed gameData playerOfficeId)
     { inventory = [ cameraItemId, pressPassItemId ]
     , noticeBoard = allNoticeboardLeads
     }
+
+initialState :: GameState
+initialState = initialStateWithSeed 17

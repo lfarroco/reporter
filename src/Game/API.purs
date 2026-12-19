@@ -6,6 +6,7 @@ module Game.API
   , module Game.API.Notebook
   , module Game.API.StoryBuilder
   , resolveLocation
+  , createInitialStateWithSeed
   , createInitialState
   , describeLocation
   , canMoveTo
@@ -87,8 +88,8 @@ resolveLocation gameData locationId =
       }
 
 
-createInitialState :: GameData -> LocationId -> GameState
-createInitialState gameData startLocationId =
+createInitialStateWithSeed :: Int -> GameData -> LocationId -> GameState
+createInitialStateWithSeed seed gameData startLocationId =
   let
     base =
       { location: resolveLocation gameData startLocationId
@@ -126,7 +127,7 @@ createInitialState gameData startLocationId =
       , locationPeopleOpen: false
       , waitMenuOpen: false
       , unlockedLocationSecrets: []
-      , investigationSeed: 17
+      , investigationSeed: seed
       , resolvedStories: []
       , inboxSeededToday: false
       , activeStoryOutcomes: []
@@ -146,15 +147,18 @@ createInitialState gameData startLocationId =
       base
       gameData.stories
 
+createInitialState :: GameData -> LocationId -> GameState
+createInitialState = createInitialStateWithSeed 17
+
 
 describeLocation :: GameData -> GameState -> String
 describeLocation gameData state@{ location, timeOfDay, activeDialogue, notebookOpen, storyBuilderOpen } =
   case activeDialogue, notebookOpen, storyBuilderOpen of
     Just dialogueId, _, _ ->
-      "You are talking to the " <> gameData.describeDialogue dialogueId <> " in the " <> String.toLower location.name <> "."
+      "You are talking to " <> gameData.describeDialogue dialogueId <> " at " <> location.name <> "."
 
     Nothing, true, _ ->
-      "You are reading your notebook in the " <> String.toLower location.name <> "."
+      "You are reading your notebook at " <> location.name <> "."
 
     Nothing, false, true ->
       renderStoryBuilderScreen gameData state
@@ -363,6 +367,12 @@ displayOptionLabel state option =
       else
         option.label
 
+    SpendIPAndDiscoverLeadAction _ _ _ ->
+      if hasAskedInsightQuestion (insightQuestionKey state option.label) state then
+        normalizeInsightQuestionLabel option.label
+      else
+        option.label
+
     _ -> option.label
 
 displayOption :: GameState -> PlayerOption -> PlayerOption
@@ -548,6 +558,10 @@ latestPublishedForStory :: String -> Array PublishedStory -> Maybe PublishedStor
 latestPublishedForStory storyName stories =
   Array.find (\story -> story.storyName == Just storyName) (Array.reverse stories)
 
+formatScore :: Number -> String
+formatScore value =
+  show (Int.toNumber (Int.round (value * 100.0)) / 100.0)
+
 publishStory :: GameData -> GameState -> StepResult
 publishStory gameData state =
   let
@@ -574,8 +588,8 @@ publishStory gameData state =
       { state: state { publishConfirmPending = true }
       , reply:
           "This draft looks risky to publish.\n"
-            <> "truth: " <> show truth <> "\n"
-            <> "completeness: " <> show completeness <> "\n"
+            <> "truth: " <> formatScore truth <> "\n"
+            <> "completeness: " <> formatScore completeness <> "\n"
             <> "Choose 'publish anyway' to proceed or 'keep editing' to revise."
       }
     else
@@ -598,6 +612,14 @@ publishStory gameData state =
           case state.activeStoryId of
             Just storyName -> elem storyName withResolvedStories
             Nothing -> false
+        allStoriesResolved =
+          not (Array.null gameData.stories)
+            && Array.all (\s -> elem s.name withResolvedStories) gameData.stories
+        nextWinPending =
+          if Array.length gameData.stories > 1 then
+            state.winPending || allStoriesResolved
+          else
+            withConsequences.winPending
         credibilityDelta = withConsequences.credibility - state.credibility
         withStorageState = withConsequences
           { dailyPublishedStories = state.dailyPublishedStories <> [ story ]
@@ -605,22 +627,29 @@ publishStory gameData state =
           , selectedStoryLeads = []
           , activeStoryId = Nothing
           , publishConfirmPending = false
+          , winPending = nextWinPending
           , storyDrafts =
               case state.activeStoryId of
                 Just storyName -> removeStoryDraft storyName state.storyDrafts
                 Nothing -> state.storyDrafts
           , resolvedStories = withResolvedStories
           }
+        finaleHint =
+          if Array.length gameData.stories > 1 && nextWinPending then
+            "\nAll stories resolved! Sleep in your office to wrap up the edition."
+          else
+            ""
       in
         { state: withStorageState
         , reply:
             "Story published.\n"
-              <> "truth: " <> show truth <> "\n"
-              <> "completeness: " <> show completeness <> "\n"
-                <> "credibility: " <> show withConsequences.credibility <> " (" <> formatSignedTenth credibilityDelta <> ")\n"
+              <> "truth: " <> formatScore truth <> "\n"
+              <> "completeness: " <> formatScore completeness <> "\n"
+                <> "credibility: " <> formatScore withConsequences.credibility <> " (" <> formatSignedTenth credibilityDelta <> ")\n"
                 <> "source trust: " <> formatSignedTenth trustDelta <> (if Array.null sourceIds then " (none)" else " (" <> sourceNames <> ")") <> "\n"
               <> "story status: " <> (if isResolved then "resolved" else "developing") <> "\n"
               <> "risk signal: " <> publishRiskLabel truth completeness
+              <> finaleHint
         }
 
 applyAction :: GameData -> Maybe String -> OptionAction -> GameState -> StepResult
@@ -664,7 +693,11 @@ applyAction gameData selectedLabel action state =
 
         nextLabel = String.toLower (describeTimeOfDay nextTimeOfDay)
 
-        noPublicationDelta = if Array.null state.dailyPublishedStories then -0.1 else 0.0
+        noPublicationDelta =
+          if state.timeOfDay == Day && Array.null state.dailyPublishedStories then
+            -0.1
+          else
+            0.0
         credibilityAfterDay = adjustCredibility noPublicationDelta state
 
         afterSleep = credibilityAfterDay
@@ -704,11 +737,13 @@ applyAction gameData selectedLabel action state =
             ""
 
         dayReportHeader =
-          (if Array.null state.dailyPublishedStories then
-            "No stories were filed today.\n"
+          if Array.null state.dailyPublishedStories then
+            if state.timeOfDay == Day then
+              "No stories were filed today.\nDaily publication penalty: " <> formatSignedTenth noPublicationDelta <> "\n"
+            else
+              ""
           else
-            renderDayEndReport gameData state <> "\n")
-            <> "Daily publication penalty: " <> formatSignedTenth noPublicationDelta <> "\n"
+            renderDayEndReport gameData state <> "\n"
       in
         { state: endgameState
         , reply:
@@ -825,6 +860,27 @@ applyAction gameData selectedLabel action state =
         { state
         , reply: "You don't feel you have enough leverage to ask that right now."
         }
+
+    SpendIPAndDiscoverLeadAction cost line leadId ->
+      let
+        questionWasAsked = case selectedLabel of
+          Just label -> hasAskedInsightQuestion (insightQuestionKey state label) state
+          Nothing -> false
+      in
+        if questionWasAsked then
+          addTimeCost 10 (discoverLead gameData leadId (speechLine line) state)
+        else if state.insight >= cost then
+          let
+            nextAskedQuestions = case selectedLabel of
+              Just label -> addAskedInsightQuestion (insightQuestionKey state label) state.askedInsightQuestions
+              Nothing -> state.askedInsightQuestions
+            spentState = state { insight = state.insight - cost, askedInsightQuestions = nextAskedQuestions }
+          in
+            addTimeCost 10 (discoverLead gameData leadId (speechLine line) spentState)
+        else
+          { state
+          , reply: "You don't feel you have enough leverage to ask that right now."
+          }
 
     SpendPatienceAndSpeakAction dialogueId cost line ->
       let

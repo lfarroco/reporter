@@ -1,5 +1,23 @@
 import fs from "node:fs";
 
+const readByte = () => {
+	const buffer = Buffer.alloc(1);
+	while (true) {
+		try {
+			const count = fs.readSync(0, buffer, 0, 1, null);
+			if (count <= 0) {
+				continue;
+			}
+			return buffer[0];
+		} catch (error) {
+			if (error != null && error.code === "EAGAIN") {
+				continue;
+			}
+			throw error;
+		}
+	}
+};
+
 const decodeKey = bytes => {
 	if (bytes.length === 0) {
 		return "";
@@ -7,17 +25,14 @@ const decodeKey = bytes => {
 
 	const first = bytes[0];
 
-	// Ctrl-C
 	if (first === 3) {
 		return "0";
 	}
 
-	// Enter (carriage return or newline)
 	if (first === 13 || first === 10) {
 		return "enter";
 	}
 
-	// ANSI escape sequences for arrows.
 	if (first === 27 && bytes.length >= 3 && bytes[1] === 91) {
 		switch (bytes[2]) {
 			case 65:
@@ -36,8 +51,8 @@ const decodeKey = bytes => {
 	return Buffer.from(bytes).toString("utf8");
 };
 
-// Read a single character from stdin without requiring Enter.
-// Puts the TTY into raw mode for the duration of the read.
+export const randomSeed = () => (Date.now() % 9973) | 0;
+
 export const readKey = () => {
 	const isTTY = process.stdin.isTTY;
 	const wasRaw = isTTY ? process.stdin.isRaw : false;
@@ -46,21 +61,14 @@ export const readKey = () => {
 		process.stdin.setRawMode(true);
 	}
 
-	const buffer = Buffer.alloc(8); // enough for UTF-8 chars and simple ANSI escapes
-	let readCount = 0;
+	const first = readByte();
+	const bytes = [first];
 
-	while (true) {
-		try {
-			readCount = fs.readSync(0, buffer, 0, buffer.length, null);
-			if (readCount <= 0) {
-				continue;
-			}
-			break;
-		} catch (error) {
-			if (error != null && error.code === "EAGAIN") {
-				continue;
-			}
-			throw error;
+	if (first === 27) {
+		const second = readByte();
+		bytes.push(second);
+		if (second === 91) {
+			bytes.push(readByte());
 		}
 	}
 
@@ -68,7 +76,7 @@ export const readKey = () => {
 		process.stdin.setRawMode(wasRaw);
 	}
 
-	return decodeKey(Array.from(buffer.subarray(0, readCount)));
+	return decodeKey(bytes);
 };
 
 export const promptLine = prompt => () => {
@@ -83,8 +91,6 @@ export const promptLine = prompt => () => {
 		try {
 			readCount = fs.readSync(0, buffer, 0, 1, null);
 		} catch (error) {
-			// Some terminals expose stdin in non-blocking mode and can throw EAGAIN
-			// when no byte is available yet. Keep waiting for input instead of crashing.
 			if (error != null && error.code === "EAGAIN") {
 				continue;
 			}
